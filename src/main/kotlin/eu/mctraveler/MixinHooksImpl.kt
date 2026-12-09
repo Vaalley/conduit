@@ -68,7 +68,7 @@ object MixinHooksImpl : MixinHooks {
     ) = eu.mctraveler.admin.StaffAccess.profilePermissions(server, id, vanilla)
 
     override fun hidesCommand(node: com.mojang.brigadier.tree.CommandNode<*>, source: Any): Boolean =
-        source is net.minecraft.commands.CommandSourceStack &&
+        source is net.minecraft.server.permissions.PermissionSetSupplier &&
             eu.mctraveler.admin.StaffAccess.hidesCommand(node, source)
 
     override fun beforeCommand(player: ServerPlayer, command: String) =

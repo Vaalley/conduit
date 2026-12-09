@@ -42,13 +42,17 @@ val sourceSets = the<SourceSetContainer>()
 //     Ticket 17 enumerated these from 26.2's own entity classes and keyed them by
 //     name instead, so the list no longer has to be crossed with the entity ids
 //     that carry them.
+//   - and 26.4 renamed a chunk's `Status` to `status`. Upstream only reads the old
+//     spelling, so the `Status = full` selection matched nothing in a 26.4 save and
+//     the merge relocated no chunks at all. `ChunkFilter_26_4.Status` reads the new
+//     spelling (falling back to the old) from DataVersion 5024, the first after 26.3.
 //
-// The fixes are gradle/mcaselector/2.8-mctraveler1.patch, kept in this repo so
+// The fixes are gradle/mcaselector/2.8-mctraveler2.patch, kept in this repo so
 // they are reviewable in our own history and so a lost jar costs a clone, an
 // apply and a build rather than a reconstruction. They are additive throughout —
 // every old spelling still relocates exactly as it did, because a chunk nobody has
 // visited since before the Portal cutover still carries it.
-val mcaSelectorVersion = "2.8-mctraveler1"
+val mcaSelectorVersion = "2.8-mctraveler2"
 
 // sha256 of the jar that patch builds. Upstream's shadowJar is made reproducible
 // by the same patch, so this is a property of the source rather than of the moment
@@ -57,7 +61,7 @@ val mcaSelectorVersion = "2.8-mctraveler1"
 //   shasum -a 256 <jar>
 // whenever the patch changes, and never take the new value from a jar that just
 // failed this check.
-val mcaSelectorSha256 = "f7d088d34019803ccf978a4e978176b0ddbc95d5d96d2e6cfd85997b54b041b1"
+val mcaSelectorSha256 = "4772efdae3ca8cae4dbc397426fe6d09d3835b17329575385fa85f531e2c7407"
 
 // Where the built jar is expected to live. Outside the repo, because it is 18 MB
 // of somebody else's build output; durable, because rebuilding it is a minute of
@@ -84,7 +88,7 @@ val provideMcaSelector = tasks.register("provideMcaSelector") {
     val expected = mcaSelectorSha256
     val version = mcaSelectorVersion
     val destination = mcaSelectorJar
-    val patch = layout.projectDirectory.file("gradle/mcaselector/2.8-mctraveler1.patch").asFile
+    val patch = layout.projectDirectory.file("gradle/mcaselector/2.8-mctraveler2.patch").asFile
     inputs.files(provider { if (source.isFile) files(source) else files() }).withPropertyName("mcaSelector")
     inputs.property("sha256", expected)
     inputs.property("source", source.path)

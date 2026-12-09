@@ -1,6 +1,8 @@
 package eu.mctraveler.moderation
 
 import com.mojang.brigadier.arguments.StringArgumentType
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.crystal.CrystalEnergy
 import eu.mctraveler.passport.Passport
@@ -20,10 +22,10 @@ import net.minecraft.server.level.ServerPlayer
 object WhoisCommand {
     private val dateFormat = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
-    fun register(dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>, gate: (CommandSourceStack) -> Boolean) {
+    fun register(dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>, gate: java.util.function.Predicate<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("whois").requires(gate)
-                .then(Commands.argument("player", StringArgumentType.word()).suggests(ModerationFeature.playerSuggestions).executes { context ->
+                .then(Commands.argument("player", StringArgument.word()).suggestsOnServer(ModerationFeature.playerSuggestions).executes { context ->
                     show(context.source, StringArgumentType.getString(context, "player"))
                 }),
         )

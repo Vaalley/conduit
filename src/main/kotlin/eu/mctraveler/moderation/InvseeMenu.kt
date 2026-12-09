@@ -1,6 +1,8 @@
 package eu.mctraveler.moderation
 
 import com.mojang.brigadier.arguments.StringArgumentType
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.text.Paint
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
@@ -25,7 +27,7 @@ object InvseeMenu {
 
     fun registerCommand(
         dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>,
-        gate: (CommandSourceStack) -> Boolean,
+        gate: java.util.function.Predicate<CommandSourceStack>,
     ) {
         if (!tickRegistered) {
             tickRegistered = true
@@ -37,8 +39,8 @@ object InvseeMenu {
         dispatcher.register(
             Commands.literal("invsee").requires(gate)
                 .then(
-                    Commands.argument("player", StringArgumentType.word())
-                        .suggests(ModerationFeature.playerSuggestions)
+                    Commands.argument("player", StringArgument.word())
+                        .suggestsOnServer(ModerationFeature.playerSuggestions)
                         .executes { context ->
                             val viewer = context.source.playerOrException
                             if (!ModerationFeature.authorized(context.source)) return@executes 0

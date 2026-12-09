@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.crystal.CrystalSpawns
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import eu.mctraveler.rtp.PortalBox
 import eu.mctraveler.rtp.PortalSelector
 import eu.mctraveler.rtp.RtpConfig
@@ -93,10 +95,10 @@ class WildernessPortalGameTest {
     fun thePortalCommandsAreHiddenFromOrdinaryPlayers(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "PortalPlain")
         try {
-            val wilderness = helper.level.server.commands.dispatcher.root.getChild("wilderness")
+            val wilderness = helper.level.server.commands.parseDispatcher.root.getChild("wilderness")
             val portal = wilderness?.getChild("portal")
-            helper.assertTrue(portal != null && !portal.canUse(player.createCommandSourceStack()), "/wilderness portal is visible to a player")
-            helper.assertTrue(wilderness!!.canUse(player.createCommandSourceStack()), "/wilderness itself should stay public")
+            helper.assertTrue(portal != null && !portal.canUse(ParseContext.of(player.createCommandSourceStack())), "/wilderness portal is visible to a player")
+            helper.assertTrue(wilderness!!.canUse(ParseContext.of(player.createCommandSourceStack())), "/wilderness itself should stay public")
             helper.succeed()
         } finally {
             player.leave()

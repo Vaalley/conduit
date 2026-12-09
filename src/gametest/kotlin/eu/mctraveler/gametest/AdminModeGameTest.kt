@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import eu.mctraveler.admin.AdminFeature
 import eu.mctraveler.admin.AdminInventory
 import eu.mctraveler.admin.StaffAccess
@@ -19,8 +21,8 @@ import net.minecraft.world.level.block.Blocks
 class AdminModeGameTest {
 
     private fun usable(server: MinecraftServer, player: TestPlayer, root: String): Boolean {
-        val node = server.commands.dispatcher.root.getChild(root) ?: return false
-        return node.canUse(player.player.createCommandSourceStack())
+        val node = server.commands.parseDispatcher.root.getChild(root) ?: return false
+        return node.canUse(ParseContext.of(player.player.createCommandSourceStack()))
     }
 
     private fun op(server: MinecraftServer, player: TestPlayer) {
@@ -147,23 +149,20 @@ class AdminModeGameTest {
     @GameTest(maxTicks = 120)
     fun moderatorsMayUseSpark(helper: GameTestHelper) {
         val server = helper.level.server
-        val dispatcher = server.commands.dispatcher
         val moderator = TestPlayer.join(server, "AdmSparkMod").also { moderator(it) }
         val plain = TestPlayer.join(server, "AdmSparkPlain")
-        dispatcher.register(
-            net.minecraft.commands.Commands.literal("spark")
-                .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_OWNERS))
-                .then(net.minecraft.commands.Commands.literal("tps").executes { 1 }),
+        val sparkGate = net.minecraft.commands.Commands.hasPermission<ParseContext>(
+            net.minecraft.server.permissions.PermissionCheck.Require(net.minecraft.server.permissions.Permissions.COMMANDS_OWNER),
         )
+        fun sparkUsable(player: TestPlayer) = sparkGate.test(ParseContext.of(player.player.createCommandSourceStack()))
         try {
-            helper.assertFalse(usable(server, moderator, "spark"), "Spark before the moderator is in admin mode")
+            helper.assertFalse(sparkUsable(moderator), "Spark before the moderator is in admin mode")
             moderator.runCommand("admin")
-            helper.assertTrue(usable(server, moderator, "spark"), "Spark for a moderator in admin mode")
-            helper.assertFalse(usable(server, plain, "spark"), "Spark for an ordinary player")
+            helper.assertTrue(sparkUsable(moderator), "Spark for a moderator in admin mode")
+            helper.assertFalse(sparkUsable(plain), "Spark for an ordinary player")
             helper.assertFalse(usable(server, moderator, "stop"), "the level Spark needs must not open /stop")
             helper.succeed()
         } finally {
-            eu.mctraveler.command.CommandTree.removeRootCommands(dispatcher, "spark")
             cleanup(server, moderator, plain)
         }
     }

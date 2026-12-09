@@ -4,9 +4,9 @@ Conduit is a server-side Fabric mod for a community Minecraft survival server.
 
 ## Requirements
 
-- Minecraft 26.3
-- Fabric Loader 0.19.5
-- Fabric API 0.160.5+26.3
+- Minecraft 26.4
+- Fabric Loader 0.20.1
+- Fabric API 0.169.3+26.4
 - Fabric Language Kotlin 1.14.1
 
 ## Build

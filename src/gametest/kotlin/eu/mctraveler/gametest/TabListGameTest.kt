@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.tablist.SpectatorVisibility
+import eu.mctraveler.text.toFlatList
 import eu.mctraveler.tablist.TabListFeature
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.ChatFormatting

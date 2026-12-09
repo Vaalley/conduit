@@ -9,7 +9,7 @@ jobs:
   unit:
     runs-on: ubuntu-latest
     env:
-      MCA_SELECTOR_JAR: ${{ github.workspace }}/.tools/mcaselector-2.8-mctraveler1.jar
+      MCA_SELECTOR_JAR: ${{ github.workspace }}/.tools/mcaselector-2.8-mctraveler2.jar
     steps:
       # Local actions must be checked out before GitHub can load them.
       - uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
   gametest:
     runs-on: ubuntu-latest
     env:
-      MCA_SELECTOR_JAR: ${{ github.workspace }}/.tools/mcaselector-2.8-mctraveler1.jar
+      MCA_SELECTOR_JAR: ${{ github.workspace }}/.tools/mcaselector-2.8-mctraveler2.jar
     steps:
       # Local actions must be checked out before GitHub can load them.
       - uses: actions/checkout@v4

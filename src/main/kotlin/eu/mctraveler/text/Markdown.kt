@@ -35,14 +35,14 @@ object Markdown {
     fun unparse(component: Component): String {
         val out = StringBuilder()
         var previous = Style.EMPTY
-        component.visit(
+        component.visitWithoutResult(
             { style, text ->
                 if (text.isNotEmpty()) {
                     out.append(codesBetween(previous, style))
                     out.append(text)
                     previous = style
                 }
-                java.util.Optional.empty<Unit>()
+                java.util.Optional.empty<net.minecraft.util.Unit>()
             },
             Style.EMPTY,
         )

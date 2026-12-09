@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest
+import eu.mctraveler.text.toFlatList
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.Registries
 import net.minecraft.gametest.framework.GameTestHelper

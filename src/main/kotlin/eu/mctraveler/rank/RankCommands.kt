@@ -1,6 +1,9 @@
 package eu.mctraveler.rank
 
 import eu.mctraveler.admin.StaffAccess
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import eu.mctraveler.command.onlinePlayerNames
 import eu.mctraveler.command.Audience
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.CommandDispatcher
@@ -11,7 +14,7 @@ import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 
@@ -24,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer
 object RankCommands {
 
     private val onlinePlayerNames = SuggestionProvider<CommandSourceStack> { context, builder ->
-        SharedSuggestionProvider.suggest(context.source.onlinePlayerNames, builder)
+        SuggestionContext.suggest(context.source.onlinePlayerNames, builder)
     }
 
     /** The Donator extra is set with the ranks' command, but is not a rank: `donator` gives it, `no-donator` takes it away. */
@@ -36,7 +39,7 @@ object RankCommands {
             ?.takeUnless(StaffAccess::isFullAdmin)
             ?.let { Rank.entries.filter { rank -> !rank.outranks(Rank.TRAVELER) } }
             ?: Rank.entries
-        SharedSuggestionProvider.suggest(grantable.map { it.name.lowercase() } + DONATOR_NAMES, builder)
+        SuggestionContext.suggest(grantable.map { it.name.lowercase() } + DONATOR_NAMES, builder)
     }
 
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
@@ -48,12 +51,12 @@ object RankCommands {
                     Commands.literal("set")
                         .executes { ctx -> reply(ctx) { Paint.usage("/rank set <player> <rank>") } }
                         .then(
-                            Commands.argument("player", StringArgumentType.word())
-                                .suggests(onlinePlayerNames)
+                            Commands.argument("player", StringArgument.word())
+                                .suggestsOnServer(onlinePlayerNames)
                                 .executes { ctx -> reply(ctx) { Paint.usage("/rank set <player> <rank>") } }
                                 .then(
-                                    Commands.argument("rank", StringArgumentType.word())
-                                        .suggests(rankNames)
+                                    Commands.argument("rank", StringArgument.word())
+                                        .suggestsOnServer(rankNames)
                                         .executes { ctx ->
                                             reply(ctx) {
                                                 setRank(

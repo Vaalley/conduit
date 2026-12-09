@@ -42,7 +42,7 @@ class SignEditCodesGameTest {
             SignEditCodes.beforeEditorOpens(viewer.player, ClientboundOpenSignEditorPacket(sign.blockPos, SignTextSlot.FRONT), canColour = true)
             val update = PacketCapture.drainOf<ClientboundBlockEntityDataPacket>(viewer.player).single { it.pos == sign.blockPos }
             val ops = helper.level.registryAccess().createSerializationContext(NbtOps.INSTANCE)
-            val shown = SignText.CODEC.parse(ops, update.tag.get("front_text")).getOrThrow()
+            val shown = SignText.CODEC.parse(ops, update.tag.get("front_text")!!).getOrThrow()
             helper.assertValueEqual(
                 shown.getMessages(false).map { it.string },
                 listOf("%aGreen%r plain", "no colour", "%c%lBold red", ""),

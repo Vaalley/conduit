@@ -1,6 +1,7 @@
 package eu.mctraveler.help
 
 import com.mojang.brigadier.CommandDispatcher
+import eu.mctraveler.text.toFlatList
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder

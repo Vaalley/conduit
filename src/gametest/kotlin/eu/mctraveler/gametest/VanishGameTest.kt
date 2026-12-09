@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import net.minecraft.ChatFormatting
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.network.chat.Component
@@ -45,12 +47,12 @@ class VanishGameTest {
         val stranger = TestPlayer.join(server, "TreeStranger")
         val admin = TestPlayer.join(server, "TreeAdmin").also { it.op() }
 
-        val node = server.commands.dispatcher.root.getChild("vanish")
+        val node = server.commands.parseDispatcher.root.getChild("vanish")
             ?: throw helper.assertionException("the /vanish command is not registered at all")
-        check(!node.requirement.test(stranger.player.createCommandSourceStack())) {
+        check(!node.requirement.test(ParseContext.of(stranger.player.createCommandSourceStack()))) {
             "/vanish is visible to a non-admin's command tree"
         }
-        check(node.requirement.test(admin.player.createCommandSourceStack())) {
+        check(node.requirement.test(ParseContext.of(admin.player.createCommandSourceStack()))) {
             "/vanish is hidden from an admin's command tree"
         }
         cleanUp(admin, stranger)

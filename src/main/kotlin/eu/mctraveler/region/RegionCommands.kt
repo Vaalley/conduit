@@ -1,6 +1,10 @@
 package eu.mctraveler.region
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import eu.mctraveler.command.onlinePlayerNames
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -14,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -68,7 +72,7 @@ object RegionCommands {
 
     /** Tab-completes online player names, like the Portal's onlinePlayer parser. */
     private val onlinePlayerNames = SuggestionProvider<CommandSourceStack> { context, builder ->
-        SharedSuggestionProvider.suggest(context.source.onlinePlayerNames, builder)
+        SuggestionContext.suggest(context.source.onlinePlayerNames, builder)
     }
 
     /**
@@ -104,7 +108,7 @@ object RegionCommands {
                 Commands.literal("rename")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias rename <name>") } }
                     .then(
-                        Commands.argument("name", StringArgumentType.greedyString())
+                        Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { rename(it, StringArgumentType.getString(ctx, "name")) } },
                     ),
             )
@@ -112,8 +116,8 @@ object RegionCommands {
                 Commands.literal("add")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias add <player>") } }
                     .then(
-                        Commands.argument("player", StringArgumentType.word())
-                            .suggests(onlinePlayerNames)
+                        Commands.argument("player", StringArgument.word())
+                            .suggestsOnServer(onlinePlayerNames)
                             .executes { ctx -> reply(ctx) { addMember(it, StringArgumentType.getString(ctx, "player")) } },
                     ),
             )
@@ -121,8 +125,8 @@ object RegionCommands {
                 Commands.literal("remove")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias remove <player>") } }
                     .then(
-                        Commands.argument("player", StringArgumentType.word())
-                            .suggests(regionMemberNames)
+                        Commands.argument("player", StringArgument.word())
+                            .suggestsOnServer(regionMemberNames)
                             .executes { ctx -> reply(ctx) { removeMember(it, StringArgumentType.getString(ctx, "player")) } },
                     ),
             )
@@ -133,7 +137,7 @@ object RegionCommands {
                 Commands.literal("extend")
                     .executes { ctx -> reply(ctx) { size(it) } }
                     .then(
-                        Commands.argument("distance", IntegerArgumentType.integer())
+                        Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
                                 reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance")) }
                             },
@@ -144,7 +148,7 @@ object RegionCommands {
                 Commands.literal("shrink")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias shrink <distance>") } }
                     .then(
-                        Commands.argument("distance", IntegerArgumentType.integer())
+                        Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
                                 reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance")) }
                             },
@@ -155,10 +159,10 @@ object RegionCommands {
                 Commands.literal("bounds")
                     .executes { ctx -> reply(ctx) { showBounds(it) } }
                     .then(
-                        Commands.argument("min-y", IntegerArgumentType.integer())
+                        Commands.argument("min-y", IntegerArgument.integer())
                             .executes { ctx -> reply(ctx) { Paint.usage("/$alias bounds <min-y> <max-y>") } }
                             .then(
-                                Commands.argument("max-y", IntegerArgumentType.integer())
+                                Commands.argument("max-y", IntegerArgument.integer())
                                     .executes { ctx ->
                                         reply(ctx) {
                                             setBounds(
@@ -175,7 +179,7 @@ object RegionCommands {
                 Commands.literal("locate")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias locate <name>") } }
                     .then(
-                        Commands.argument("name", StringArgumentType.greedyString())
+                        Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { locate(it, StringArgumentType.getString(ctx, "name")) } },
                     ),
             )

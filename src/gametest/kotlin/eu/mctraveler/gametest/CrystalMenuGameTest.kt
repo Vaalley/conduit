@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.crystal.CrystalEnergy
+import eu.mctraveler.command.parseDispatcher
 import eu.mctraveler.crystal.CrystalFeature
 import eu.mctraveler.crystal.CrystalItem
 import eu.mctraveler.crystal.CrystalMenu
@@ -1095,7 +1096,7 @@ class CrystalMenuGameTest {
     fun theAcceptCommandIsInNoCommandTree(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "TCHidden")
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
+            val dispatcher = helper.level.server.commands.parseDispatcher
             helper.assertTrue(
                 dispatcher.root.getChild(CrystalRequests.ACCEPT_COMMAND) == null,
                 "${CrystalRequests.ACCEPT_COMMAND} is registered, so it would tab-complete (deviation 8)",

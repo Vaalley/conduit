@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.embassy.EmbassiesFeature
+import eu.mctraveler.command.parseDispatcher
 import eu.mctraveler.dragonfight.DragonFightFeature
 import eu.mctraveler.rtp.RtpConfig
 import eu.mctraveler.rtp.RtpCooldown
@@ -282,9 +283,9 @@ class RtpGameTest {
 
     @GameTest
     fun theSignCommandIsGone(helper: GameTestHelper) {
-        val node = helper.level.server.commands.dispatcher.root.getChild("wilderness")
+        val node = helper.level.server.commands.parseDispatcher.root.getChild("wilderness")
         helper.assertTrue(node != null && node.getChild("sign") == null, "/wilderness sign still exists")
-        helper.assertTrue(helper.level.server.commands.dispatcher.root.getChild("rtp") == null, "/rtp still exists")
+        helper.assertTrue(helper.level.server.commands.parseDispatcher.root.getChild("rtp") == null, "/rtp still exists")
         helper.succeed()
     }
 

@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import eu.mctraveler.moderation.ModerationFeature
 import java.net.InetSocketAddress
 import java.util.UUID
@@ -181,10 +183,8 @@ class ModerationGameTest {
         TestPlayer.join(server, "ModSuggestTarget")
 
         helper.runAfterDelay(2) {
-            val dispatcher = server.commands.dispatcher
-            val source = admin.player.createCommandSourceStack()
-            val whoisSuggestions = dispatcher.getCompletionSuggestions(dispatcher.parse("whois ModSugg", source)).join().list.map { it.text }
-            val banSuggestions = dispatcher.getCompletionSuggestions(dispatcher.parse("ban ModSugg", source)).join().list.map { it.text }
+            val whoisSuggestions = suggestionsOf(admin.player, "whois ModSugg")
+            val banSuggestions = suggestionsOf(admin.player, "ban ModSugg")
             helper.assertTrue("ModSuggestTarget" in whoisSuggestions, "whois suggestions were $whoisSuggestions")
             helper.assertTrue("ModSuggestTarget" in banSuggestions, "ban suggestions were $banSuggestions")
             cleanup(admin)
@@ -226,9 +226,9 @@ class ModerationGameTest {
 
         helper.runAfterDelay(2) {
             commands.forEach { name ->
-                val node = server.commands.dispatcher.root.getChild(name)
+                val node = server.commands.parseDispatcher.root.getChild(name)
                     ?: throw helper.assertionException("/$name is not registered")
-                helper.assertFalse(node.requirement.test(player.player.createCommandSourceStack()), "/$name is visible to non-op")
+                helper.assertFalse(node.requirement.test(ParseContext.of(player.player.createCommandSourceStack())), "/$name is visible to non-op")
             }
             player.runCommand("warn ModNonOp should-not-run")
             helper.assertValueEqual(

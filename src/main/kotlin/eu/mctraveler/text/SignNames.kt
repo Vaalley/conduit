@@ -7,7 +7,7 @@ import java.util.function.BiFunction
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.minecraft.core.BlockPos
-import net.minecraft.core.RegistryAccess
+import net.minecraft.core.HolderGetter
 import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
@@ -232,7 +232,7 @@ object SignNames {
         if (front == null && back == null) return null
         return ClientboundBlockEntityDataPacket.create(
             sign,
-            BiFunction { blockEntity, registryAccess: RegistryAccess ->
+            BiFunction { blockEntity, registryAccess: HolderGetter.Provider ->
                 val tag = blockEntity.getUpdateTag(registryAccess)
                 val ops = registryAccess.createSerializationContext(NbtOps.INSTANCE)
                 // A viewer's own name is trusted (it is their own game profile), but

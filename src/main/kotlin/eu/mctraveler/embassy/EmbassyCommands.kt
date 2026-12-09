@@ -1,6 +1,7 @@
 package eu.mctraveler.embassy
 
 import eu.mctraveler.command.Audience
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -44,7 +45,7 @@ object EmbassyCommands {
                     Commands.literal("delete")
                         .executes { ctx -> reply(ctx) { delete(it, "") } }
                         .then(
-                            Commands.argument("title", StringArgumentType.greedyString())
+                            Commands.argument("title", StringArgument.greedyString())
                                 .executes { ctx ->
                                     reply(ctx) { delete(it, StringArgumentType.getString(ctx, "title")) }
                                 },

@@ -1,9 +1,9 @@
 package eu.mctraveler.mixin;
 
-import com.mojang.brigadier.ParseResults;
 import eu.mctraveler.hooks.Hooks;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,9 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Commands.class)
 public abstract class CommandsMixin {
     @Inject(method = "performCommand", at = @At("HEAD"))
-    private void mctraveler$countCommandAsInteraction(
-            ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
-        ServerPlayer player = parseResults.getContext().getSource().getPlayer();
+    private static void mctraveler$countCommandAsInteraction(
+            CommandSourceStack source, ParseBox.Result parsed, String command, CallbackInfo ci) {
+        ServerPlayer player = source.getPlayer();
         if (player != null) {
             Hooks.onPlayerCommand(player);
             Hooks.beforeCommand(player, command);
@@ -32,9 +32,9 @@ public abstract class CommandsMixin {
 
     /** Lets /back see whether a /teleport actually moved the player. */
     @Inject(method = "performCommand", at = @At("TAIL"))
-    private void mctraveler$afterCommand(
-            ParseResults<CommandSourceStack> parseResults, String command, CallbackInfo ci) {
-        ServerPlayer player = parseResults.getContext().getSource().getPlayer();
+    private static void mctraveler$afterCommand(
+            CommandSourceStack source, ParseBox.Result parsed, String command, CallbackInfo ci) {
+        ServerPlayer player = source.getPlayer();
         if (player != null) {
             Hooks.afterCommand(player);
         }

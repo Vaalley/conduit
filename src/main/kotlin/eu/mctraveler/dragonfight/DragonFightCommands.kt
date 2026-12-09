@@ -1,6 +1,8 @@
 package eu.mctraveler.dragonfight
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
@@ -8,7 +10,7 @@ import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 
@@ -17,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer
  */
 object DragonFightCommands {
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>, service: () -> DragonFightService) {
-        val target = StringArgumentType.word()
+        val target = StringArgument.word()
         dispatcher.register(
             Commands.literal("dragonfight")
                 .executes { context -> reply(context) { service().start(it) } }
@@ -33,8 +35,8 @@ object DragonFightCommands {
                     Commands.literal("invite")
                         .then(
                             Commands.argument("player", target)
-                                .suggests { context, builder ->
-                                    SharedSuggestionProvider.suggest(
+                                .suggestsOnServer { context, builder ->
+                                    SuggestionContext.suggest(
                                         context.source.server.playerList.players
                                             .map { it.gameProfile.name }
                                             .filter { it != context.source.player?.gameProfile?.name },
@@ -54,8 +56,8 @@ object DragonFightCommands {
                     Commands.literal("join")
                         .then(
                             Commands.argument("owner", target)
-                                .suggests { context, builder ->
-                                    SharedSuggestionProvider.suggest(
+                                .suggestsOnServer { context, builder ->
+                                    SuggestionContext.suggest(
                                         service().state.arenas().keys.mapNotNull {
                                             context.source.server.playerList.getPlayer(it)?.gameProfile?.name
                                         },
@@ -73,8 +75,8 @@ object DragonFightCommands {
                     Commands.literal("reset")
                         .then(
                             Commands.argument("player", target)
-                                .suggests { context, builder ->
-                                    SharedSuggestionProvider.suggest(
+                                .suggestsOnServer { context, builder ->
+                                    SuggestionContext.suggest(
                                         context.source.server.playerList.players.map { it.gameProfile.name },
                                         builder,
                                     )

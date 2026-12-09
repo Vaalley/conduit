@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.embassy.EmbassiesFeature
+import eu.mctraveler.text.toFlatList
 import eu.mctraveler.embassy.EmbassyOrigins
 import eu.mctraveler.embassy.EmbassyPlots
 import eu.mctraveler.region.Region

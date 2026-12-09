@@ -1,6 +1,7 @@
 package eu.mctraveler.passport
 
 import com.mojang.brigadier.Command
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.MCTraveler
@@ -27,7 +28,7 @@ object PostcardCommand {
                 Commands.literal("postcard")
                     .executes { context -> send(context, null) }
                     .then(
-                        Commands.argument("caption", StringArgumentType.greedyString())
+                        Commands.argument("caption", StringArgument.greedyString())
                             .executes { context ->
                                 send(context, StringArgumentType.getString(context, "caption"))
                             },

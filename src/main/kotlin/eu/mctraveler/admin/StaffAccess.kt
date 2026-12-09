@@ -7,11 +7,15 @@ import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import net.minecraft.commands.CommandSourceStack
+import eu.mctraveler.command.PlayerPermissions
+import eu.mctraveler.command.parseDispatcher
+import eu.mctraveler.command.suggestionDispatcher
+import java.util.function.Predicate
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.permissions.LevelBasedPermissionSet
 import net.minecraft.server.permissions.PermissionSet
+import net.minecraft.server.permissions.PermissionSetSupplier
 import net.minecraft.server.players.NameAndId
 
 /**
@@ -98,31 +102,35 @@ object StaffAccess {
 
     /**
      * Whether [node], a command visible to [source], must be hidden: it is not
-     * one of the commands this source's staff level allows. Runs for every node
-     * the tree sync and the parser touch, so it bails out early.
+     * one of the commands this source's staff level allows. Since 26.4 the source is
+     * a parse or suggestion context rather than a command source; the player is the
+     * one its permissions belong to. Runs for every node the tree sync and the parser
+     * touch, so it bails out early.
      */
-    fun hidesCommand(node: CommandNode<*>, source: CommandSourceStack): Boolean {
+    fun hidesCommand(node: CommandNode<*>, source: PermissionSetSupplier): Boolean {
         if (node !is LiteralCommandNode<*>) return false
-        val player = source.player ?: return false
+        val player = PlayerPermissions.playerOf(source.permissions()) ?: return false
+        val server = player.level().server
         val name = node.literal
         // /trigger is for scoreboard triggers and has no use for anyone below a full admin.
-        if (name == "trigger") return isRoot(node, source) && !isFullAdmin(player)
+        if (name == "trigger") return isRoot(node, server) && !isFullAdmin(player)
         if (player.uuid !in active || !isActiveModeratorOnly(player)) return false
-        if (name in MODERATOR_VANILLA_COMMANDS || !isRoot(node, source)) return false
+        if (name in MODERATOR_VANILLA_COMMANDS || !isRoot(node, server)) return false
         if (probing.get() == true) return false
         // Anything an ordinary player may use stays; the rest of the vanilla
         // commands (gamemode, give, op, ...) are not for moderators.
         probing.set(true)
         try {
             @Suppress("UNCHECKED_CAST")
-            val usableByEveryone = (node as CommandNode<CommandSourceStack>)
-                .canUse(source.withPermission(PermissionSet.NO_PERMISSIONS))
+            val requirement = node.requirement as Predicate<PermissionSetSupplier>
+            val usableByEveryone = requirement.test(PermissionSetSupplier { PermissionSet.NO_PERMISSIONS })
             return !usableByEveryone
         } finally {
             probing.remove()
         }
     }
 
-    private fun isRoot(node: CommandNode<*>, source: CommandSourceStack): Boolean =
-        source.server.commands.dispatcher.root.getChild((node as LiteralCommandNode<*>).literal) === node
+    private fun isRoot(node: LiteralCommandNode<*>, server: MinecraftServer): Boolean =
+        server.commands.parseDispatcher.root.getChild(node.literal) === node ||
+            server.commands.suggestionDispatcher.root.getChild(node.literal) === node
 }
