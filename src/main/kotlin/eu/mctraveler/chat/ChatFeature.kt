@@ -1,6 +1,9 @@
 package eu.mctraveler.chat
 
 import com.mojang.brigadier.CommandDispatcher
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import eu.mctraveler.command.onlinePlayerNames
 import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.geo.GeoIpFeature
 import eu.mctraveler.region.RegionTracker
@@ -19,7 +22,7 @@ import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.ChatType
 import net.minecraft.network.chat.Component
@@ -137,9 +140,9 @@ object ChatFeature {
                     },
                 )
                 .then(
-                    Commands.argument("players", StringArgumentType.word())
-                        .suggests { context, builder ->
-                            SharedSuggestionProvider.suggest(
+                    Commands.argument("players", StringArgument.word())
+                        .suggestsOnServer { context, builder ->
+                            SuggestionContext.suggest(
                                 context.source.onlinePlayerNames, builder,
                             )
                         }

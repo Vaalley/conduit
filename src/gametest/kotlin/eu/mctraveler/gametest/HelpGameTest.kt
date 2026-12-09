@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import com.mojang.brigadier.arguments.ArgumentType
+import eu.mctraveler.text.toFlatList
+import eu.mctraveler.command.parseDispatcher
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
@@ -9,6 +11,7 @@ import eu.mctraveler.rank.RankFeature
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.Commands
+import net.minecraft.commands.suggestions.CustomSuggestion
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -50,7 +53,7 @@ class HelpGameTest {
         val admin = MessageCapturingPlayer.join(helper, "HelpHiddenBoss")
         admin.makeAdmin()
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
+            val dispatcher = helper.level.server.commands.parseDispatcher
             for ((who, viewer) in listOf("a member" to player, "an admin" to admin)) {
                 val op = viewer === admin
                 val listed = allListedCommands(helper, viewer, op)
@@ -106,7 +109,7 @@ class HelpGameTest {
         val admin = MessageCapturingPlayer.join(helper, "HelpNoTeamMsgBoss")
         admin.makeAdmin()
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
+            val dispatcher = helper.level.server.commands.parseDispatcher
             for (name in listOf("teammsg", "tm", "me")) {
                 helper.assertTrue(dispatcher.root.getChild(name) == null, "/$name is still registered")
                 for ((who, viewer) in listOf("a member" to player, "an admin" to admin)) {
@@ -125,7 +128,7 @@ class HelpGameTest {
     fun switchIsRemoved(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "HelpNoSwitch")
         try {
-            helper.assertTrue(helper.level.server.commands.dispatcher.root.getChild("switch") == null, "/switch is still registered")
+            helper.assertTrue(helper.level.server.commands.parseDispatcher.root.getChild("switch") == null, "/switch is still registered")
             helper.assertTrue("switch" !in clientRoots(helper, player), "/switch is in the client's command tree")
             helper.assertTrue("switch" !in allListedCommands(helper, player), "/switch is in /help")
             val reply = helpMessage(player, "help switch").string
@@ -462,15 +465,14 @@ class HelpGameTest {
         helper.level.server.commands.sendCommands(player)
         val packet = PacketCapture.drainOf<ClientboundCommandsPacket>(player).lastOrNull()
             ?: throw helper.assertionException("no command tree was sent to ${player.gameProfile.name}")
-        val context = Commands.createValidationContext(helper.level.server.registryAccess())
-        val root = packet.getRoot(context, object : ClientboundCommandsPacket.NodeBuilder<Any> {
+        val root = packet.getRoot(object : ClientboundCommandsPacket.NodeBuilder<Any> {
             override fun createLiteral(id: String): ArgumentBuilder<Any, *> = LiteralArgumentBuilder.literal<Any>(id)
 
             @Suppress("UNCHECKED_CAST")
             override fun createArgument(
                 id: String,
                 argumentType: ArgumentType<*>,
-                suggestionId: Identifier?,
+                suggestion: CustomSuggestion?,
             ): ArgumentBuilder<Any, *> =
                 RequiredArgumentBuilder.argument<Any, Any>(id, argumentType as ArgumentType<Any>)
 

@@ -1,6 +1,7 @@
 package eu.mctraveler.rtp
 
 import com.mojang.brigadier.Command
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
@@ -71,13 +72,13 @@ object RtpFeature {
                         // only in the button, so they are not something to type.
                         .then(
                             Commands.literal("accept").then(
-                                Commands.argument("token", StringArgumentType.word())
+                                Commands.argument("token", StringArgument.word())
                                     .executes { ctx -> reply(ctx) { p -> staffOnly(p) { PortalSelector.accept(it, StringArgumentType.getString(ctx, "token")) } } },
                             ),
                         )
                         .then(
                             Commands.literal("cancel").then(
-                                Commands.argument("token", StringArgumentType.word())
+                                Commands.argument("token", StringArgument.word())
                                     .executes { ctx -> reply(ctx) { p -> staffOnly(p) { PortalSelector.cancel(it, StringArgumentType.getString(ctx, "token")) } } },
                             ),
                         )

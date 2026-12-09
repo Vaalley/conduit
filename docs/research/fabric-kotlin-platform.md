@@ -36,11 +36,11 @@ Per the Fabric announcement ["Fabric for Minecraft 26.1"](https://fabricmc.net/2
 
 | Component | Version | Source |
 |---|---|---|
-| Minecraft | **26.3** | [piston-meta manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), [Fabric meta](https://meta.fabricmc.net/v2/versions/game) |
-| Java runtime required by MC 26.3 | **Java 25** (`javaVersion.majorVersion: 25`) | [piston-meta manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) |
-| Fabric Loader | **0.19.5** | [meta.fabricmc.net/v2/versions/loader](https://meta.fabricmc.net/v2/versions/loader) |
-| Fabric API | **0.160.5+26.3** for MC 26.3 | [maven.fabricmc.net fabric-api metadata](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml) |
-| Fabric Loom | **1.17.x** stable line (1.17.17 latest; 1.18 alphas in progress); 26.1+ requires Loom >= 1.15 | [maven.fabricmc.net loom metadata](https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml), [26.1 announcement](https://fabricmc.net/2026/03/14/261.html) |
+| Minecraft | **26.4** | [piston-meta manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json), [Fabric meta](https://meta.fabricmc.net/v2/versions/game) |
+| Java runtime required by MC 26.4 | **Java 25** (`javaVersion.majorVersion: 25`) | [piston-meta manifest](https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) |
+| Fabric Loader | **0.20.1** | [meta.fabricmc.net/v2/versions/loader](https://meta.fabricmc.net/v2/versions/loader) |
+| Fabric API | **0.169.3+26.4** for MC 26.4 | [maven.fabricmc.net fabric-api metadata](https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/maven-metadata.xml) |
+| Fabric Loom | **1.19.x** stable line (1.19.7 used; needs Gradle >= 9.8); 26.4 requires Loom >= 1.19 | [maven.fabricmc.net loom metadata](https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml), [26.1 announcement](https://fabricmc.net/2026/03/14/261.html) |
 | Gradle | **9.4.0+** required for the 26.1+ toolchain | [26.1 announcement](https://fabricmc.net/2026/03/14/261.html) |
 | Gradle JVM / dev JDK | **Java 25** minimum | [26.1 announcement](https://fabricmc.net/2026/03/14/261.html); Fabric's own CI uses `java-version: 25` ([automatic-testing docs](https://docs.fabricmc.net/develop/automatic-testing)) |
 | IntelliJ IDEA | **2025.3+** required (mixin compilation) | [26.1 announcement](https://fabricmc.net/2026/03/14/261.html) |
@@ -105,10 +105,10 @@ Per the [fabric.mod.json reference](https://docs.fabricmc.net/develop/loader/fab
     "main": [ { "adapter": "kotlin", "value": "net.mctraveler.MCTraveler" } ]
   },
   "depends": {
-    "fabricloader": ">=0.19.5",
+    "fabricloader": ">=0.20.1",
     "fabric-api": "*",
     "fabric-language-kotlin": ">=1.14.1+kotlin.2.4.20",
-    "minecraft": "~26.3"
+    "minecraft": "~26.4"
   }
 }
 ```

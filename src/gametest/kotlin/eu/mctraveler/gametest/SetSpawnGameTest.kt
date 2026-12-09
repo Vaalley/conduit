@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.admin.StaffAccess
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import eu.mctraveler.crystal.CrystalSpawns
 import eu.mctraveler.rank.Rank
 import net.fabricmc.fabric.api.gametest.v1.GameTest
@@ -77,11 +79,11 @@ class SetSpawnGameTest {
         val before = CrystalSpawns.definitions()[1]
 
         helper.runAfterDelay(2) {
-            val node = server.commands.dispatcher.root.getChild("setspawn")
-            helper.assertTrue(node != null && !node.canUse(plain.player.createCommandSourceStack()), "/setspawn is hidden from ordinary players")
+            val node = server.commands.parseDispatcher.root.getChild("setspawn")
+            helper.assertTrue(node != null && !node.canUse(ParseContext.of(plain.player.createCommandSourceStack())), "/setspawn is hidden from ordinary players")
             plain.runCommand("setspawn spawn2")
             helper.assertTrue(CrystalSpawns.definitions()[1] == before, "an ordinary player changed a spawn")
-            helper.assertTrue(server.commands.dispatcher.root.getChild("setworldspawn") == null, "/setworldspawn is replaced")
+            helper.assertTrue(server.commands.parseDispatcher.root.getChild("setworldspawn") == null, "/setworldspawn is replaced")
             plain.disconnect()
             helper.succeed()
         }

@@ -1,6 +1,7 @@
 package eu.mctraveler.admin
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.playerGate
 import com.mojang.brigadier.CommandDispatcher
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.command.Audience
@@ -67,7 +68,7 @@ object AdminFeature {
         dispatcher.register(
             Commands.literal("admin")
                 // Offered to operators and moderators only; hidden from everyone else.
-                .requires { source -> source.player?.let(StaffAccess::isStaff) ?: true }
+                .requires(playerGate(StaffAccess::isStaff))
                 .executes { context ->
                     val player = context.source.playerOrException
                     toggle(player)

@@ -58,7 +58,7 @@ class MessageCapturingPlayer(
             val server = helper.level.server
             val cookie = CommonListenerCookie.createInitial(GameProfile(UUID.randomUUID(), name), false)
             val player = MessageCapturingPlayer(server, helper.level, cookie.gameProfile(), cookie.clientInformation())
-            val connection = Connection(PacketFlow.SERVERBOUND)
+            val connection = TestConnection()
             EmbeddedChannel(connection)
             server.playerList.placeNewPlayer(connection, player, cookie)
             // Ack the world load as a real client does; until then the server

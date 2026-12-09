@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import com.google.gson.JsonParser
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import net.minecraft.network.chat.Component
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.economy.Economy
@@ -541,14 +543,14 @@ class StoreGameTest {
         val admin = MessageCapturingPlayer.join(helper, "StoreAdminTreeB")
         admin.makeAdmin()
         try {
-            val node = server.commands.dispatcher.root.getChild("store")?.getChild("admin")
+            val node = server.commands.parseDispatcher.root.getChild("store")?.getChild("admin")
                 ?: throw helper.assertionException("the /store admin command is not registered at all")
             helper.assertFalse(
-                node.requirement.test(stranger.createCommandSourceStack()),
+                node.requirement.test(ParseContext.of(stranger.createCommandSourceStack())),
                 "/store admin is visible to a non-admin's command tree",
             )
             helper.assertTrue(
-                node.requirement.test(admin.createCommandSourceStack()),
+                node.requirement.test(ParseContext.of(admin.createCommandSourceStack())),
                 "/store admin is hidden from an admin's command tree",
             )
             helper.succeed()

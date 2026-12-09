@@ -1,6 +1,8 @@
 package eu.mctraveler.seen
 
 import com.google.common.net.InetAddresses
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.chat.ChatFeature
@@ -25,8 +27,8 @@ object SeenCommand {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
             dispatcher.register(
                 Commands.literal("seen").then(
-                    Commands.argument("player", StringArgumentType.word())
-                        .suggests(ModerationFeature.playerSuggestions)
+                    Commands.argument("player", StringArgument.word())
+                        .suggestsOnServer(ModerationFeature.playerSuggestions)
                         .executes { context -> seen(context.source, StringArgumentType.getString(context, "player")) },
                 ),
             )

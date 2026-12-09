@@ -1,6 +1,8 @@
 package eu.mctraveler.cosmetic
 
 import com.mojang.brigadier.CommandDispatcher
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.rank.Rank
@@ -10,7 +12,7 @@ import eu.mctraveler.text.Paint
 import java.util.Optional
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.world.scores.TeamColor
 
@@ -40,9 +42,9 @@ object LocatorColor {
             Commands.literal("locator-color")
                 .executes { context -> reply(context) { Paint.usage(USAGE) } }
                 .then(
-                    Commands.argument("color", StringArgumentType.greedyString())
-                        .suggests { _, builder ->
-                            SharedSuggestionProvider.suggest(
+                    Commands.argument("color", StringArgument.greedyString())
+                        .suggestsOnServer { _, builder ->
+                            SuggestionContext.suggest(
                                 TeamColor.VALUES.map { it.serializedName } + "reset",
                                 builder,
                             )

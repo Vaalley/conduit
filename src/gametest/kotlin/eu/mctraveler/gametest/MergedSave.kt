@@ -381,7 +381,7 @@ class MergedSave private constructor(
         private fun netherTwin(nether: ServerLevel) {
             clear(nether, TWIN, Blocks.NETHERRACK)
             portal(nether, TWIN_PORTAL)
-            check(nether.poiManager.existsAtPosition(PoiTypes.NETHER_PORTAL, TWIN_PORTAL)) {
+            check(nether.poiManager.existsAtPosition(PoiTypes.NETHER_PORTAL.unwrapKey().orElseThrow(), TWIN_PORTAL)) {
                 "the twin at $TWIN_PORTAL registered no point of interest, so nothing about it could " +
                     "link before the merge either"
             }

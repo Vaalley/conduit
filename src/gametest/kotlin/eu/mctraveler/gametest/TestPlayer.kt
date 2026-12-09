@@ -105,7 +105,7 @@ class TestPlayer private constructor(
          */
         fun joinAs(server: MinecraftServer, profile: GameProfile): TestPlayer {
             val cookie = CommonListenerCookie.createInitial(profile, false)
-            val connection = Connection(PacketFlow.SERVERBOUND)
+            val connection = TestConnection()
             val channel = EmbeddedChannel(connection)
             val player = ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation())
             server.playerList.placeNewPlayer(connection, player, cookie)

@@ -1,6 +1,7 @@
 package eu.mctraveler.motd
 
 import java.util.Optional
+import eu.mctraveler.text.toFlatList
 import java.util.UUID
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -34,6 +35,7 @@ class MotdTest {
             Optional.of(version),
             Optional.ofNullable(favicon),
             enforcesSecureChat,
+            Optional.empty(),
         )
 
     // --- The two MOTD lines (Portal: MotdFeature.test.ts "MOTD lines and formatting") ---

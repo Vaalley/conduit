@@ -2,7 +2,7 @@ package eu.mctraveler.text
 
 import eu.mctraveler.MCTraveler
 import java.util.function.BiFunction
-import net.minecraft.core.RegistryAccess
+import net.minecraft.core.HolderGetter
 import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket
@@ -38,7 +38,7 @@ object SignEditCodes {
         val side = if (packet.slot() == SignTextSlot.FRONT) "front_text" else "back_text"
         val update = ClientboundBlockEntityDataPacket.create(
             sign,
-            BiFunction { blockEntity, registryAccess: RegistryAccess ->
+            BiFunction { blockEntity, registryAccess: HolderGetter.Provider ->
                 val tag = blockEntity.getUpdateTag(registryAccess)
                 val ops = registryAccess.createSerializationContext(NbtOps.INSTANCE)
                 SignText.CODEC.encodeStart(ops, codes).result().ifPresentOrElse(

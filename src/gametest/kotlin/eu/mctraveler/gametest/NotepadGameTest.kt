@@ -424,7 +424,7 @@ internal class NotepadTestPlayer private constructor(
             val server = helper.level.server
             val cookie = CommonListenerCookie.createInitial(GameProfile(UUID.randomUUID(), name), false)
             val player = ServerPlayer(server, helper.level, cookie.gameProfile(), cookie.clientInformation())
-            val connection = Connection(PacketFlow.SERVERBOUND)
+            val connection = TestConnection()
             val channel = EmbeddedChannel(connection)
             server.playerList.placeNewPlayer(connection, player, cookie)
             // What a real client sends once its level renders; without it the

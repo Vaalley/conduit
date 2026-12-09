@@ -362,3 +362,44 @@ index 3a7d483d..f8985cf1 100644
  
  		@Override
  		protected void applyOffsetToVillagerMemory(CompoundTag memory, Point3i offset) {
+diff --git a/src/main/java/net/querz/mcaselector/version/java_26/ChunkFilter_26_4.java b/src/main/java/net/querz/mcaselector/version/java_26/ChunkFilter_26_4.java
+new file mode 100644
+index 00000000..8c0a14a8
+--- /dev/null
++++ b/src/main/java/net/querz/mcaselector/version/java_26/ChunkFilter_26_4.java
+@@ -0,0 +1,35 @@
++package net.querz.mcaselector.version.java_26;
++
++import net.querz.mcaselector.io.mca.ChunkData;
++import net.querz.mcaselector.version.mapping.registry.StatusRegistry;
++import net.querz.mcaselector.version.Helper;
++import net.querz.mcaselector.version.MCVersionImplementation;
++import net.querz.mcaselector.version.java_1_20.ChunkFilter_23w12a;
++import net.querz.nbt.StringTag;
++
++public class ChunkFilter_26_4 {
++
++	/**
++	 * 26.4 writes a chunk's generation status as {@code status} rather than {@code Status}.
++	 * Reading falls back to the old spelling, so a chunk last saved before the rename (and so
++	 * still carrying it, until vanilla's own upgrade rewrites it) is still recognised; writing
++	 * uses the new one. 5024 is the first DataVersion after 26.3 (5023).
++	 */
++	@MCVersionImplementation(5024)
++	public static class Status extends ChunkFilter_23w12a.Status {
++
++		@Override
++		public StringTag getStatus(ChunkData data) {
++			StringTag status = Helper.tagFromCompound(Helper.getRegion(data), "status");
++			return status != null ? status : Helper.tagFromCompound(Helper.getRegion(data), "Status");
++		}
++
++		@Override
++		public void setStatus(ChunkData data, StatusRegistry.StatusIdentifier status) {
++			if (Helper.getRegion(data) != null) {
++				Helper.getRegion(data).remove("Status");
++				Helper.getRegion(data).putString("status", status.getStatusWithNamespace());
++			}
++		}
++	}
++}

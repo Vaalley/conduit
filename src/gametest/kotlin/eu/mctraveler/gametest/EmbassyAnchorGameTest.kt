@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import com.google.gson.JsonObject
+import eu.mctraveler.text.toFlatList
 import eu.mctraveler.embassy.EmbassiesFeature
 import eu.mctraveler.embassy.EmbassyAnchors
 import eu.mctraveler.embassy.EmbassyOrigins

@@ -1,6 +1,9 @@
 package eu.mctraveler.chat
 
 import com.mojang.brigadier.CommandDispatcher
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import eu.mctraveler.command.onlinePlayerNames
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.command.CommandTree
@@ -12,7 +15,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.server.level.ServerPlayer
 
 /**
@@ -41,7 +44,7 @@ object PrivateMessages {
 
     /** Tab-completes online player names, like the Portal's onlinePlayer parser. */
     private val onlinePlayerNames = SuggestionProvider<CommandSourceStack> { context, builder ->
-        SharedSuggestionProvider.suggest(context.source.onlinePlayerNames, builder)
+        SuggestionContext.suggest(context.source.onlinePlayerNames, builder)
     }
 
     private fun registerCommands(dispatcher: CommandDispatcher<CommandSourceStack>) {
@@ -51,10 +54,10 @@ object PrivateMessages {
 
         val msg = dispatcher.register(
             Commands.literal("msg").then(
-                Commands.argument("target", StringArgumentType.word())
-                    .suggests(onlinePlayerNames)
+                Commands.argument("target", StringArgument.word())
+                    .suggestsOnServer(onlinePlayerNames)
                     .then(
-                        Commands.argument("message", StringArgumentType.greedyString())
+                        Commands.argument("message", StringArgument.greedyString())
                             .executes { context ->
                                 msg(
                                     context.source,
@@ -70,7 +73,7 @@ object PrivateMessages {
 
         val reply = dispatcher.register(
             Commands.literal("reply").then(
-                Commands.argument("message", StringArgumentType.greedyString())
+                Commands.argument("message", StringArgument.greedyString())
                     .executes { context ->
                         reply(context.source, StringArgumentType.getString(context, "message"))
                     }

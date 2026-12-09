@@ -4,8 +4,10 @@ import eu.mctraveler.MCTraveler
 import eu.mctraveler.admin.StaffAccess
 import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
+import java.util.function.Predicate
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.PermissionProviderCheck
 
 /**
  * Who a command is for. A root command that is wholly restricted to an audience
@@ -88,8 +90,8 @@ enum class Audience {
      * The predicate for `Commands.literal(..).requires(..)`. It runs while the
      * command tree is synced to a client, so it must never throw.
      */
-    val gate: (CommandSourceStack) -> Boolean = { source ->
-        source.player?.let(::permits) ?: true
+    val gate: Predicate<CommandSourceStack> by lazy {
+        if (this == ALL) PermissionProviderCheck.ALWAYS_PASS.cast() else playerGate(::permits)
     }
 
     private fun warn(player: ServerPlayer, failure: Exception) {

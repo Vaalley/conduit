@@ -1,6 +1,9 @@
 package eu.mctraveler.moderation
 
 import eu.mctraveler.command.Audience
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.suggestion.SuggestionProvider
@@ -20,7 +23,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import java.net.InetSocketAddress
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.PlayerChatMessage
 import net.minecraft.server.players.NameAndId
@@ -30,7 +33,7 @@ object ModerationFeature {
     val playerSuggestions: SuggestionProvider<CommandSourceStack> = SuggestionProvider { context, builder ->
         val online = context.source.server.playerList.players.map { it.gameProfile.name }
         val known = MCTraveler.persistence?.names?.knownUsernames().orEmpty()
-        SharedSuggestionProvider.suggest((online + known).distinct(), builder)
+        SuggestionContext.suggest((online + known).distinct(), builder)
     }
 
     private val dateFormat = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
@@ -131,7 +134,7 @@ object ModerationFeature {
             Commands.literal("banlist").requires(gate)
                 .executes { context -> banList(context.source, 1) }
                 .then(
-                    Commands.argument("page", IntegerArgumentType.integer(1))
+                    Commands.argument("page", IntegerArgument.integer(1))
                         .executes { context -> banList(context.source, IntegerArgumentType.getInteger(context, "page")) },
                 ),
         )
@@ -153,7 +156,7 @@ object ModerationFeature {
             Commands.literal("warn").requires(gate)
                 .then(
                     target("player").then(
-                        Commands.argument("reason", StringArgumentType.greedyString())
+                        Commands.argument("reason", StringArgument.greedyString())
                             .executes { context -> warn(context.source, target(context), StringArgumentType.getString(context, "reason")) },
                     ),
                 ),
@@ -165,7 +168,7 @@ object ModerationFeature {
         dispatcher.register(
             Commands.literal("unwarn").requires(gate)
                 .then(
-                    Commands.argument("id", IntegerArgumentType.integer(1))
+                    Commands.argument("id", IntegerArgument.integer(1))
                         .executes { context -> unwarn(context.source, IntegerArgumentType.getInteger(context, "id")) },
                 ),
         )
@@ -177,7 +180,7 @@ object ModerationFeature {
             Commands.literal("note").requires(gate)
                 .then(
                     target("player").then(
-                        Commands.argument("text", StringArgumentType.greedyString())
+                        Commands.argument("text", StringArgument.greedyString())
                             .executes { context -> note(context.source, target(context), StringArgumentType.getString(context, "text")) },
                     ),
                 ),
@@ -188,10 +191,10 @@ object ModerationFeature {
     }
 
     private fun target(name: String) =
-        Commands.argument(name, StringArgumentType.word()).suggests(playerSuggestions)
+        Commands.argument(name, StringArgument.word()).suggestsOnServer(playerSuggestions)
 
     private fun tail(name: String) =
-        Commands.argument(name, StringArgumentType.greedyString())
+        Commands.argument(name, StringArgument.greedyString())
 
     private fun target(context: com.mojang.brigadier.context.CommandContext<CommandSourceStack>): String =
         StringArgumentType.getString(context, "player")

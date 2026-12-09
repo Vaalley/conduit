@@ -58,7 +58,9 @@
     "AbstractHorseOwnerAccessor",
     "EnderDragonFightAccessor",
     "ArenaEndPortalMixin",
-    "ArenaEndGatewayMixin"
+    "ArenaEndGatewayMixin",
+    "CommandBoxAccessor",
+    "PlayerPermissionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

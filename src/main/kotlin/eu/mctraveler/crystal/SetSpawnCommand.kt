@@ -1,6 +1,8 @@
 package eu.mctraveler.crystal
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
@@ -13,7 +15,7 @@ import eu.mctraveler.text.Paint
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -32,7 +34,7 @@ import net.minecraft.world.level.storage.LevelData
 object SetSpawnCommand {
 
     private val spawnNames = SuggestionProvider<CommandSourceStack> { _, builder ->
-        SharedSuggestionProvider.suggest(CrystalSpawns.definitions().indices.map(CrystalSpawns::commandName), builder)
+        SuggestionContext.suggest(CrystalSpawns.definitions().indices.map(CrystalSpawns::commandName), builder)
     }
 
     fun register() {
@@ -48,8 +50,8 @@ object SetSpawnCommand {
                 .requires(Audience.STAFF.gate)
                 .executes { ctx -> reply(ctx) { Paint.usage("/setspawn <spawn1|spawn2>") } }
                 .then(
-                    Commands.argument("spawn", StringArgumentType.word())
-                        .suggests(spawnNames)
+                    Commands.argument("spawn", StringArgument.word())
+                        .suggestsOnServer(spawnNames)
                         .executes { ctx -> reply(ctx) { set(it, StringArgumentType.getString(ctx, "spawn")) } },
                 ),
         )

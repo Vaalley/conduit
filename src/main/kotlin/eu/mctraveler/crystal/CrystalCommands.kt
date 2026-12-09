@@ -1,6 +1,10 @@
 package eu.mctraveler.crystal
 
 import eu.mctraveler.command.Audience
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import eu.mctraveler.command.onlinePlayerNames
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.IntegerArgumentType
@@ -12,7 +16,7 @@ import eu.mctraveler.text.Paint
 import eu.mctraveler.worlds.TeleportCountdown
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
 
@@ -31,7 +35,7 @@ object CrystalCommands {
     private const val NAME = "set-teleportation-crystal-energy"
 
     private val onlinePlayerNames = SuggestionProvider<CommandSourceStack> { context, builder ->
-        SharedSuggestionProvider.suggest(context.source.onlinePlayerNames, builder)
+        SuggestionContext.suggest(context.source.onlinePlayerNames, builder)
     }
 
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
@@ -42,13 +46,13 @@ object CrystalCommands {
                 // The in-body adminGate below stays as a second line.
                 .executes { ctx -> reply(ctx) { Paint.usage("/$NAME <energy> [player]") } }
                 .then(
-                    Commands.argument("energy", IntegerArgumentType.integer())
+                    Commands.argument("energy", IntegerArgument.integer())
                         .executes { ctx ->
                             reply(ctx) { sender -> setEnergy(sender, energyArg(ctx), sender.gameProfile.name) }
                         }
                         .then(
-                            Commands.argument("player", StringArgumentType.word())
-                                .suggests(onlinePlayerNames)
+                            Commands.argument("player", StringArgument.word())
+                                .suggestsOnServer(onlinePlayerNames)
                                 .executes { ctx ->
                                     reply(ctx) { sender ->
                                         setEnergy(sender, energyArg(ctx), StringArgumentType.getString(ctx, "player"))
