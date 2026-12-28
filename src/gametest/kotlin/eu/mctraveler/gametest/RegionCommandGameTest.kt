@@ -299,7 +299,7 @@ class RegionCommandGameTest {
     }
 
     @GameTest
-    fun noSubRegionsInsideAnAdminFlaggedRegion(helper: GameTestHelper) {
+    fun onlyAdminsMayCreateASubRegionInsideAnAdminRegion(helper: GameTestHelper) {
         val alice = MessageCapturingPlayer.join(helper, "T12AdmA")
         createRegion(helper, alice, 0.0 to 0.0, 7.0 to 7.0)
 
@@ -308,17 +308,26 @@ class RegionCommandGameTest {
         admin.standAt(helper, 3.0, 1.0, 3.0)
         admin.setFlag("ADMIN", on = true)
 
-        // Even the resident cannot nest inside an ADMIN-flagged region.
-        alice.standAt(helper, 0.0, 1.0, 0.0)
-        alice.runCommand("rg start")
-        alice.standAt(helper, 4.0, 1.0, 1.0)
-        alice.runCommand("rg end")
+        // Nobody claims a plot inside an admin region, not even a player who stands in it...
+        val bob = MessageCapturingPlayer.join(helper, "T12AdmB")
+        bob.standAt(helper, 0.0, 1.0, 0.0)
+        bob.runCommand("rg start")
+        bob.standAt(helper, 4.0, 1.0, 1.0)
+        bob.runCommand("rg end")
         helper.assertValueEqual(
-            alice.messages.last(),
-            Paint.error("You cannot create a region inside a region with admin flag"),
-            "the admin-flag sub-region /rg end reply",
+            bob.messages.last(),
+            Paint.error("You cannot create a region inside an admin region"),
+            "the admin-region sub-region /rg end reply",
         )
+        // ...but an admin may.
+        admin.standAt(helper, 0.0, 1.0, 0.0)
+        admin.runCommand("rg start")
+        admin.standAt(helper, 4.0, 1.0, 1.0)
+        admin.runCommand("rg end")
+        val created = RegionsFeature.regionAt(helper.level, helper.absolutePos(net.minecraft.core.BlockPos(2, 1, 1)))
+        helper.assertTrue(created != null && created.parent != null, "an admin could not create a region inside an admin region")
         alice.leave()
+        bob.leave()
         admin.leave()
         helper.succeed()
     }

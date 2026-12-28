@@ -208,15 +208,19 @@ object RegionProtection {
         !stack.isEmpty && itemExemptions.any { it(stack) }
 
     /**
-     * Whether [player] may change what is inside [region] — a resident, or
-     * anyone at all when the region is `PUBLIC`. A null region is unprotected
+     * Whether [player] may change what is inside [region] — a resident, anyone at all
+     * when the region is `PUBLIC`, or only staff in admin mode when it is an `ADMIN` region. A null region is unprotected
      * ground.
      *
      * Admins are deliberately absent: operator status bypasses region
      * *management* (see [RegionsFeature.isAdmin]) and never protection itself.
      */
-    fun canModifyRegion(player: ServerPlayer, region: Region?): Boolean =
-        region == null || region.isResident(player.uuid) || PUBLIC in region.flags
+    fun canModifyRegion(player: ServerPlayer, region: Region?): Boolean = when {
+        region == null -> true
+        // An admin region belongs to nobody: its members do not count, only staff in admin mode.
+        RegionFlags.ADMIN_REGION in region.flags -> RegionsFeature.isAdmin(player)
+        else -> region.isResident(player.uuid) || PUBLIC in region.flags
+    }
 
     fun register() {
         // ---- digging ----

@@ -81,8 +81,8 @@ class RegionFlagsMenuGameTest {
             RegionFlagsMenu.openMain(alice, region)
             val contents = RegionFlagsMenu.openMenuOf(alice)!!.contents()
 
-            // EXPLOSIONS: first item, main page slot 0, defaultAllowed = false.
-            val stack = contents[0]
+            // EXPLOSIONS: second item (after Mob griefing), main page slot 1, defaultAllowed = false.
+            val stack = contents[1]
             helper.assertTrue(stack.`is`(Items.TNT), "slot 0 should be TNT")
             helper.assertValueEqual(
                 stack.get(DataComponents.CUSTOM_NAME)!!.string,
@@ -131,10 +131,7 @@ class RegionFlagsMenuGameTest {
 
             RegionFlagsMenu.openMain(alice, region)
             val aliceButton = RegionFlagsMenu.openMenuOf(alice)!!.contents()[26]
-            helper.assertFalse(
-                aliceButton.`is`(Items.REPEATING_COMMAND_BLOCK),
-                "a non-admin saw the admin button",
-            )
+            helper.assertTrue(aliceButton.isEmpty, "a non-admin saw something where the admin button goes")
             alice.leave()
 
             region.members.add(bob.uuid)
@@ -160,11 +157,11 @@ class RegionFlagsMenuGameTest {
             RegionFlagsMenu.openMain(alice, region)
             helper.assertFalse("EXPLOSIONS" in region.flags, "precondition: EXPLOSIONS starts off")
 
-            RegionFlagsMenu.openMenuOf(alice)!!.clicked(0, 0, ContainerInput.PICKUP, alice)
+            RegionFlagsMenu.openMenuOf(alice)!!.clicked(1, 0, ContainerInput.PICKUP, alice)
 
             helper.runAfterDelay(1) {
                 helper.assertTrue("EXPLOSIONS" in region.flags, "the click did not add EXPLOSIONS")
-                val stack = RegionFlagsMenu.openMenuOf(alice)!!.contents()[0]
+                val stack = RegionFlagsMenu.openMenuOf(alice)!!.contents()[1]
                 val lore = stack.get(DataComponents.LORE)?.lines().orEmpty().map { it.string }
                 helper.assertValueEqual(lore.first(), "Enabled", "the redrawn EXPLOSIONS status")
                 alice.leave()
@@ -382,7 +379,7 @@ class RegionFlagsMenuGameTest {
             alice.makeAdmin()
             RegionFlagsMenu.openAdmin(alice, region)
             helper.assertTrue(
-                RegionFlagsMenu.openMenuOf(alice)!!.contents()[4].isEmpty,
+                !RegionFlagsMenu.openMenuOf(alice)!!.contents()[4].`is`(Items.SPYGLASS),
                 "the embassy item showed for a non-embassy region",
             )
             helper.succeed()

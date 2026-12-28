@@ -270,10 +270,14 @@ object RegionCommands {
             if (Region.EMBASSY_FLAG in parent.flags) {
                 return Paint.error("You cannot create a region inside an embassy")
             }
-            if ("ADMIN" in parent.flags) {
-                return Paint.error("You cannot create a region inside a region with admin flag")
+            // Admin and public regions are not for claiming inside; only admins may.
+            if (RegionFlags.PUBLIC in parent.flags && !RegionsFeature.isAdmin(player)) {
+                return Paint.error("You cannot create a region inside a public region")
             }
-            if (!parent.isResident(player.uuid)) {
+            if (RegionFlags.ADMIN_REGION in parent.flags && !RegionsFeature.isAdmin(player)) {
+                return Paint.error("You cannot create a region inside an admin region")
+            }
+            if (RegionFlags.ADMIN_REGION !in parent.flags && RegionFlags.PUBLIC !in parent.flags && !parent.isResident(player.uuid)) {
                 return Paint.error("You are not a member of the parent region")
             }
         } else if (startRegion != null || endRegion != null) {
@@ -318,7 +322,7 @@ object RegionCommands {
     private fun extend(player: ServerPlayer, distance: Int): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to extend")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (distance < 1) {
@@ -377,7 +381,7 @@ object RegionCommands {
     private fun size(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to view size for")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         val width = region.maxX - region.minX + 1
@@ -394,7 +398,7 @@ object RegionCommands {
     private fun shrink(player: ServerPlayer, distance: Int): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to shrink")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (distance < 1) return Paint.usage("/rg shrink <distance>")
@@ -439,7 +443,7 @@ object RegionCommands {
     private fun rename(player: ServerPlayer, name: String): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to rename")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (!name.matches(NAME_REGEX)) {
@@ -455,7 +459,7 @@ object RegionCommands {
     private fun delete(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to delete")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (Region.EMBASSY_FLAG in region.flags) {
@@ -482,6 +486,9 @@ object RegionCommands {
             ?: return Paint.gray("Player ", Paint.red(targetName), " not found or is offline")
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to add a resident to")
+        if (RegionFlags.ADMIN_REGION in region.flags) {
+            return Paint.error("An admin region has no residents")
+        }
         if (region.members.size >= MAX_MEMBERS) {
             return Paint.error("Regions may only have $MAX_MEMBERS members")
         }
@@ -506,8 +513,11 @@ object RegionCommands {
     private fun removeMember(player: ServerPlayer, targetName: String): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to remove a resident from")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
+        }
+        if (RegionFlags.ADMIN_REGION in region.flags) {
+            return Paint.error("An admin region has no residents")
         }
         // Members are named, not picked from the online players: the target is
         // whichever member's name matches what was typed, in any casing.
@@ -533,7 +543,7 @@ object RegionCommands {
     private fun openFlagsGui(player: ServerPlayer): Component? {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to view flags for")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         RegionFlagsMenu.openMain(player, region)
@@ -554,7 +564,7 @@ object RegionCommands {
 
     /** An admin may read and set any region's Y bounds; anyone else only those of a region they belong to. */
     private fun boundsRefusal(player: ServerPlayer, region: Region): Component? =
-        if (RegionsFeature.isAdmin(player) || region.isResident(player.uuid)) {
+        if (RegionsFeature.canManage(player, region)) {
             null
         } else {
             Paint.error("You are not a member of this region")

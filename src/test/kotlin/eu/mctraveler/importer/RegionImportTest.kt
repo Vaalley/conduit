@@ -65,6 +65,7 @@ class RegionImportTest {
     private val migratedFile = """
         {
           "flags-migrated": true,
+          "mob-spawning-seeded": true,
           "regions": {
             "0": {
               "title": "Spawn Town",
@@ -88,7 +89,8 @@ class RegionImportTest {
                 "PVP",
                 "MINECARTS",
                 "BOATS",
-                "RIDEABLE"
+                "RIDEABLE",
+                "MOB_SPAWNING"
               ],
               "sub-regions": {
                 "0": {
@@ -111,7 +113,8 @@ class RegionImportTest {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ]
                 }
               }
@@ -136,7 +139,8 @@ class RegionImportTest {
                 "PVP",
                 "MINECARTS",
                 "BOATS",
-                "RIDEABLE"
+                "RIDEABLE",
+                "MOB_SPAWNING"
               ]
             }
           }

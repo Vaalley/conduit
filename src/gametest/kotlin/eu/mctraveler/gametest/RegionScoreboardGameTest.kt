@@ -26,7 +26,7 @@ class RegionScoreboardGameTest {
     private val separator: Component = Paint.darkGray.strikethrough(" ".repeat(30))
     private val residents: Component = Paint.bold("Residents")
 
-    private fun heading(title: String): Component = Paint.green.bold(title)
+    private fun heading(title: String): Component = Paint.green(title)
 
     // ---- entering and leaving ----
 
