@@ -411,7 +411,7 @@ object RegionProtection {
     fun allowsBoatPush(boat: AbstractBoat, pusher: Entity): Boolean {
         if (boat !is AbstractChestBoat) return true
         val player = pusher as? ServerPlayer ?: return true
-        val region = RegionsFeature.regionAt(boat.level(), boat.blockPosition()) ?: return true
+        val region = RegionsFeature.regionAt(boat.level(), boat.blockPosition(), player) ?: return true
         return canModifyRegion(player, region)
     }
 
@@ -561,11 +561,13 @@ object RegionProtection {
         pos: BlockPos,
         entity: Entity,
     ): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val player = entity as? ServerPlayer
+        val region = (if (player != null) RegionsFeature.regionAt(level, pos, player) else RegionsFeature.regionAt(level, pos))
+            ?: return true
         if (state.block is WeightedPressurePlateBlock) {
             return WEIGHTED_PRESSURE_PLATES in region.flags
         }
-        val player = entity as? ServerPlayer ?: return true
+        if (player == null) return true
         return canModifyRegion(player, region) || PUBLIC_REDSTONE in region.flags
     }
 
@@ -660,7 +662,7 @@ object RegionProtection {
         if (entity is ServerPlayer) return allowsPvp(p, entity)
         // One lookup serves the vehicle flag, the always-protected kinds and
         // the ordinary animal-protection rule below.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), p)
         vehicleFlagFor(entity)?.let { flag -> return allowsVehicleUse(p, region, flag) }
         if (isAlwaysProtected(entity) && region != null) {
             return canModifyRegion(p, region) || refuse(p, region)
@@ -708,7 +710,7 @@ object RegionProtection {
         // One lookup serves the vehicle flag, the always-protected kinds and
         // the ordinary animal-protection rule below — and the early-outs above
         // keep mob-versus-mob damage from paying for it at all.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), player)
         vehicleFlagFor(entity)?.let { flag -> return allowsVehicleUse(player, region, flag) }
         if (isAlwaysProtected(entity) && region != null) {
             return canModifyRegion(player, region) || refuse(player, region)
@@ -768,8 +770,9 @@ object RegionProtection {
 
     private fun allowsDecorationDamage(entity: Entity, source: DamageSource): Boolean {
         val pos = (entity as? BlockAttachedEntity)?.getPos() ?: entity.blockPosition()
-        val region = RegionsFeature.regionAt(entity.level(), pos) ?: return true
         val by = playerResponsibleFor(source)
+        val region = (if (by != null) RegionsFeature.regionAt(entity.level(), pos, by) else RegionsFeature.regionAt(entity.level(), pos))
+            ?: return true
         return by != null && canModifyRegion(by, region)
     }
 
@@ -804,7 +807,7 @@ object RegionProtection {
 
         // One lookup serves the villager and chest-boat rules and the ordinary
         // animal-protection rule below.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), p)
 
         // Villagers and chest boats are protected regardless of ANIMAL_PROTECTION
         // (which entityProtectedBy honours), so they are handled before it.
