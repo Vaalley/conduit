@@ -13,11 +13,13 @@ import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
 import eu.mctraveler.worlds.TeleportCountdown
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
+import net.fabricmc.fabric.api.event.Event
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
@@ -44,12 +46,17 @@ object RtpFeature {
     /** How far from the portal an admin may be for `/wilderness portal remove` to find it. */
     private const val PORTAL_REMOVE_RANGE = 48.0
 
+    private val SIGN_PHASE = Identifier.fromNamespaceAndPath("mctraveler", "wilderness_sign")
+
     fun register() {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
             RtpConfig.reload()
             registerCommand(dispatcher)
         }
-        UseBlockCallback.EVENT.register(::onUseBlock)
+        // Ahead of the region check, which would otherwise refuse a click on a sign inside a
+        // region its player does not belong to before the sign got to teleport them.
+        UseBlockCallback.EVENT.addPhaseOrdering(SIGN_PHASE, Event.DEFAULT_PHASE)
+        UseBlockCallback.EVENT.register(SIGN_PHASE, ::onUseBlock)
         ServerLifecycleEvents.SERVER_STOPPED.register { RtpCooldown.clear() }
         WildernessPortals.register()
         PortalSelector.register()

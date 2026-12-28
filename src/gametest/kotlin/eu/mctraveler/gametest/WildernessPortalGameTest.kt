@@ -67,6 +67,11 @@ class WildernessPortalGameTest {
             helper.assertBlockPresent(Blocks.WATER, first)
             helper.assertBlockPresent(Blocks.WATER, second)
             helper.assertTrue(WildernessPortals.all().any { it.box.volume == 8L }, "the portal was not recorded")
+            helper.assertTrue(
+                admin.inventory.getNonEquipmentItems().none { PortalSelector.isTool(it) } &&
+                    !PortalSelector.isTool(admin.mainHandItem),
+                "the Portal selector was not taken after the portal was built",
+            )
 
             val inside = helper.absolutePos(first)
             val outside = helper.absolutePos(BlockPos(5, 2, 3))
@@ -102,6 +107,31 @@ class WildernessPortalGameTest {
             helper.succeed()
         } finally {
             player.leave()
+        }
+    }
+
+    @GameTest(maxTicks = 100)
+    fun sneakingIntoAPortalSkipsTheTeleportEvenAfterLettingGo(helper: GameTestHelper) {
+        val player = MessageCapturingPlayer.join(helper, "PortalSneaker")
+        RtpCooldown.forget(player.uuid)
+        val box = PortalBox.of(helper.absolutePos(BlockPos(1, 2, 1)), helper.absolutePos(BlockPos(3, 4, 3)))
+        val portal = WildernessPortals.create(helper.level, box)
+        player.isShiftKeyDown = true
+        player.standAt(helper, 2.0, 2.0, 2.0)
+        val start = player.position()
+        helper.runAfterDelay(6) {
+            helper.assertTrue(player.position() == start, "a sneaking player was sent away")
+            player.isShiftKeyDown = false
+            helper.runAfterDelay(6) {
+                try {
+                    helper.assertTrue(player.position() == start, "letting go inside the portal sent the player away")
+                    helper.succeed()
+                } finally {
+                    WildernessPortals.remove(helper.level, portal)
+                    RtpCooldown.forget(player.uuid)
+                    player.leave()
+                }
+            }
         }
     }
 

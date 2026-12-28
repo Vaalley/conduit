@@ -321,6 +321,30 @@ class RtpGameTest {
         }
     }
 
+    @GameTest(maxTicks = 200)
+    fun aWildernessSignWorksInsideARegionTheClickerDoesNotBelongTo(helper: GameTestHelper) {
+        val owner = MessageCapturingPlayer.join(helper, "RtpSignOwner")
+        val visitor = MessageCapturingPlayer.join(helper, "RtpSignGuest")
+        RtpCooldown.forget(visitor.uuid)
+        try {
+            val sign = helper.placeSign()
+            RtpSigns.mark(sign)
+            createRegion(helper, owner, 1.0 to 1.0, 5.0 to 4.0)
+            visitor.standAt(helper, 1.0, 1.0, 1.0)
+            visitor.messages.clear()
+            val result = visitor.rightClicks(helper, SIGN_AT)
+            helper.assertValueEqual(result, InteractionResult.SUCCESS_SERVER, "the click on the sign")
+            helper.assertTrue(TeleportCountdown.isCounting(visitor.uuid), "the region stopped the sign")
+            helper.assertTrue(!visitor.wasRefusedBy("RtpSignOwner"), "the region refused the click")
+            helper.succeed()
+        } finally {
+            TeleportCountdown.forget(visitor.uuid)
+            RtpCooldown.forget(visitor.uuid)
+            owner.leave()
+            visitor.leave()
+        }
+    }
+
     @GameTest
     fun rightClickingAPlainSignDoesNothingOfTheSort(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "RtpSignReader")
