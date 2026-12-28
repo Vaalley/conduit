@@ -102,6 +102,25 @@ object RegionsFeature {
         regionAt(RegionWorlds.legacyName(level.dimension()), pos.x, pos.y, pos.z)
 
     /**
+     * [regionAt] for a player: where regions overlap, the part they share belongs to the
+     * region they may change, so someone who belongs to one of them is not turned away from
+     * the shared blocks. Everything outside the overlap is still only its own region's.
+     */
+    fun regionAt(level: Level, pos: BlockPos, player: net.minecraft.server.level.ServerPlayer): Region? =
+        regionAt(RegionWorlds.legacyName(level.dimension()), pos.x, pos.y, pos.z, player)
+
+    fun regionAt(world: String, x: Int, y: Int, z: Int, player: net.minecraft.server.level.ServerPlayer): Region? {
+        val all = service?.regionsAt(world, x, y, z).orEmpty()
+        var found = if (all.size > 1) {
+            all.firstOrNull { RegionProtection.canModifyRegion(player, it) } ?: all.first()
+        } else {
+            all.firstOrNull()
+        }
+        for (guard in lookupGuards) found = guard(world, x, y, z, found)
+        return found
+    }
+
+    /**
      * The one region lookup, in the Portal's legacy world strings: the live
      * tree's answer, then each guard's chance to change it.
      *
