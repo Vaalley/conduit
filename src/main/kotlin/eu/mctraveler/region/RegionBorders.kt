@@ -166,7 +166,7 @@ object RegionBorders {
                 have[side] = wall to entity.id
                 player.connection.send(
                     ClientboundAddEntityPacket(
-                        entity.id, entity.uuid, wall.x, wall.y, wall.z, 0f, 0f,
+                        entity.id, entity.uuid, entity.x, entity.y, entity.z, 0f, 0f,
                         EntityTypes.BLOCK_DISPLAY, 0, Vec3.ZERO, 0.0,
                     ),
                 )
@@ -235,7 +235,8 @@ object RegionBorders {
         tag.put(
             "transformation",
             CompoundTag().also {
-                it.put("translation", floats(0f, 0f, 0f))
+                // The entity sits at the wall's centre (see the culling note below), so shift the model back.
+                it.put("translation", floats(-wall.sx / 2f, 0f, -wall.sz / 2f))
                 it.put("left_rotation", floats(0f, 0f, 0f, 1f))
                 it.put("scale", floats(wall.sx, wall.sy, wall.sz))
                 it.put("right_rotation", floats(0f, 0f, 0f, 1f))
@@ -244,8 +245,14 @@ object RegionBorders {
         // Full brightness, and visible from further away than the default.
         tag.put("brightness", CompoundTag().also { it.putInt("block", 15); it.putInt("sky", 15) })
         tag.putFloat("view_range", 4f)
+        // Culling box. Without one the client only knows the entity's origin, and when that is
+        // underground (a wall reaches well below the admin) the section it is in is culled as
+        // hidden and the whole wall vanishes. A box covering the wall keeps it drawn while any
+        // part of it is in view.
+        tag.putFloat("width", maxOf(wall.sx, wall.sz))
+        tag.putFloat("height", wall.sy)
         entity.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag))
-        entity.setPos(wall.x, wall.y, wall.z)
+        entity.setPos(wall.x + wall.sx / 2.0, wall.y, wall.z + wall.sz / 2.0)
         return entity
     }
 

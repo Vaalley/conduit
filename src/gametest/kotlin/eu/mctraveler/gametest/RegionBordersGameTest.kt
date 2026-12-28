@@ -72,6 +72,9 @@ class RegionBordersGameTest {
             values.any { it is org.joml.Vector3fc && it.x() == 0.1f && it.y() == 8f && it.z() == 5f },
             "the display's scale is not the wall's size: $values",
         )
+        // A culling box as big as the wall, or the client hides it whenever its origin is underground.
+        helper.assertTrue(values.any { it == 5f }, "no culling width of the wall's longest side: $values")
+        helper.assertTrue(values.any { it == 8f }, "no culling height of the wall: $values")
         helper.succeed()
     }
 }
