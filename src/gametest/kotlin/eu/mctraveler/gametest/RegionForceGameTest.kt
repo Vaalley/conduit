@@ -1,5 +1,6 @@
 package eu.mctraveler.gametest
 
+import eu.mctraveler.region.RegionProtection
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
 import net.fabricmc.fabric.api.gametest.v1.GameTest
@@ -87,6 +88,41 @@ class RegionForceGameTest {
         } finally {
             alice.leave()
             bob.leave()
+        }
+    }
+
+    @GameTest
+    fun anOverlapOnlyOpensItsSharedPartToTheOtherRegionsMembers(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117OvlA")
+        val bob = MessageCapturingPlayer.join(helper, "T117OvlB")
+        val admin = MessageCapturingPlayer.join(helper, "T117OvlAdm")
+        try {
+            // Alice's region runs z 0..3 and Bob's z 6..9; a forced extend makes them share z 6.
+            createRegion(helper, alice, 0.0 to 0.0, 5.0 to 3.0)
+            createRegion(helper, bob, 0.0 to 6.0, 5.0 to 9.0)
+            admin.makeAdmin()
+            admin.standAt(helper, 2.0, 1.0, 1.0)
+            admin.face(Direction.SOUTH)
+            admin.runCommand("rg extend 3 -force")
+
+            val level = helper.level
+            val aliceOnly = helper.absolutePos(BlockPos(2, 2, 2))
+            val shared = helper.absolutePos(BlockPos(2, 2, 6))
+            val bobOnly = helper.absolutePos(BlockPos(2, 2, 8))
+
+            // The shared strip is open to a member of either region...
+            helper.assertTrue(RegionProtection.allowsBlockChange(alice, level, shared), "Alice was refused the shared part")
+            helper.assertTrue(RegionProtection.allowsBlockChange(bob, level, shared), "Bob was refused the shared part")
+            // ...but only that strip: the rest of the other region stays closed.
+            helper.assertTrue(RegionProtection.allowsBlockChange(alice, level, aliceOnly), "Alice was refused her own part")
+            helper.assertFalse(RegionProtection.allowsBlockChange(alice, level, bobOnly), "Alice could edit all of Bob's region")
+            helper.assertTrue(RegionProtection.allowsBlockChange(bob, level, bobOnly), "Bob was refused his own part")
+            helper.assertFalse(RegionProtection.allowsBlockChange(bob, level, aliceOnly), "Bob could edit all of Alice's region")
+            helper.succeed()
+        } finally {
+            alice.leave()
+            bob.leave()
+            admin.leave()
         }
     }
 }

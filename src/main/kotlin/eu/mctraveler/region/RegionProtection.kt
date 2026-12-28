@@ -280,7 +280,7 @@ object RegionProtection {
                 // A container that opens from this click is judged by the
                 // clicked block's region, wherever the player is standing. One
                 // lookup serves both that bookkeeping and the verdict.
-                val region = RegionsFeature.regionAt(level, hit.blockPos)
+                val region = RegionsFeature.regionAt(level, hit.blockPos, player)
                 rememberContainerBlock(player, region)
                 if (!allowsBlockInteract(
                         player,
@@ -359,7 +359,7 @@ object RegionProtection {
      */
     @JvmStatic
     fun allowsBlockChange(player: ServerPlayer, level: Level, pos: BlockPos): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val region = RegionsFeature.regionAt(level, pos, player) ?: return true
         return canModifyRegion(player, region) || refuse(player, region)
     }
 
@@ -624,7 +624,7 @@ object RegionProtection {
 
     /** Whether [player] may place a minecart on the rail at [pos], gated by [flag] (`MINECARTS`). */
     private fun allowsVehiclePlacement(player: ServerPlayer, level: Level, pos: BlockPos, flag: String): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val region = RegionsFeature.regionAt(level, pos, player) ?: return true
         return canModifyRegion(player, region) || flag in region.flags || refuse(player, region)
     }
 

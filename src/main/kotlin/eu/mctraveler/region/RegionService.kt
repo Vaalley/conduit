@@ -155,6 +155,33 @@ class RegionService(private val file: Path) {
     }
 
     /**
+     * Every region at the deepest level that covers the block — more than one only where
+     * regions overlap (an admin's `-force`), in file order. [regionAt] is the first of them.
+     */
+    fun regionsAt(world: String, x: Int, y: Int, z: Int): List<Region> {
+        val candidates = index().chunks[world]
+            ?.get(chunkKey(x shr 4, z shr 4)) ?: return emptyList()
+        var found = ArrayList<Region>(1)
+        var foundDepth = -1
+        for (region in candidates) {
+            if (!region.contains(x, y, z)) continue
+            var depth = 0
+            var parent = region.parent
+            while (parent != null) {
+                depth++
+                parent = parent.parent
+            }
+            if (depth > foundDepth) {
+                found = ArrayList<Region>(1).also { it.add(region) }
+                foundDepth = depth
+            } else if (depth == foundDepth) {
+                found.add(region)
+            }
+        }
+        return found
+    }
+
+    /**
      * Whether any region's x/z footprint intersects the given column range in
      * the given World — a bounding-box probe for callers about to scan many
      * blocks (explosions, piston pushes). When it answers false, every block

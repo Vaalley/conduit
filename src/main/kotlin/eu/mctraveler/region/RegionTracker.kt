@@ -92,7 +92,7 @@ object RegionTracker {
         standing[player.uuid]?.let {
             if (it.dimension == dimension && it.x == x && it.y == y && it.z == z) return it.region
         }
-        val region = RegionsFeature.regionAt(RegionWorlds.legacyName(dimension), x, y, z)
+        val region = RegionsFeature.regionAt(RegionWorlds.legacyName(dimension), x, y, z, player)
         standing[player.uuid] = Standing(dimension, x, y, z, region)
         return region
     }
