@@ -137,7 +137,19 @@ object PortalSelector {
         }
         selections.remove(player.uuid)
         WildernessPortals.create(level, box)
+        takeTools(player)
         return Paint.success("Wilderness portal created (${box.volume} blocks). Walk into the water to travel.")
+    }
+
+    /** The brush has done its job: every Portal selector the player carries goes. */
+    private fun takeTools(player: ServerPlayer) {
+        val inventory = player.inventory
+        for (slot in 0 until inventory.containerSize) {
+            if (isTool(inventory.getItem(slot))) inventory.setItem(slot, ItemStack.EMPTY)
+        }
+        if (isTool(player.containerMenu.carried)) player.containerMenu.carried = ItemStack.EMPTY
+        player.containerMenu.broadcastFullState()
+        player.inventoryMenu.broadcastFullState()
     }
 
     /** The [Cancel] button: forgets the selection. */

@@ -147,6 +147,10 @@ object WildernessPortals {
             val portal = portalsIn(player.level()).firstOrNull { it.box.toAabb().intersects(player.boundingBox) }
             if (portal == null) {
                 inside.remove(player.uuid)
+            } else if (player.isShiftKeyDown) {
+                // Sneaking in is how to walk through without being sent away. They count as
+                // handled, so letting go inside the portal does not send them either.
+                inside.add(player.uuid)
             } else if (inside.add(player.uuid)) {
                 try {
                     RtpFeature.enterPortal(player)
