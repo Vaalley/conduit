@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The one command that is not in the command tree (spec User Story 35,
- * deviation 8): {@code /teleportation-crystal-accept}.
+ * deviation 8): {@code /tpaccept}.
  *
  * <p>Nucleus never registered it — it read the raw chat line in Bukkit's
  * command-preprocess event and cancelled it — so it appeared in no client's tab

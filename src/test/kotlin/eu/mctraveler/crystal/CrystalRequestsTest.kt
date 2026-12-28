@@ -37,10 +37,10 @@ class CrystalRequestsTest {
     @Test
     fun `the accept command is recognised with or without its slash`() {
         for (line in listOf(
-            "teleportation-crystal-accept",
-            "/teleportation-crystal-accept",
-            "teleportation-crystal-accept Someone",
-            "/teleportation-crystal-accept Someone",
+            "tpaccept",
+            "/tpaccept",
+            "tpaccept Someone",
+            "/tpaccept Someone",
         )) {
             assertTrue(CrystalRequests.isAcceptCommand(line), "\"$line\" should be the accept command")
         }
@@ -54,8 +54,8 @@ class CrystalRequestsTest {
             "tell Someone hi",
             // The prefix test must not swallow a longer command that merely
             // starts the same way.
-            "teleportation-crystal-accept-all Someone",
-            "say teleportation-crystal-accept",
+            "tpaccept-all Someone",
+            "say tpaccept",
         )) {
             assertFalse(CrystalRequests.isAcceptCommand(line), "\"$line\" is not the accept command")
         }

@@ -807,7 +807,7 @@ class CrystalMenuGameTest {
                     )
                     helper.assertValueEqual(
                         invitation!!.string,
-                        "INFO TCAsker wants to teleport to you - click here to accept",
+                        "INFO TCAsker wants to teleport to you. Click here to accept",
                         "the invitation text",
                     )
                     // The INFO prefix is not clickable and never was — Nucleus

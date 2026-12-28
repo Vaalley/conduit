@@ -98,7 +98,7 @@ object CrystalRequests {
      * Nucleus's order. Server thread only.
      *
      * The arity check is deliberately silent: Nucleus cancelled the command
-     * event and returned, so a bare `/teleportation-crystal-accept` produced no
+     * event and returned, so a bare `/tpaccept` produced no
      * output at all — not even vanilla's unknown-command error, since the
      * command was never registered.
      */
