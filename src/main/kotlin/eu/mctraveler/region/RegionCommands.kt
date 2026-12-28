@@ -51,6 +51,9 @@ object RegionCommands {
     const val LOCATE_HINT = "Click to put the teleport command in your chat bar"
 
     private const val MAX_MEMBERS = 99
+
+    /** The admin-only argument that lets `/rg end` and `/rg extend` overlap other regions. */
+    private const val FORCE = "-force"
     private const val MIN_Y = -64
     private const val MAX_Y = 320
     private const val MIN_Y_SPAN = 16
@@ -132,15 +135,25 @@ object RegionCommands {
             )
             .then(Commands.literal("delete").executes { ctx -> reply(ctx) { delete(it) } })
             .then(Commands.literal("start").executes { ctx -> reply(ctx) { start(it) } })
-            .then(Commands.literal("end").executes { ctx -> reply(ctx) { end(it) } })
+            .then(
+                Commands.literal("end")
+                    .executes { ctx -> reply(ctx) { end(it, force = false) } }
+                    // Admins only: anyone else gets the ordinary overlap refusal.
+                    .then(Commands.literal(FORCE).executes { ctx -> reply(ctx) { end(it, force = true) } }),
+            )
             .then(
                 Commands.literal("extend")
                     .executes { ctx -> reply(ctx) { size(it) } }
                     .then(
                         Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
-                                reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance")) }
-                            },
+                                reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance"), force = false) }
+                            }
+                            .then(
+                                Commands.literal(FORCE).executes { ctx ->
+                                    reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance"), force = true) }
+                                },
+                            ),
                     ),
             )
             .then(Commands.literal("size").executes { ctx -> reply(ctx) { size(it) } })
@@ -217,7 +230,12 @@ object RegionCommands {
         )
     }
 
-    private fun end(player: ServerPlayer): Component {
+    /**
+     * [force] is `-force`: an admin may create a region that overlaps others. For anyone else
+     * it is ignored and the usual overlap refusal applies.
+     */
+    private fun end(player: ServerPlayer, force: Boolean): Component {
+        val forced = force && RegionsFeature.isAdmin(player)
         val service = RegionsFeature.requireService()
         val start = startMarkers[player.uuid]
             ?: return Paint.error("You must start first. Use /rg start")
@@ -262,8 +280,9 @@ object RegionCommands {
         val maxX = maxOf(floorInt(start.x), floorInt(end.x))
         val minZ = minOf(floorInt(start.z), floorInt(end.z))
         val maxZ = maxOf(floorInt(start.z), floorInt(end.z))
-        service.firstIntersecting(world, minX, maxX, minZ, maxZ, excluding = parent)?.let {
-            return Paint.error("Overlapping region ", Paint.red(it.title), "!")
+        val overlapped = service.allIntersecting(world, minX, maxX, minZ, maxZ, excluding = parent)
+        if (overlapped.isNotEmpty() && !forced) {
+            return Paint.error("Overlapping region ", Paint.red(overlapped.first().title), "!")
         }
 
         if (parent != null) {
@@ -276,7 +295,7 @@ object RegionCommands {
             if (!parent.isResident(player.uuid)) {
                 return Paint.error("You are not a member of the parent region")
             }
-        } else if (startRegion != null || endRegion != null) {
+        } else if ((startRegion != null || endRegion != null) && !forced) {
             // One corner inside an existing region (or the corners in two
             // different ones): unreachable now that the full-intersection scan
             // above catches every crossing, but kept as the Portal's fallback.
@@ -301,6 +320,12 @@ object RegionCommands {
         // than on the next tick's sweep.
         RegionTracker.refresh(player)
 
+        if (overlapped.isNotEmpty()) {
+            return Paint.success(
+                "Region ", Paint.green(title),
+                " created!", overlapNote(overlapped), "\n\nYou can now rename the region:\n", Paint.green("/rg rename <name>"),
+            )
+        }
         return Paint.success(
             "Region ", Paint.green(title),
             " created!\n\nYou can now rename the region:\n", Paint.green("/rg rename <name>"),
@@ -315,7 +340,13 @@ object RegionCommands {
      * the parent region if this is a sub-region, and clear of every other
      * region.
      */
-    private fun extend(player: ServerPlayer, distance: Int): Component {
+    /** What an admin's `-force` tells them it overlaps, or nothing if it overlaps nothing. */
+    private fun overlapNote(overlapped: List<Region>): Component {
+        val names = overlapped.map { it.title }.distinct()
+        return Paint.gray(" It now overlaps: ", Paint.red(names.joinToString(", ")), ".")
+    }
+
+    private fun extend(player: ServerPlayer, distance: Int, force: Boolean = false): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to extend")
         if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
@@ -357,8 +388,10 @@ object RegionCommands {
         }
 
         val service = RegionsFeature.requireService()
-        service.firstOverlappingExtension(region, minX, maxX, minZ, maxZ)?.let {
-            return Paint.error("Overlapping region ", Paint.red(it.title), "!")
+        val overlapped = service.allOverlappingExtension(region, minX, maxX, minZ, maxZ)
+        val forced = force && RegionsFeature.isAdmin(player)
+        if (overlapped.isNotEmpty() && !forced) {
+            return Paint.error("Overlapping region ", Paint.red(overlapped.first().title), "!")
         }
 
         region.startX = minX
@@ -368,6 +401,13 @@ object RegionCommands {
         service.save()
         RegionTracker.afterBoundsChange(player.level().server)
 
+        if (overlapped.isNotEmpty()) {
+            return Paint.success(
+                "Extended ", Paint.green(region.title),
+                " ", Paint.white(distance), " blocks ", Paint.white(facing.getName()),
+                overlapNote(overlapped),
+            )
+        }
         return Paint.success(
             "Extended ", Paint.green(region.title),
             " ", Paint.white(distance), " blocks ", Paint.white(facing.getName()),

@@ -226,6 +226,56 @@ class RegionService(private val file: Path) {
         return scan(roots)
     }
 
+    /** Every region [firstIntersecting] would count, in file order — what an admin's `-force` overlaps. */
+    fun allIntersecting(
+        world: String,
+        minX: Int,
+        maxX: Int,
+        minZ: Int,
+        maxZ: Int,
+        excluding: Region? = null,
+    ): List<Region> {
+        val ancestors = excluding?.selfAndAncestors()?.toSet() ?: emptySet()
+        val found = mutableListOf<Region>()
+
+        fun scan(regions: List<Region>) {
+            for (region in regions) {
+                if (region.world == world && region !in ancestors && region.intersectsColumn(minX, maxX, minZ, maxZ)) {
+                    found += region
+                }
+                scan(region.subRegions)
+            }
+        }
+        scan(roots)
+        return found
+    }
+
+    /** Every region [firstOverlappingExtension] would count, in file order. */
+    fun allOverlappingExtension(
+        region: Region,
+        minX: Int,
+        maxX: Int,
+        minZ: Int,
+        maxZ: Int,
+    ): List<Region> {
+        val ancestors = region.selfAndAncestors().toSet()
+        val found = mutableListOf<Region>()
+
+        fun scan(regions: List<Region>) {
+            for (candidate in regions) {
+                if (candidate === region) continue
+                if (candidate !in ancestors && candidate.world == region.world &&
+                    candidate.intersectsColumn(minX, maxX, minZ, maxZ)
+                ) {
+                    found += candidate
+                }
+                scan(candidate.subRegions)
+            }
+        }
+        scan(roots)
+        return found
+    }
+
     /**
      * The first region that would overlap [region] if its x/z footprint grew
      * to [minX]..[maxX] × [minZ]..[maxZ] — the `/rg extend` overlap check.

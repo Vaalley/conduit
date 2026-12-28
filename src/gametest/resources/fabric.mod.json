@@ -32,6 +32,7 @@
       "eu.mctraveler.gametest.RegionEnvironmentGameTest",
       "eu.mctraveler.gametest.RegionFlagGameTest",
       "eu.mctraveler.gametest.RegionFlagsMenuGameTest",
+      "eu.mctraveler.gametest.RegionForceGameTest",
       "eu.mctraveler.gametest.EmbassiesGameTest",
       "eu.mctraveler.gametest.CrystalCraftingGameTest",
       "eu.mctraveler.gametest.CrystalBundleGameTest",
