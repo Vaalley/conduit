@@ -166,6 +166,7 @@ object RegionsFeature {
             RegionCommands.register(dispatcher)
         }
         RegionTracker.register()
+        RegionBorders.register()
         RegionProtection.register()
         // The region-flags GUI is the mod's own menu (deviation 16, same as
         // the Teleportation Crystal's).

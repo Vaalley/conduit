@@ -279,7 +279,7 @@ class HelpGameTest {
 
             val adminLines = helpMessage(admin, "help region").string.split('\n')
             helper.assertTrue(
-                adminLines[2].endsWith("shrink, flags, bounds, locate"),
+                adminLines[2].endsWith("shrink, flags, borders, bounds, locate"),
                 "an admin's options include bounds and locate: '${adminLines[2]}'",
             )
             helper.succeed()

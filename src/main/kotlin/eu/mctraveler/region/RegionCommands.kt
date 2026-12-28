@@ -1,5 +1,6 @@
 package eu.mctraveler.region
 
+import eu.mctraveler.command.Audience
 import com.mojang.brigadier.Command
 import eu.mctraveler.command.suggestsOnServer
 import net.minecraft.commands.arguments.StringArgument
@@ -168,6 +169,8 @@ object RegionCommands {
                     ),
             )
             .then(Commands.literal("flags").executes { ctx -> reply(ctx) { openFlagsGui(it) } })
+            // Admins only: hidden from everyone else, and refused again in the body.
+            .then(Commands.literal("borders").requires(Audience.STAFF.gate).executes { ctx -> reply(ctx) { RegionBorders.toggle(it) } })
             .then(
                 Commands.literal("bounds")
                     .executes { ctx -> reply(ctx) { showBounds(it) } }
