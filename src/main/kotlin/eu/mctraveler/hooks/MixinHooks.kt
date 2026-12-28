@@ -96,8 +96,6 @@ interface MixinHooks {
     fun arenaGatewayBlocked(level: ServerLevel, entity: Entity)
 
     // Crystal
-    fun isCrystalAcceptCommand(command: String): Boolean
-    fun crystalAccept(acceptor: ServerPlayer, command: String)
     fun crystalCraftingGuard(
         menu: AbstractContainerMenu,
         player: Player,
@@ -249,12 +247,6 @@ object Hooks {
 
     @JvmStatic fun arenaGatewayBlocked(level: ServerLevel, entity: Entity) {
         impl?.arenaGatewayBlocked(level, entity)
-    }
-
-    @JvmStatic fun isCrystalAcceptCommand(command: String): Boolean = impl?.isCrystalAcceptCommand(command) ?: false
-
-    @JvmStatic fun crystalAccept(acceptor: ServerPlayer, command: String) {
-        impl?.crystalAccept(acceptor, command)
     }
 
     @JvmStatic fun crystalCraftingGuard(
