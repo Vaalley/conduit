@@ -299,7 +299,7 @@ class RegionCommandGameTest {
     }
 
     @GameTest
-    fun anyoneMayCreateASubRegionInsideAnAdminRegion(helper: GameTestHelper) {
+    fun onlyAdminsMayCreateASubRegionInsideAnAdminRegion(helper: GameTestHelper) {
         val alice = MessageCapturingPlayer.join(helper, "T12AdmA")
         createRegion(helper, alice, 0.0 to 0.0, 7.0 to 7.0)
 
@@ -308,15 +308,24 @@ class RegionCommandGameTest {
         admin.standAt(helper, 3.0, 1.0, 3.0)
         admin.setFlag("ADMIN", on = true)
 
-        // An admin region has no residents, so nobody needs to be one to claim a plot inside it.
+        // Nobody claims a plot inside an admin region, not even a player who stands in it...
         val bob = MessageCapturingPlayer.join(helper, "T12AdmB")
         bob.standAt(helper, 0.0, 1.0, 0.0)
         bob.runCommand("rg start")
         bob.standAt(helper, 4.0, 1.0, 1.0)
         bob.runCommand("rg end")
+        helper.assertValueEqual(
+            bob.messages.last(),
+            Paint.error("You cannot create a region inside an admin region"),
+            "the admin-region sub-region /rg end reply",
+        )
+        // ...but an admin may.
+        admin.standAt(helper, 0.0, 1.0, 0.0)
+        admin.runCommand("rg start")
+        admin.standAt(helper, 4.0, 1.0, 1.0)
+        admin.runCommand("rg end")
         val created = RegionsFeature.regionAt(helper.level, helper.absolutePos(net.minecraft.core.BlockPos(2, 1, 1)))
-        helper.assertTrue(created != null && created.title == "T12AdmB's Place", "no sub-region was created inside the admin region")
-        helper.assertTrue(created!!.parent != null && created.parent!!.title == "T12AdmA's Place", "the plot is not a sub-region of the admin region")
+        helper.assertTrue(created != null && created.parent != null, "an admin could not create a region inside an admin region")
         alice.leave()
         bob.leave()
         admin.leave()

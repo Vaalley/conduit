@@ -270,11 +270,14 @@ object RegionCommands {
             if (Region.EMBASSY_FLAG in parent.flags) {
                 return Paint.error("You cannot create a region inside an embassy")
             }
+            // Admin and public regions are not for claiming inside; only admins may.
             if (RegionFlags.PUBLIC in parent.flags && !RegionsFeature.isAdmin(player)) {
                 return Paint.error("You cannot create a region inside a public region")
             }
-            // An admin region has no residents, so anyone may claim a plot inside it.
-            if (RegionFlags.ADMIN_REGION !in parent.flags && !parent.isResident(player.uuid)) {
+            if (RegionFlags.ADMIN_REGION in parent.flags && !RegionsFeature.isAdmin(player)) {
+                return Paint.error("You cannot create a region inside an admin region")
+            }
+            if (RegionFlags.ADMIN_REGION !in parent.flags && RegionFlags.PUBLIC !in parent.flags && !parent.isResident(player.uuid)) {
                 return Paint.error("You are not a member of the parent region")
             }
         } else if (startRegion != null || endRegion != null) {
