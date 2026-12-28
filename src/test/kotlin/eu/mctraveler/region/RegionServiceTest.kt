@@ -105,7 +105,7 @@ class RegionServiceTest {
     private val migratedBaselineFlags = listOf(
         "SCOREBOARD", "GATES", "DOORS", "TRAPDOORS", "PUBLIC_REDSTONE",
         "WEIGHTED_PRESSURE_PLATES", "ANIMAL_PROTECTION", "PVP",
-        "MINECARTS", "BOATS", "RIDEABLE", "FALL_DAMAGE",
+        "MINECARTS", "BOATS", "RIDEABLE", "FALL_DAMAGE", "MOB_SPAWNING",
     )
 
     // ---- storage ----
@@ -167,6 +167,7 @@ class RegionServiceTest {
         val migratedFile = """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Open Gate Manor",
@@ -189,7 +190,8 @@ class RegionServiceTest {
                     "MINECARTS",
                     "BOATS",
                     "RIDEABLE",
-                    "FALL_DAMAGE"
+                    "FALL_DAMAGE",
+                    "MOB_SPAWNING"
                   ]
                 }
               }
@@ -217,6 +219,7 @@ class RegionServiceTest {
         val expected = """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Alice's Place",
@@ -304,6 +307,7 @@ class RegionServiceTest {
         val migratedEmbassyFile = """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Unnamed Embassy",
@@ -365,6 +369,7 @@ class RegionServiceTest {
         val expected = """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Unnamed Embassy",

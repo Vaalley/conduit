@@ -41,6 +41,7 @@ object RegionScoreboard {
 
     private const val RESIDENTS_ROW = "@residents"
     private const val SEPARATOR_ROW = "@break"
+    private const val PUBLIC_ROW = "@public"
 
     /** Titles and names are cut to the width the sidebar can show. */
     private const val MAX_WIDTH = 20
@@ -77,7 +78,7 @@ object RegionScoreboard {
         }
         connection.send(
             ClientboundSetObjectivePacket(
-                objective(Paint.green.bold(region.title.take(MAX_WIDTH))),
+                objective(titleOf(region)),
                 ClientboundSetObjectivePacket.METHOD_CHANGE,
             ),
         )
@@ -139,8 +140,29 @@ object RegionScoreboard {
      * separator, then `Residents`, then the members — the reader in white and
      * everyone else in gray. Members nothing can name are left out.
      */
+    /** The name, bold only for the two special kinds: purple for an admin region, dark green for a public one. */
+    private fun titleOf(region: Region): Component {
+        val name = region.title.take(MAX_WIDTH)
+        return when {
+            RegionFlags.ADMIN_REGION in region.flags -> Paint.darkPurple.bold(name)
+            RegionFlags.PUBLIC in region.flags -> Paint.darkGreen.bold(name)
+            else -> Paint.green(name)
+        }
+    }
+
     private fun rowsOf(player: ServerPlayer, region: Region): List<Row> {
         val rows = mutableListOf<Row>()
+        // An admin region is just its name and the line under it: it has no residents to list.
+        if (RegionFlags.ADMIN_REGION in region.flags) {
+            rows += Row(SEPARATOR_ROW, Paint.darkPurple.strikethrough(SEPARATOR), 0)
+            return rows
+        }
+        // A public region lists "Public" where the members would be.
+        if (RegionFlags.PUBLIC in region.flags) {
+            rows += Row(PUBLIC_ROW, Paint.gray("Public"), 0)
+            rows += Row(SEPARATOR_ROW, Paint.darkGreen.strikethrough(SEPARATOR), 1)
+            return rows
+        }
         val memberCount = region.members.size
         rows += Row(RESIDENTS_ROW, Paint.bold("Residents"), memberCount)
         rows += Row(SEPARATOR_ROW, Paint.darkGray.strikethrough(SEPARATOR), memberCount + 1)

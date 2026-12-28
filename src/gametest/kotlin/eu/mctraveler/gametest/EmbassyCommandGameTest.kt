@@ -148,6 +148,7 @@ class EmbassyCommandGameTest {
                 "PVP",
                 "SCOREBOARD",
                 "FALL_DAMAGE",
+                "MOB_SPAWNING",
                 "EMBASSY",
             ),
             "the new embassy's flags",

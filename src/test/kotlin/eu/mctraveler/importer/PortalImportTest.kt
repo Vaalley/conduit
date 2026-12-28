@@ -63,6 +63,7 @@ class PortalImportTest {
     private val migratedRegionsFile = """
         {
           "flags-migrated": true,
+          "mob-spawning-seeded": true,
           "regions": {
             "0": {
               "title": "Wanderer's Keep",
@@ -86,7 +87,8 @@ class PortalImportTest {
                 "PVP",
                 "MINECARTS",
                 "BOATS",
-                "RIDEABLE"
+                "RIDEABLE",
+                "MOB_SPAWNING"
               ]
             }
           }

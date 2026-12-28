@@ -124,7 +124,8 @@ interface MixinHooks {
     fun trapdoorKeepsSupporting(level: LevelReader, pos: BlockPos): Boolean
     fun allowsBoatPush(boat: net.minecraft.world.entity.vehicle.boat.AbstractBoat, pusher: Entity): Boolean
     fun allowsExplosionDamage(level: Level, pos: BlockPos): Boolean
-    fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>)
+    fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity?)
+    fun allowsMobSpawn(level: net.minecraft.world.level.LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean
     fun allowsFireDamage(level: Level, pos: BlockPos): Boolean
     fun allowsFluidSpread(level: Level, from: BlockPos, to: BlockPos): Boolean
     fun allowsDecorationMove(level: Level, pos: BlockPos): Boolean
@@ -320,9 +321,12 @@ object Hooks {
     @JvmStatic fun allowsExplosionDamage(level: Level, pos: BlockPos): Boolean =
         impl?.allowsExplosionDamage(level, pos) ?: true
 
-    @JvmStatic fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>) {
-        impl?.removeExplosionBlockedBlocks(level, exploded)
+    @JvmStatic fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity?) {
+        impl?.removeExplosionBlockedBlocks(level, exploded, source)
     }
+
+    @JvmStatic fun allowsMobSpawn(level: net.minecraft.world.level.LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean =
+        impl?.allowsMobSpawn(level, pos, reason) ?: true
 
     @JvmStatic fun allowsFireDamage(level: Level, pos: BlockPos): Boolean =
         impl?.allowsFireDamage(level, pos) ?: true

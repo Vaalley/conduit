@@ -44,17 +44,25 @@ import java.util.UUID
 internal object RegionStore {
     private const val FLAGS_MIGRATED_KEY = "flags-migrated"
 
+    /**
+     * Written once `MOB_SPAWNING` (on by default) has been given to every region. A file
+     * without it predates the flag, and a region without the flag would read as "spawning
+     * off", so every region in such a file gets it once.
+     */
+    private const val SPAWNING_SEEDED_KEY = "mob-spawning-seeded"
+
     fun parse(text: String): MutableList<Region> {
         val root = JsonParser.parseString(text).asJsonObject
         val needsFlagMigration = !root.has(FLAGS_MIGRATED_KEY)
         val regions = root.get("regions") ?: return mutableListOf()
+        val seedSpawning = !root.has(SPAWNING_SEEDED_KEY)
         return regions.asJsonObject.entrySet()
             .mapTo(mutableListOf()) { (_, data) ->
-                parseRegion(data.asJsonObject, parent = null, migrate = needsFlagMigration)
+                parseRegion(data.asJsonObject, parent = null, migrate = needsFlagMigration, seedSpawning = seedSpawning)
             }
     }
 
-    private fun parseRegion(data: JsonObject, parent: Region?, migrate: Boolean): Region {
+    private fun parseRegion(data: JsonObject, parent: Region?, migrate: Boolean, seedSpawning: Boolean): Region {
         val region = Region(
             title = data.get("title").asString,
             world = data.get("world").asString,
@@ -69,18 +77,19 @@ internal object RegionStore {
         data.get("members")?.asJsonArray?.forEach { region.members.add(UUID.fromString(it.asString)) }
         data.get("flags")?.asJsonArray?.forEach { region.flags.add(it.asString) }
         if (migrate) RegionFlags.migrateLegacy(region.flags)
+        if (seedSpawning) region.flags.add(RegionFlags.MOB_SPAWNING)
         data.get("metadata")?.asJsonObject?.entrySet()?.forEach { (key, value) ->
             region.metadata[key] = value
         }
         data.get("sub-regions")?.asJsonObject?.entrySet()?.forEach { (_, sub) ->
-            region.subRegions.add(parseRegion(sub.asJsonObject, parent = region, migrate = migrate))
+            region.subRegions.add(parseRegion(sub.asJsonObject, parent = region, migrate = migrate, seedSpawning = seedSpawning))
         }
         return region
     }
 
     fun serialize(regions: List<Region>): String {
         val out = StringBuilder()
-        out.append("{\n  \"$FLAGS_MIGRATED_KEY\": true,\n  \"regions\": ")
+        out.append("{\n  \"$FLAGS_MIGRATED_KEY\": true,\n  \"$SPAWNING_SEEDED_KEY\": true,\n  \"regions\": ")
         writeIndexedObject(out, regions, indent = "  ") { region, indent ->
             writeRegion(out, region, indent)
         }

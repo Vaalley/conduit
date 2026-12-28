@@ -35,9 +35,22 @@ object RegionFlags {
         val toggleable: Boolean = true,
     )
 
-    /** The 16-item main page — resident/owner toggleable, grouped by theme. */
+    const val MOB_GRIEFING = "MOB_GRIEFING"
+    const val MOB_SPAWNING = "MOB_SPAWNING"
+    const val PUBLIC = "PUBLIC"
+    const val ADMIN_REGION = "ADMIN"
+
+    /** The 17-item main page — resident/owner toggleable, grouped by theme. */
     val MAIN: List<Definition> = listOf(
         // Row 1 — building & access
+        Definition(
+            id = MOB_GRIEFING,
+            icon = Items.CREEPER_HEAD,
+            defaultAllowed = false,
+            label = "Mob griefing",
+            description = listOf("Whether or not hostile mobs can modify this region"),
+            statusStyle = StatusStyle.ENABLED_DISABLED,
+        ),
         Definition(
             id = "EXPLOSIONS",
             icon = Items.TNT,
@@ -170,20 +183,20 @@ object RegionFlags {
             adminOnly = true,
         ),
         Definition(
-            id = "ADMIN",
+            id = ADMIN_REGION,
             icon = Items.COMMAND_BLOCK,
             defaultAllowed = false,
             label = "Admin",
-            description = listOf("Marks this region as an admin region"),
-            statusStyle = StatusStyle.ON_OFF,
+            description = listOf("Marks this region as an admin region: only admins in admin mode can change it, and its members do not count"),
+            statusStyle = StatusStyle.TRUE_FALSE,
             adminOnly = true,
         ),
         Definition(
-            id = "PUBLIC",
+            id = PUBLIC,
             icon = Items.PLAYER_HEAD,
             defaultAllowed = false,
             label = "Public",
-            description = listOf("Opens this region up to everyone, as if they were a member"),
+            description = listOf("Makes this region behave like the wilderness: everyone can do everything. Resets every flag"),
             statusStyle = StatusStyle.ENABLED_DISABLED,
             adminOnly = true,
         ),
@@ -206,12 +219,60 @@ object RegionFlags {
             adminOnly = true,
             toggleable = false,
         ),
+        Definition(
+            id = MOB_SPAWNING,
+            icon = Items.ZOMBIE_HEAD,
+            defaultAllowed = true,
+            label = "Mob spawning",
+            description = listOf("Whether mobs, friendly or hostile, may spawn naturally or from spawners in this region"),
+            statusStyle = StatusStyle.ENABLED_DISABLED,
+            adminOnly = true,
+        ),
     )
 
     /** Every flag id, main page then admin page — the Portal's full vocabulary. */
     val ALL: List<Definition> = MAIN + ADMIN
 
     fun byId(id: String): Definition? = ALL.firstOrNull { it.id == id }
+
+    /**
+     * Flips [id] in [region]'s flags and returns whether it is now present. Turning on `ADMIN`
+     * or `PUBLIC` turns the other off (they are opposites), and turning on `PUBLIC` resets every
+     * other flag to what the wilderness allows; turning `PUBLIC` off puts the defaults back.
+     * An admin region keeps its members untouched, so turning `ADMIN` off restores its old state.
+     */
+    fun toggle(region: Region, id: String): Boolean {
+        if (id in region.flags) {
+            region.flags.remove(id)
+            if (id == PUBLIC) resetToDefaults(region)
+            return false
+        }
+        when (id) {
+            PUBLIC -> resetToWilderness(region)
+            ADMIN_REGION -> {
+                // Opposites: a public region going admin starts from the normal defaults.
+                if (PUBLIC in region.flags) resetToDefaults(region)
+                region.flags.add(id)
+            }
+            else -> region.flags.add(id)
+        }
+        return true
+    }
+
+    /** Everything the wilderness allows, `ADMIN` off, and only `EMBASSY` carried over. */
+    fun resetToWilderness(region: Region) {
+        val embassy = Region.EMBASSY_FLAG in region.flags
+        region.flags.clear()
+        for (def in ALL) if (def.id != ADMIN_REGION && def.id != Region.EMBASSY_FLAG && def.id != "ANIMAL_PROTECTION") region.flags.add(def.id)
+        if (embassy) region.flags.add(Region.EMBASSY_FLAG)
+    }
+
+    fun resetToDefaults(region: Region) {
+        val embassy = Region.EMBASSY_FLAG in region.flags
+        region.flags.clear()
+        seedDefaults(region)
+        if (embassy) region.flags.add(Region.EMBASSY_FLAG)
+    }
 
     /** Seeds a freshly created region's flags with every `defaultAllowed` flag. */
     fun seedDefaults(region: Region) {
