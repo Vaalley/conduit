@@ -14,7 +14,7 @@ import net.minecraft.server.level.ServerPlayer
  * uses them (`/msg`, the region commands) precisely because being forgiving
  * about case is friendlier. The crystal's name arguments do not get that
  * licence: `/set-teleportation-crystal-energy` and
- * `/teleportation-crystal-accept` both took an exact name in Nucleus, and the
+ * `/tpaccept` both took an exact name in Nucleus, and the
  * latter is not typed by hand at all — it arrives from the click event of a
  * message this server wrote, carrying a name this server spelled.
  */
