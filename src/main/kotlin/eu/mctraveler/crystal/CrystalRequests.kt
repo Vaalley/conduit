@@ -35,7 +35,7 @@ object CrystalRequests {
     const val TIMEOUT_TICKS = 6000
 
     /** The unregistered command that accepts a request. */
-    const val ACCEPT_COMMAND = "teleportation-crystal-accept"
+    const val ACCEPT_COMMAND = "tpaccept"
 
     /** Who a player asked, and when. */
     private class Request(
@@ -74,7 +74,7 @@ object CrystalRequests {
     private fun invitation(requesterName: String): MutableComponent =
         Paint(
             Paint.aqua(requesterName),
-            " wants to teleport to you - click ",
+            " wants to teleport to you. Click ",
             Paint.aqua("here"),
             " to accept",
         ).withStyle { style ->
