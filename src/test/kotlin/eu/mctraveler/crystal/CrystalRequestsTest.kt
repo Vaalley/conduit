@@ -33,31 +33,4 @@ class CrystalRequestsTest {
             "a request one tick past the timeout has lapsed",
         )
     }
-
-    @Test
-    fun `the accept command is recognised with or without its slash`() {
-        for (line in listOf(
-            "tpaccept",
-            "/tpaccept",
-            "tpaccept Someone",
-            "/tpaccept Someone",
-        )) {
-            assertTrue(CrystalRequests.isAcceptCommand(line), "\"$line\" should be the accept command")
-        }
-    }
-
-    @Test
-    fun `no other command is mistaken for it`() {
-        for (line in listOf(
-            "",
-            "teleport",
-            "tell Someone hi",
-            // The prefix test must not swallow a longer command that merely
-            // starts the same way.
-            "tpaccept-all Someone",
-            "say tpaccept",
-        )) {
-            assertFalse(CrystalRequests.isAcceptCommand(line), "\"$line\" is not the accept command")
-        }
-    }
 }

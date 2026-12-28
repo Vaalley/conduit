@@ -4,7 +4,15 @@ import eu.mctraveler.text.Paint
 import eu.mctraveler.passport.PassportFeature
 import eu.mctraveler.worlds.Landing
 import eu.mctraveler.worlds.TeleportCountdown
+import com.mojang.brigadier.CommandDispatcher
+import com.mojang.brigadier.arguments.StringArgumentType
+import eu.mctraveler.command.playerGate
+import eu.mctraveler.command.suggestsOnServer
 import java.util.UUID
+import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.Commands
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.MinecraftServer
@@ -17,11 +25,9 @@ import net.minecraft.server.level.ServerPlayer
  * Clicking a head in the crystal's player menu asks someone to let you come to
  * them. They accept by clicking the message, and the requester spends a point
  * of energy when the teleport happens,
- * which runs [ACCEPT_COMMAND] — a command that exists nowhere in the Brigadier
- * tree, so it never reaches a client's tab completion (spec deviation 8). The
- * packet carrying it is intercepted before vanilla can parse it
- * ([eu.mctraveler.mixin.CrystalAcceptCommandMixin]), which is also why an
- * unknown-command error never reaches the player.
+ * which runs [ACCEPT_COMMAND]. That command is registered, but only visible
+ * to a player with a request open to them, so it neither clutters tab
+ * completion nor makes the client stop to confirm an unknown command.
  *
  * The energy is spent on *arriving*, not on asking.
  */
@@ -34,7 +40,7 @@ object CrystalRequests {
      */
     const val TIMEOUT_TICKS = 6000
 
-    /** The unregistered command that accepts a request. */
+    /** The command that accepts a request. */
     const val ACCEPT_COMMAND = "tpaccept"
 
     /** Who a player asked, and when. */
@@ -59,7 +65,10 @@ object CrystalRequests {
             requester.sendSystemMessage(notOnline(head.name))
             return
         }
-        requests[requester.uuid] = Request(target.uuid, target.gameProfile.name, server.tickCount)
+        val previous = requests.put(requester.uuid, Request(target.uuid, target.gameProfile.name, server.tickCount))
+        // /tpaccept shows up for the target now, and goes from anyone this replaced.
+        refreshCommands(server, target.uuid)
+        if (previous != null && previous.target != target.uuid) refreshCommands(server, previous.target)
         target.sendSystemMessage(Paint.info(invitation(requester.gameProfile.name)))
         requester.sendSystemMessage(
             Paint.success("Request sent to ", Paint.green(head.name)),
@@ -82,37 +91,81 @@ object CrystalRequests {
         }
 
     /**
-     * True if [command] — a command line as the packet carries it, with or
-     * without its leading slash — is the hidden accept command. Safe from any
-     * thread: the packet hook asks this before deciding to hop to the server
-     * thread.
+     * Registers `/tpaccept [player]`. It is a real command, so the client knows
+     * it and runs the invitation's click straight away instead of asking the
+     * player to confirm an unknown command — but it is only *visible* (and
+     * runnable) for a player with a request open to them, which is why the tree
+     * is re-sent whenever that changes ([refreshCommands]).
      */
-    @JvmStatic
-    fun isAcceptCommand(command: String): Boolean {
-        val trimmed = command.removePrefix("/")
-        return trimmed == ACCEPT_COMMAND || trimmed.startsWith("$ACCEPT_COMMAND ")
+    fun registerCommand(dispatcher: CommandDispatcher<CommandSourceStack>) {
+        dispatcher.register(
+            Commands.literal(ACCEPT_COMMAND)
+                .requires(playerGate { hasOpenRequest(it.uuid) })
+                .executes { ctx ->
+                    ctx.source.player?.let { acceptAll(it) }
+                    1
+                }
+                .then(
+                    Commands.argument("player", StringArgument.word())
+                        .suggestsOnServer { ctx, builder ->
+                            val me = ctx.source.player?.uuid
+                            SuggestionContext.suggest(
+                                requests.entries.filter { it.value.target == me }
+                                    .mapNotNull { ctx.source.server.playerList.getPlayer(it.key)?.gameProfile?.name },
+                                builder,
+                            )
+                        }
+                        .executes { ctx ->
+                            ctx.source.player?.let { accept(it, StringArgumentType.getString(ctx, "player")) }
+                            1
+                        },
+                ),
+        )
+    }
+
+    /** Whether anyone has asked to teleport to [uuid] and not yet been answered. */
+    fun hasOpenRequest(uuid: UUID): Boolean = requests.values.any { it.target == uuid }
+
+    /** Re-sends [uuid]'s command tree, so `/tpaccept` appears or disappears for them. */
+    private fun refreshCommands(server: MinecraftServer, uuid: UUID) {
+        val player = server.playerList.getPlayer(uuid) ?: return
+        server.commands.sendCommands(player)
     }
 
     /**
-     * Runs the accept command for [acceptor] (spec story 35), validating in
-     * Nucleus's order. Server thread only.
-     *
-     * The arity check is deliberately silent: Nucleus cancelled the command
-     * event and returned, so a bare `/tpaccept` produced no
-     * output at all — not even vanilla's unknown-command error, since the
-     * command was never registered.
+     * `/tpaccept` with no name: accepts every request open to [acceptor] (spec
+     * story 35), each validated on its own.
      */
     @JvmStatic
-    fun accept(acceptor: ServerPlayer, command: String) {
-        val args = command.removePrefix("/").split(" ")
-        if (args.size != 2) return
-        val requesterName = args[1]
+    fun acceptAll(acceptor: ServerPlayer) {
         val server = acceptor.level().server
-        val requester = exactPlayer(server, requesterName)
+        val mine = requests.entries.filter { it.value.target == acceptor.uuid }.map { it.key }
+        if (mine.isEmpty()) {
+            acceptor.sendSystemMessage(Paint.error("No request found"))
+            return
+        }
+        for (requesterUuid in mine) {
+            val requester = server.playerList.getPlayer(requesterUuid) ?: continue
+            acceptFrom(acceptor, requester)
+        }
+    }
+
+    /**
+     * `/tpaccept <player>`: accepts just that player's request, validating in
+     * Nucleus's order. Server thread only.
+     */
+    @JvmStatic
+    fun accept(acceptor: ServerPlayer, requesterName: String) {
+        val requester = exactPlayer(acceptor.level().server, requesterName)
         if (requester == null) {
             acceptor.sendSystemMessage(notOnline(requesterName))
             return
         }
+        acceptFrom(acceptor, requester)
+    }
+
+    private fun acceptFrom(acceptor: ServerPlayer, requester: ServerPlayer) {
+        val server = acceptor.level().server
         val request = requests[requester.uuid]
         if (request == null || request.target != acceptor.uuid) {
             acceptor.sendSystemMessage(Paint.error("No request found"))
@@ -121,6 +174,7 @@ object CrystalRequests {
         // Consumed either way: a request that has timed out is spent by the
         // attempt, exactly as in Nucleus.
         requests.remove(requester.uuid)
+        refreshCommands(server, acceptor.uuid)
         if (hasTimedOut(request.createdAtTick, server.tickCount)) {
             acceptor.sendSystemMessage(Paint.error("Request timed out"))
             return
@@ -131,20 +185,17 @@ object CrystalRequests {
             return
         }
         acceptor.sendSystemMessage(Paint.success("Request accepted"))
-        // The acceptor is found again at departure: they are three seconds
-        // older by then, and may have moved on or logged off.
+        // The requester arrives where the request was accepted, not wherever the
+        // acceptor has wandered to during the countdown.
+        val landing = Landing.of(acceptor)
+        val acceptorName = acceptor.gameProfile.name
         TeleportCountdown.begin(requester) {
-            val destination = exactPlayer(server, acceptor.gameProfile.name)
-            if (destination == null) {
-                requester.sendSystemMessage(notOnline(acceptor.gameProfile.name))
-                return@begin
-            }
-            if (!Landing.of(destination).send(requester)) return@begin
+            if (!landing.send(requester)) return@begin
             PassportFeature.recordCrystalTrip(requester)
             CrystalEnergy.modify(requester, -1)
             requester.sendSystemMessage(
                 Paint.info(
-                    Paint.aqua(destination.gameProfile.name),
+                    Paint.aqua(acceptorName),
                     " has accepted your request; you used one energy",
                 ),
             )
@@ -160,6 +211,7 @@ object CrystalRequests {
         for ((requesterUuid, request) in requests.entries.toList()) {
             if (!hasTimedOut(request.createdAtTick, now)) continue
             requests.remove(requesterUuid)
+            refreshCommands(server, request.target)
             server.playerList.getPlayer(requesterUuid)?.sendSystemMessage(
                 Paint.info(
                     "Your teleport request to ",
@@ -179,9 +231,10 @@ object CrystalRequests {
      * and a request whose target has gone can never be accepted anyway, so both
      * directions go here.
      */
-    fun forget(uuid: UUID) {
-        requests.remove(uuid)
+    fun forget(uuid: UUID, server: MinecraftServer? = null) {
+        val own = requests.remove(uuid)
         requests.values.removeIf { it.target == uuid }
+        if (server != null && own != null) refreshCommands(server, own.target)
     }
 
     /** Whether a request made at [createdAtTick] has lapsed by [now]. */
