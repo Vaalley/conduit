@@ -1,5 +1,6 @@
 package eu.mctraveler.gametest
 
+import eu.mctraveler.region.RegionBorders
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.gametest.framework.GameTestHelper
 
@@ -35,5 +36,42 @@ class RegionBordersGameTest {
         } finally {
             admin.leave()
         }
+    }
+
+    @GameTest
+    fun aRegionGetsAWallOnEachSideNearTheAdmin(helper: GameTestHelper) {
+        val admin = MessageCapturingPlayer.join(helper, "T119Walls")
+        try {
+            val region = createRegion(helper, admin, 0.0 to 0.0, 5.0 to 3.0)
+            val walls = RegionBorders.wallsFor(region, region.minX + 2, 1, region.minZ + 1, "minecraft:glass")
+            helper.assertValueEqual(walls.keys.size, 4, "walls drawn")
+            // A wall sits on the outer face of the edge blocks, straddling it by half its thickness.
+            helper.assertTrue(walls.getValue(RegionBorders.Side.WEST).x < region.minX.toDouble(), "west wall not on the west edge")
+            helper.assertTrue(walls.getValue(RegionBorders.Side.EAST).x > region.maxX.toDouble(), "east wall not past the east edge")
+            // A region far outside the window is not drawn.
+            helper.assertTrue(
+                RegionBorders.wallsFor(region, region.minX + 5_000, 1, region.minZ, "minecraft:glass").isEmpty(),
+                "a faraway region was drawn",
+            )
+            helper.succeed()
+        } finally {
+            admin.leave()
+        }
+    }
+
+    @GameTest
+    fun aWallIsABlockDisplayWithItsBlockAndSize(helper: GameTestHelper) {
+        val wall = RegionBorders.Wall(1.0, 2.0, 3.0, 0.1f, 8f, 5f, "minecraft:glass")
+        val display = RegionBorders.displayOf(helper.level, wall)
+        val values = display.entityData.nonDefaultValues!!.map { it.value() }
+        helper.assertTrue(
+            values.any { it == net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState() },
+            "the display's block is not glass: $values",
+        )
+        helper.assertTrue(
+            values.any { it is org.joml.Vector3fc && it.x() == 0.1f && it.y() == 8f && it.z() == 5f },
+            "the display's scale is not the wall's size: $values",
+        )
+        helper.succeed()
     }
 }
