@@ -63,11 +63,11 @@ object RegionFlagsMenu {
     private const val BACK_BUTTON_SLOT = 26
     private const val SIZE_SLOT = 8
 
-    /** Row-grouped slot layout for [RegionFlags.MAIN]'s 16 items (6 + 5 + 5). */
+    /** Row-grouped slot layout for [RegionFlags.MAIN]'s 17 items (6 + 6 + 5). */
     private fun mainSlotFor(index: Int): Int = when {
         index < 6 -> index
-        index < 11 -> 9 + (index - 6)
-        else -> 18 + (index - 11)
+        index < 12 -> 9 + (index - 6)
+        else -> 18 + (index - 12)
     }
 
     private fun adminSlotFor(index: Int): Int = index
@@ -81,7 +81,7 @@ object RegionFlagsMenu {
      */
     fun openMain(player: ServerPlayer, region: Region) {
         if (alreadyOpen(player)) return
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             player.sendSystemMessage(Paint.error("You are not a member of this region"))
             return
         }
@@ -162,7 +162,8 @@ object RegionFlagsMenu {
         }
         contents.setItem(SIZE_SLOT, sizeItem(region))
         when (page) {
-            Page.MAIN -> contents.setItem(ADMIN_BUTTON_SLOT, if (isAdminViewer) adminButtonItem() else fillerItem())
+            // Not there at all for a non-admin: no button, and no pane in its place.
+            Page.MAIN -> if (isAdminViewer) contents.setItem(ADMIN_BUTTON_SLOT, adminButtonItem())
             Page.ADMIN -> contents.setItem(BACK_BUTTON_SLOT, backButtonItem())
         }
     }
@@ -193,12 +194,6 @@ object RegionFlagsMenu {
         ItemStack(Items.ARROW).apply {
             set(DataComponents.CUSTOM_NAME, flagName("Back"))
             set(DataComponents.LORE, loreOf(listOf("Click to return to region flags")))
-            hideAdditionalTooltip(this)
-        }
-
-    private fun fillerItem(): ItemStack =
-        ItemStack(Items.STAINED_GLASS_PANE.gray()).apply {
-            set(DataComponents.CUSTOM_NAME, upright(" "))
             hideAdditionalTooltip(this)
         }
 
@@ -290,7 +285,7 @@ object RegionFlagsMenu {
     ) {
         if (!RegionsFeature.requireService().contains(region)) return
         val authorized = when (page) {
-            Page.MAIN -> region.isResident(player.uuid) || RegionsFeature.isAdmin(player)
+            Page.MAIN -> RegionsFeature.canManage(player, region)
             Page.ADMIN -> RegionsFeature.isAdmin(player)
         }
         if (!authorized) return
@@ -298,13 +293,15 @@ object RegionFlagsMenu {
             player.sendSystemMessage(Paint.error("You cannot toggle the embassy flag"))
             return
         }
-        val added = region.flags.add(def.id)
-        if (!added) region.flags.remove(def.id)
+        RegionFlags.toggle(region, def.id)
         RegionsFeature.requireService().save()
         // SCOREBOARD decides whether the sidebar is drawn at all, so a toggle
         // takes effect on the occupants now, not next time they walk in.
-        if (def.id == "SCOREBOARD") RegionTracker.redraw(player.level().server, region)
-        contents.setItem(slot, flagItem(region, def))
+        if (def.id == "SCOREBOARD" || def.id == RegionFlags.PUBLIC || def.id == RegionFlags.ADMIN_REGION) {
+            RegionTracker.redraw(player.level().server, region)
+        }
+        // Admin and Public change other flags too, so the whole page is drawn again.
+        fill(contents, page, region, RegionsFeature.isAdmin(player))
     }
 
     private fun openAdminFromMain(player: ServerPlayer, region: Region) {
@@ -360,7 +357,7 @@ object RegionFlagsMenu {
                 return { player -> toggle(player, region, def, contents, slot, page) }
             }
             return when (page) {
-                Page.MAIN -> if (slot == ADMIN_BUTTON_SLOT) {
+                Page.MAIN -> if (slot == ADMIN_BUTTON_SLOT && isAdminViewer) {
                     { player -> openAdminFromMain(player, region) }
                 } else {
                     null

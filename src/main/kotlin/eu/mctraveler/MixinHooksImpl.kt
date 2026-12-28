@@ -213,8 +213,11 @@ object MixinHooksImpl : MixinHooks {
     override fun allowsExplosionDamage(level: Level, pos: BlockPos): Boolean =
         RegionEnvironment.allowsExplosionDamage(level, pos)
 
-    override fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>) =
-        RegionEnvironment.removeExplosionBlockedBlocks(level, exploded)
+    override fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity?) =
+        RegionEnvironment.removeExplosionBlockedBlocks(level, exploded, source)
+
+    override fun allowsMobSpawn(level: net.minecraft.world.level.LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean =
+        RegionEnvironment.allowsMobSpawn(level, pos, reason)
 
     override fun allowsFireDamage(level: Level, pos: BlockPos): Boolean =
         RegionEnvironment.allowsFireDamage(level, pos)

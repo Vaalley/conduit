@@ -42,6 +42,13 @@ object RegionsFeature {
         eu.mctraveler.admin.StaffAccess.isActive(player)
 
     /**
+     * Whether [player] may manage [region] (rename, extend, flags, ...): a resident, or an admin.
+     * An `ADMIN` region has no residents as far as this goes, so only an admin may.
+     */
+    fun canManage(player: ServerPlayer, region: Region): Boolean =
+        isAdmin(player) || (RegionFlags.ADMIN_REGION !in region.flags && region.isResident(player.uuid))
+
+    /**
      * The refusal every admin-only command gives a player who is not one, or
      * null to let them through — the in-body gate the house rule asks for, so
      * a malformed invocation still gets its USAGE first. One copy, because the

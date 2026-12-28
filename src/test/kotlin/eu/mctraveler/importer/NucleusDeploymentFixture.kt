@@ -157,6 +157,7 @@ class NucleusDeploymentFixture(val root: Path) {
         val EXPECTED_REGIONS = """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Wanderer's Keep",
@@ -180,7 +181,8 @@ class NucleusDeploymentFixture(val root: Path) {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ]
                 },
                 "1": {

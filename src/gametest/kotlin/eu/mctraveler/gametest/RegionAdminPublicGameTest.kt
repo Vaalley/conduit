@@ -1,0 +1,305 @@
+package eu.mctraveler.gametest
+
+import eu.mctraveler.region.RegionEnvironment
+import eu.mctraveler.region.RegionFlags
+import eu.mctraveler.region.RegionFlagsMenu
+import eu.mctraveler.region.RegionProtection
+import eu.mctraveler.region.RegionsFeature
+import eu.mctraveler.text.Paint
+import net.fabricmc.fabric.api.gametest.v1.GameTest
+import net.minecraft.core.BlockPos
+import net.minecraft.core.component.DataComponents
+import net.minecraft.gametest.framework.GameTestHelper
+import net.minecraft.world.entity.EntitySpawnReason
+import net.minecraft.world.entity.EntityTypes
+import net.minecraft.world.entity.SpawnPlacements
+import net.minecraft.world.item.ItemStack
+import net.minecraft.world.level.Level
+import net.minecraft.world.level.block.Blocks
+import net.minecraft.world.phys.Vec3
+
+/**
+ * Admin and public regions, the mob-griefing flag (hostile mobs only) and the mob-spawning flag
+ * (issue #117). Every region is built through the real commands, close to its own structure.
+ */
+class RegionAdminPublicGameTest {
+
+    private val target = BlockPos(2, 2, 2)
+
+    // ---- admin regions ----
+
+    @GameTest
+    fun anAdminRegionIsOnlyForStaffInAdminMode(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117AdmA")
+        val staff = MessageCapturingPlayer.join(helper, "T117AdmStaff")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            helper.assertTrue(RegionProtection.canModifyRegion(alice, region), "precondition: the creator may change their region")
+
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+
+            helper.assertFalse(RegionProtection.canModifyRegion(alice, region), "a member of an admin region could change it")
+            helper.assertFalse(RegionsFeature.canManage(alice, region), "a member of an admin region could manage it")
+            staff.makeAdmin()
+            helper.assertTrue(RegionProtection.canModifyRegion(staff, region), "staff in admin mode could not change an admin region")
+            helper.assertTrue(alice.uuid in region.members, "the members were dropped from the admin region")
+
+            // Turning it off gives the old state back, members included.
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+            helper.assertTrue(RegionProtection.canModifyRegion(alice, region), "the member did not get the region back")
+            helper.succeed()
+        } finally {
+            alice.leave()
+            staff.leave()
+        }
+    }
+
+    @GameTest
+    fun anAdminRegionTakesNoResidents(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117AdmB")
+        val bob = MessageCapturingPlayer.join(helper, "T117AdmBob")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+            val staff = MessageCapturingPlayer.join(helper, "T117AdmStaff2")
+            staff.makeAdmin()
+            staff.standAt(helper, 2.0, 1.0, 2.0)
+            staff.runCommand("rg add T117AdmBob")
+            helper.assertTrue(bob.uuid !in region.members, "a resident was added to an admin region")
+            helper.assertValueEqual(staff.messages.last(), Paint.error("An admin region has no residents"), "the /rg add reply")
+            staff.leave()
+            helper.succeed()
+        } finally {
+            alice.leave()
+            bob.leave()
+        }
+    }
+
+    @GameTest
+    fun noPlotsInsideAPublicRegion(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117PlotA")
+        val bob = MessageCapturingPlayer.join(helper, "T117PlotB")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 7.0 to 7.0)
+            RegionFlags.toggle(region, RegionFlags.PUBLIC)
+            bob.standAt(helper, 0.0, 1.0, 0.0)
+            bob.runCommand("rg start")
+            bob.standAt(helper, 4.0, 1.0, 1.0)
+            bob.runCommand("rg end")
+            helper.assertValueEqual(
+                bob.messages.last(),
+                Paint.error("You cannot create a region inside a public region"),
+                "the public sub-region /rg end reply",
+            )
+            helper.succeed()
+        } finally {
+            alice.leave()
+            bob.leave()
+        }
+    }
+
+    // ---- public regions ----
+
+    @GameTest
+    fun aPublicRegionResetsEveryFlagAndOpensEverything(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117PubA")
+        val stranger = MessageCapturingPlayer.join(helper, "T117PubStranger")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            region.flags.remove("GATES")
+            helper.assertFalse(RegionProtection.canModifyRegion(stranger, region), "precondition: a stranger cannot change it")
+
+            RegionFlags.toggle(region, RegionFlags.PUBLIC)
+
+            helper.assertTrue(RegionProtection.canModifyRegion(stranger, region), "a public region refused a stranger")
+            for (id in listOf("EXPLOSIONS", "FIRE_DAMAGE", "GATES", "PUBLIC_CHESTS", "WIND_CHARGES", "POTIONS", "MOB_GRIEFING", "PVP")) {
+                helper.assertTrue(id in region.flags, "$id should be on in a public region")
+            }
+            helper.assertFalse("ANIMAL_PROTECTION" in region.flags, "animals are protected in a public region")
+
+            // Turning it off puts the normal defaults back.
+            RegionFlags.toggle(region, RegionFlags.PUBLIC)
+            helper.assertFalse("EXPLOSIONS" in region.flags, "EXPLOSIONS stayed on after public went off")
+            helper.assertTrue("GATES" in region.flags, "the defaults did not come back")
+            helper.assertFalse(RegionProtection.canModifyRegion(stranger, region), "a stranger can still change it")
+            helper.succeed()
+        } finally {
+            alice.leave()
+            stranger.leave()
+        }
+    }
+
+    @GameTest
+    fun adminAndPublicSwitchEachOtherOff(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117AdmPub")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+            RegionFlags.toggle(region, RegionFlags.PUBLIC)
+            helper.assertFalse(RegionFlags.ADMIN_REGION in region.flags, "admin stayed on with public")
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+            helper.assertFalse(RegionFlags.PUBLIC in region.flags, "public stayed on with admin")
+            helper.assertTrue(RegionFlags.ADMIN_REGION in region.flags, "admin did not turn on")
+            helper.assertFalse("EXPLOSIONS" in region.flags, "public's flags were kept for the admin region")
+            helper.succeed()
+        } finally {
+            alice.leave()
+        }
+    }
+
+    // ---- the sidebar ----
+
+    @GameTest
+    fun theSidebarShowsAdminAndPublicRegionsApart(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117SbA")
+        val bob = MessageCapturingPlayer.join(helper, "T117SbB")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            val line = " ".repeat(30)
+            bob.standAt(helper, 1.0, 1.0, 1.0)
+            val view = SidebarView(bob)
+            helper.runAfterDelay(2) {
+                view.refresh()
+                helper.assertValueEqual(view.title, Paint.green("T117SbA's Place"), "an ordinary heading is not bold")
+                RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+                eu.mctraveler.region.RegionTracker.redraw(helper.level.server, region)
+            }
+            helper.runAfterDelay(4) {
+                view.refresh()
+                helper.assertValueEqual(view.title, Paint.darkPurple.bold("T117SbA's Place"), "the admin heading")
+                helper.assertValueEqual(view.lines, listOf(Paint.darkGray.strikethrough(line) as net.minecraft.network.chat.Component), "the admin lines")
+                RegionFlags.toggle(region, RegionFlags.PUBLIC)
+                eu.mctraveler.region.RegionTracker.redraw(helper.level.server, region)
+            }
+            helper.runAfterDelay(6) {
+                view.refresh()
+                helper.assertValueEqual(view.title, Paint.darkGreen.bold("T117SbA's Place"), "the public heading")
+                helper.assertValueEqual(
+                    view.lines,
+                    listOf<net.minecraft.network.chat.Component>(Paint.darkGray.strikethrough(line), Paint.gray("Public")),
+                    "the public lines",
+                )
+                alice.leave()
+                bob.leave()
+                helper.succeed()
+            }
+        } catch (t: Throwable) {
+            alice.leave()
+            bob.leave()
+            throw t
+        }
+    }
+
+    // ---- the flag menu ----
+
+    @GameTest
+    fun theAdminFlagReadsTrueOrFalse(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117MenuA")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            alice.makeAdmin()
+            RegionFlagsMenu.openAdmin(alice, region)
+            val status = { index: Int ->
+                val stack: ItemStack = RegionFlagsMenu.openMenuOf(alice)!!.slots[index].item
+                stack.get(DataComponents.LORE)?.lines().orEmpty().first().string
+            }
+            helper.assertValueEqual(status(1), "False", "the admin flag's status")
+            RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+            alice.closeContainer()
+            RegionFlagsMenu.openAdmin(alice, region)
+            helper.assertValueEqual(status(1), "True", "the admin flag's status once on")
+            helper.succeed()
+        } finally {
+            alice.leave()
+        }
+    }
+
+    // ---- mob griefing: hostile mobs only ----
+
+    @GameTest
+    fun aHostileMobCannotGriefButAFriendlyOneStillCan(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117GriefA")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            helper.setBlock(target, Blocks.OAK_DOOR)
+            val zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, BlockPos(1, 2, 1))
+            helper.assertFalse(helper.level.destroyBlock(helper.absolutePos(target), true, zombie), "a zombie broke a door in a region")
+            helper.assertBlockPresent(Blocks.OAK_DOOR, target)
+
+            val villager = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, BlockPos(2, 2, 1))
+            helper.assertTrue(helper.level.destroyBlock(helper.absolutePos(target), true, villager), "a friendly mob was held back")
+            helper.setBlock(target, Blocks.OAK_DOOR)
+
+            region.flags.add(RegionFlags.MOB_GRIEFING)
+            helper.assertTrue(helper.level.destroyBlock(helper.absolutePos(target), true, zombie), "the flag did not let the zombie through")
+            helper.succeed()
+        } finally {
+            alice.leave()
+        }
+    }
+
+    @GameTest
+    fun aCreepersBlastAnswersToMobGriefingNotExplosions(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117BoomA")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            val creeper = helper.spawnWithNoFreeWill(EntityTypes.CREEPER, BlockPos(1, 2, 1))
+            val centre = Vec3.atCenterOf(helper.absolutePos(target))
+
+            helper.setBlock(target, Blocks.DIRT)
+            helper.level.explode(creeper, centre.x, centre.y, centre.z, 4.0f, Level.ExplosionInteraction.TNT)
+            helper.assertBlockPresent(Blocks.DIRT, target)
+
+            // Explosions on does not open the region to a mob...
+            region.flags.add("EXPLOSIONS")
+            helper.level.explode(creeper, centre.x, centre.y, centre.z, 4.0f, Level.ExplosionInteraction.TNT)
+            helper.assertBlockPresent(Blocks.DIRT, target)
+
+            // ...mob griefing does, and then TNT alone no longer matters to it.
+            region.flags.remove("EXPLOSIONS")
+            region.flags.add(RegionFlags.MOB_GRIEFING)
+            helper.level.explode(creeper, centre.x, centre.y, centre.z, 4.0f, Level.ExplosionInteraction.TNT)
+            helper.assertBlockNotPresent(Blocks.DIRT, target)
+
+            // A source-less blast (TNT) still follows EXPLOSIONS only.
+            helper.setBlock(target, Blocks.DIRT)
+            helper.level.explode(null, centre.x, centre.y, centre.z, 4.0f, Level.ExplosionInteraction.TNT)
+            helper.assertBlockPresent(Blocks.DIRT, target)
+            helper.succeed()
+        } finally {
+            alice.leave()
+        }
+    }
+
+    // ---- mob spawning ----
+
+    @GameTest
+    fun mobSpawningCanBeSwitchedOffPerRegion(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117SpawnA")
+        try {
+            val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+            val pos = helper.absolutePos(target)
+            val spawns = { reason: EntitySpawnReason ->
+                RegionEnvironment.allowsMobSpawn(helper.level, pos, reason)
+            }
+            helper.assertTrue(RegionFlags.MOB_SPAWNING in region.flags, "spawning should start on")
+            helper.assertTrue(spawns(EntitySpawnReason.NATURAL), "natural spawning was refused by default")
+
+            region.flags.remove(RegionFlags.MOB_SPAWNING)
+            helper.assertFalse(spawns(EntitySpawnReason.NATURAL), "a natural spawn was allowed")
+            helper.assertFalse(spawns(EntitySpawnReason.SPAWNER), "a spawner spawn was allowed")
+            helper.assertTrue(spawns(EntitySpawnReason.SPAWN_ITEM_USE), "a spawn egg was refused")
+            helper.assertTrue(spawns(EntitySpawnReason.BREEDING), "breeding was refused")
+            helper.assertTrue(spawns(EntitySpawnReason.COMMAND), "a command spawn was refused")
+
+            // The real seam both natural spawning and spawners go through.
+            helper.assertFalse(
+                SpawnPlacements.checkSpawnRules(EntityTypes.ZOMBIE, helper.level, EntitySpawnReason.NATURAL, pos, helper.level.random),
+                "the spawn placement check let a zombie in",
+            )
+            helper.succeed()
+        } finally {
+            alice.leave()
+        }
+    }
+}

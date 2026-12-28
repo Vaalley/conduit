@@ -41,6 +41,8 @@ class Paint private constructor(private val style: Style) {
     val aqua: Paint get() = Paint(style.withColor(ChatFormatting.AQUA))
     val gold: Paint get() = Paint(style.withColor(ChatFormatting.GOLD))
     val lightPurple: Paint get() = Paint(style.withColor(ChatFormatting.LIGHT_PURPLE))
+    val darkPurple: Paint get() = Paint(style.withColor(ChatFormatting.DARK_PURPLE))
+    val darkGreen: Paint get() = Paint(style.withColor(ChatFormatting.DARK_GREEN))
 
     /** The Newbie rank's color (ranks feature). */
     val darkAqua: Paint get() = Paint(style.withColor(ChatFormatting.DARK_AQUA))
@@ -101,6 +103,8 @@ class Paint private constructor(private val style: Style) {
         val aqua: Paint get() = plain.aqua
         val gold: Paint get() = plain.gold
         val lightPurple: Paint get() = plain.lightPurple
+        val darkPurple: Paint get() = plain.darkPurple
+        val darkGreen: Paint get() = plain.darkGreen
         val darkAqua: Paint get() = plain.darkAqua
         val reset: Paint get() = plain.reset
         val bold: Paint get() = plain.bold
