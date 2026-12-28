@@ -167,7 +167,7 @@ class RegionAdminPublicGameTest {
             helper.runAfterDelay(4) {
                 view.refresh()
                 helper.assertValueEqual(view.title, Paint.darkPurple.bold("T117SbA's Place"), "the admin heading")
-                helper.assertValueEqual(view.lines, listOf(Paint.darkPurple.strikethrough(line) as net.minecraft.network.chat.Component), "the admin lines")
+                helper.assertValueEqual(view.lines, listOf(Paint.darkGray.strikethrough(line) as net.minecraft.network.chat.Component), "the admin lines")
                 RegionFlags.toggle(region, RegionFlags.PUBLIC)
                 eu.mctraveler.region.RegionTracker.redraw(helper.level.server, region)
             }
@@ -176,7 +176,7 @@ class RegionAdminPublicGameTest {
                 helper.assertValueEqual(view.title, Paint.darkGreen.bold("T117SbA's Place"), "the public heading")
                 helper.assertValueEqual(
                     view.lines,
-                    listOf<net.minecraft.network.chat.Component>(Paint.darkGreen.strikethrough(line), Paint.gray("Public")),
+                    listOf<net.minecraft.network.chat.Component>(Paint.darkGray.strikethrough(line), Paint.gray("Public")),
                     "the public lines",
                 )
                 alice.leave()

@@ -224,7 +224,7 @@ object RegionFlags {
             icon = Items.ZOMBIE_HEAD,
             defaultAllowed = true,
             label = "Mob spawning",
-            description = listOf("Whether mobs, friendly or hostile, may spawn naturally or from spawners in this region"),
+            description = listOf("Whether any mob type can spawn inside the region."),
             statusStyle = StatusStyle.ENABLED_DISABLED,
             adminOnly = true,
         ),

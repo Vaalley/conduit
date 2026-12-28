@@ -154,13 +154,13 @@ object RegionScoreboard {
         val rows = mutableListOf<Row>()
         // An admin region is just its name and the line under it: it has no residents to list.
         if (RegionFlags.ADMIN_REGION in region.flags) {
-            rows += Row(SEPARATOR_ROW, Paint.darkPurple.strikethrough(SEPARATOR), 0)
+            rows += Row(SEPARATOR_ROW, Paint.darkGray.strikethrough(SEPARATOR), 0)
             return rows
         }
         // A public region lists "Public" where the members would be.
         if (RegionFlags.PUBLIC in region.flags) {
             rows += Row(PUBLIC_ROW, Paint.gray("Public"), 0)
-            rows += Row(SEPARATOR_ROW, Paint.darkGreen.strikethrough(SEPARATOR), 1)
+            rows += Row(SEPARATOR_ROW, Paint.darkGray.strikethrough(SEPARATOR), 1)
             return rows
         }
         val memberCount = region.members.size
