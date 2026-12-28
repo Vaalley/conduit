@@ -5,7 +5,6 @@ import eu.mctraveler.away.AwayFeature
 import eu.mctraveler.hooks.MixinHooks
 import eu.mctraveler.crystal.CrystalCrafting
 import eu.mctraveler.crystal.CrystalDamageDisplay
-import eu.mctraveler.crystal.CrystalRequests
 import eu.mctraveler.embassy.EmbassyAnchors
 import eu.mctraveler.embassy.EmbassyOrigins
 import eu.mctraveler.identity.IdentityRemaps
@@ -155,10 +154,6 @@ object MixinHooksImpl : MixinHooks {
 
     override fun arenaGatewayBlocked(level: ServerLevel, entity: Entity) =
         eu.mctraveler.dragonfight.DragonFightFeature.arenaGatewayBlocked(level, entity)
-
-    override fun isCrystalAcceptCommand(command: String): Boolean = CrystalRequests.isAcceptCommand(command)
-
-    override fun crystalAccept(acceptor: ServerPlayer, command: String) = CrystalRequests.accept(acceptor, command)
 
     override fun crystalCraftingGuard(
         menu: AbstractContainerMenu,

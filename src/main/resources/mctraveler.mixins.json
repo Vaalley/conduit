@@ -53,7 +53,6 @@
     "EmbassyOriginMixin",
     "CrystalCraftingGuardMixin",
     "CrystalBundleWeightMixin",
-    "CrystalAcceptCommandMixin",
     "MinecraftServerAccessor",
     "AbstractHorseOwnerAccessor",
     "EnderDragonFightAccessor",
