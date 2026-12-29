@@ -9,43 +9,43 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class DiscordLinkTest {
-    private val player = UUID.fromString("c2c53835-9029-4941-904f-5f6b72082dba")
+    private val player = UUID.fromString("00000000-0000-4000-8000-000000000001")
 
     @AfterEach
     fun reset() = DiscordLink.clear()
 
     @Test
     fun aFirstRequestIsQueuedAndAnotherWhileItWaitsIsNot() {
-        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "Vaalley", 0))
-        assertEquals(DiscordLink.Outcome.Waiting, DiscordLink.request(player, "Vaalley", 1_000))
+        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "ExamplePlayer", 0))
+        assertEquals(DiscordLink.Outcome.Waiting, DiscordLink.request(player, "ExamplePlayer", 1_000))
     }
 
     @Test
     fun observerGetsEachRequestOnce() {
-        DiscordLink.request(player, "Vaalley", 0)
+        DiscordLink.request(player, "ExamplePlayer", 0)
         val first = DiscordLink.claim()
         assertEquals(listOf(player), first.map { it.uuid })
-        assertEquals("Vaalley", first.single().name)
+        assertEquals("ExamplePlayer", first.single().name)
         assertTrue(DiscordLink.claim().isEmpty(), "a request was handed out twice")
     }
 
     @Test
     fun anInviteIsShownAgainUntilItExpires() {
-        DiscordLink.request(player, "Vaalley", 0)
+        DiscordLink.request(player, "ExamplePlayer", 0)
         val invite = DiscordLink.Invite("https://discord.gg/abc", expiresAt = 600_000)
         assertTrue(DiscordLink.answer(player, DiscordLink.Answer.Link(invite)))
 
-        val again = DiscordLink.request(player, "Vaalley", 300_000)
+        val again = DiscordLink.request(player, "ExamplePlayer", 300_000)
         assertSame(invite, (again as DiscordLink.Outcome.Existing).invite)
         // Expired: a fresh request goes to Observer again.
-        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "Vaalley", 600_001))
+        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "ExamplePlayer", 600_001))
     }
 
     @Test
     fun aRefusalClearsTheRequestWithoutKeepingAnInvite() {
-        DiscordLink.request(player, "Vaalley", 0)
+        DiscordLink.request(player, "ExamplePlayer", 0)
         assertTrue(DiscordLink.answer(player, DiscordLink.Answer.Refused("no")))
-        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "Vaalley", 1))
+        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "ExamplePlayer", 1))
     }
 
     @Test
@@ -55,10 +55,10 @@ class DiscordLinkTest {
 
     @Test
     fun aRequestNobodyAnswersExpires() {
-        DiscordLink.request(player, "Vaalley", 0)
+        DiscordLink.request(player, "ExamplePlayer", 0)
         assertTrue(DiscordLink.expireStale(DiscordLink.ANSWER_TIMEOUT_MILLIS).isEmpty())
         assertEquals(listOf(player), DiscordLink.expireStale(DiscordLink.ANSWER_TIMEOUT_MILLIS + 1).map { it.uuid })
-        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "Vaalley", DiscordLink.ANSWER_TIMEOUT_MILLIS + 2))
+        assertEquals(DiscordLink.Outcome.Queued, DiscordLink.request(player, "ExamplePlayer", DiscordLink.ANSWER_TIMEOUT_MILLIS + 2))
     }
 
     @Test
