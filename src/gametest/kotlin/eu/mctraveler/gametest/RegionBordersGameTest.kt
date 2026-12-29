@@ -4,18 +4,23 @@ import eu.mctraveler.region.RegionBorders
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.gametest.framework.GameTestHelper
 
-/** `/rg borders` (issue #119): an admin-only toggle. What it draws can only be judged on a real client. */
+/** `/rg borders` (issue #119): a toggle anyone can use. What it draws can only be judged on a real client. */
 class RegionBordersGameTest {
 
     @GameTest
-    fun nonAdminsCannotUseIt(helper: GameTestHelper) {
+    fun anyoneCanToggleItAndGetsTheNotice(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "T119Plain")
         try {
             player.runCommand("rg borders")
+            val said = player.messages.joinToString("\n") { it.string }
+            helper.assertTrue(said.contains("Region borders on"), "a plain player could not toggle borders: $said")
             helper.assertTrue(
-                player.messages.none { it.string.contains("Region borders") },
-                "a non-admin could toggle borders: ${player.messages.map { it.string }}",
+                said.contains("INFO This feature is experimental and may not render properly.\nRegion borders render in a radius of 64 blocks around you.") &&
+                    said.contains("Type /region borders again to turn back off."),
+                "the notice is missing or wrong: $said",
             )
+            player.runCommand("rg borders")
+            helper.assertTrue(player.messages.last().string.contains("off"), "toggling again said ${player.messages.last().string}")
             helper.succeed()
         } finally {
             player.leave()
@@ -53,6 +58,26 @@ class RegionBordersGameTest {
                 RegionBorders.wallsFor(region, region.minX + 5_000, 1, region.minZ, "minecraft:glass").isEmpty(),
                 "a faraway region was drawn",
             )
+            helper.succeed()
+        } finally {
+            admin.leave()
+        }
+    }
+
+    @GameTest
+    fun aRegionWithCustomHeightBoundsGetsAFloorAndALid(helper: GameTestHelper) {
+        val admin = MessageCapturingPlayer.join(helper, "T119Box")
+        try {
+            val region = createRegion(helper, admin, 0.0 to 0.0, 5.0 to 3.0)
+            val full = RegionBorders.wallsFor(region, region.minX + 2, 0, region.minZ + 1, "minecraft:glass")
+            helper.assertTrue(RegionBorders.Side.TOP !in full && RegionBorders.Side.BOTTOM !in full, "a full-height region got a lid or floor")
+            region.startY = 20
+            region.endY = 4
+            val box = RegionBorders.wallsFor(region, region.minX + 2, 10, region.minZ + 1, "minecraft:glass")
+            helper.assertValueEqual(box.keys.size, 6, "walls of a box")
+            helper.assertTrue(box.getValue(RegionBorders.Side.TOP).y > 20.0, "the lid is not above the top block")
+            helper.assertTrue(box.getValue(RegionBorders.Side.BOTTOM).y < 4.0 + 0.1, "the floor is not at the bottom block")
+            helper.assertTrue(box.getValue(RegionBorders.Side.TOP).sy < 1f, "the lid is not thin")
             helper.succeed()
         } finally {
             admin.leave()

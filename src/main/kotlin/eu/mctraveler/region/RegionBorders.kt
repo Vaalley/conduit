@@ -29,20 +29,21 @@ import net.minecraft.world.level.storage.TagValueInput
 import net.minecraft.world.phys.Vec3
 
 /**
- * `/rg borders` (issue #119): an admin-only way to *see* region borders with nothing but
+ * `/rg borders` (issue #119): a way for anyone to *see* region borders with nothing but
  * the vanilla client.
  *
  * Each border is a thin translucent glass wall — a vanilla block display entity that
- * exists only on the admin's client (the server never adds it to the world, it just tells
- * that one connection about it). So only the admin sees it, any number of regions show at
- * once, and it costs nothing while the admin stands still.
+ * exists only on the player's client (the server never adds it to the world, it just tells
+ * that one connection about it). So only they see it, any number of regions show at
+ * once, and it costs nothing while the player stands still.
  *
- * Walls are coloured by what they border: purple for admin regions, green for public ones,
- * cyan for sub-regions, light blue for the rest, and yellow for the region the admin is in.
+ * Walls are coloured by what they border: purple for admin regions, light blue for public ones,
+ * green for sub-regions, lime for the rest, and yellow for the region the player is in. A
+ * region with custom height bounds also gets a floor and a lid, making it a closed box.
  * They are drawn at full brightness so they read at night.
  *
- * Only the stretch near the admin is drawn, snapped to a 16-block grid so the walls are
- * re-sent when the admin crosses a grid line instead of at every step.
+ * Only the stretch near the player is drawn, snapped to a 16-block grid so the walls are
+ * re-sent when the player crosses a grid line instead of at every step.
  */
 object RegionBorders {
 
@@ -60,7 +61,21 @@ object RegionBorders {
     /** How thick a wall is, in blocks. */
     private const val THICKNESS = 0.1f
 
-    enum class Side { WEST, EAST, NORTH, SOUTH }
+    /** Sent when someone turns borders on. */
+    private val INTRO: Component
+        get() = Paint.aqua.bold("INFO").let { prefix ->
+            Component.empty().append(prefix).append(" ").append(
+                Paint.gray(
+                    "This feature is experimental and may not render properly.\n" +
+                        "Region borders render in a radius of $RADIUS blocks around you. " +
+                        "It updates once every second when you move. Type ",
+                    Paint.darkGray("/region borders"),
+                    " again to turn back off.",
+                ),
+            )
+        }
+
+    enum class Side { WEST, EAST, NORTH, SOUTH, TOP, BOTTOM }
 
     /** Where one wall goes and what it is made of; equal geometry means nothing needs re-sending. */
     data class Wall(
@@ -95,9 +110,8 @@ object RegionBorders {
         }
     }
 
-    /** Flips [player]'s toggle; admins in admin mode only. */
+    /** Flips [player]'s toggle. */
     fun toggle(player: ServerPlayer): Component {
-        if (!RegionsFeature.isAdmin(player)) return Paint.error("Only admins can show region borders")
         val shown = watching.remove(player.uuid)
         if (shown != null) {
             removeAll(player, shown)
@@ -106,16 +120,15 @@ object RegionBorders {
         val fresh = Shown(RegionWorlds.legacyName(player.level().dimension()))
         watching[player.uuid] = fresh
         refresh(player, fresh)
-        return Paint.success("Region borders ", Paint.green("on"))
+        return Component.empty().append(Paint.success("Region borders ", Paint.green("on"))).append("\n").append(INTRO)
     }
 
     private fun onTick(server: MinecraftServer) {
         if (watching.isEmpty() || server.tickCount % REFRESH_TICKS != 0) return
         for ((uuid, shown) in watching.entries.toList()) {
             val player = server.playerList.getPlayer(uuid)
-            if (player == null || !RegionsFeature.isAdmin(player)) {
+            if (player == null) {
                 watching.remove(uuid)
-                if (player != null) removeAll(player, shown)
                 continue
             }
             refresh(player, shown)
@@ -189,9 +202,9 @@ object RegionBorders {
         val block: Block = when {
             region === here -> Blocks.STAINED_GLASS.yellow()
             RegionFlags.ADMIN_REGION in region.flags -> Blocks.STAINED_GLASS.purple()
-            RegionFlags.PUBLIC in region.flags -> Blocks.STAINED_GLASS.green()
-            region.parent != null -> Blocks.STAINED_GLASS.cyan()
-            else -> Blocks.STAINED_GLASS.lightBlue()
+            RegionFlags.PUBLIC in region.flags -> Blocks.STAINED_GLASS.lightBlue()
+            region.parent != null -> Blocks.STAINED_GLASS.green()
+            else -> Blocks.STAINED_GLASS.lime()
         }
         return BuiltInRegistries.BLOCK.getKey(block).toString()
     }
@@ -233,6 +246,18 @@ object RegionBorders {
         if (xTo > xFrom) {
             if (north in z0..z1) walls[Side.NORTH] = wall(xFrom.toDouble(), y0.toDouble(), north - half, (xTo - xFrom).toFloat(), height, THICKNESS)
             if (south in z0..z1) walls[Side.SOUTH] = wall(xFrom.toDouble(), y0.toDouble(), south - half, (xTo - xFrom).toFloat(), height, THICKNESS)
+        }
+        // A region with custom height bounds is a box: close it with a floor and a lid, where they are in reach.
+        val custom = region.startY != Region.DEFAULT_START_Y || region.endY != Region.DEFAULT_END_Y
+        if (custom && xTo > xFrom && zTo > zFrom) {
+            val wy0 = snap(py - HEIGHT_REACH, down = true)
+            val wy1 = snap(py + HEIGHT_REACH, down = false)
+            val top = region.maxY + 1
+            val bottom = region.minY
+            val w = (xTo - xFrom).toFloat()
+            val d = (zTo - zFrom).toFloat()
+            if (top in wy0..wy1) walls[Side.TOP] = wall(xFrom.toDouble(), top - half, zFrom.toDouble(), w, THICKNESS, d)
+            if (bottom in wy0..wy1) walls[Side.BOTTOM] = wall(xFrom.toDouble(), bottom - half, zFrom.toDouble(), w, THICKNESS, d)
         }
         return walls
     }
