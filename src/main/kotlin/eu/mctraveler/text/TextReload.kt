@@ -61,7 +61,7 @@ object TextReload {
                 if (failure != null) {
                     val cause = failure.cause ?: failure
                     MCTraveler.LOGGER.warn("Could not download the text files", cause)
-                    source.sendFailure(Lang.error("reload.download-failed", "reason" to (cause.message ?: cause.javaClass.simpleName)))
+                    source.sendFailure(Lang.text("reload.download-failed", "reason" to (cause.message ?: cause.javaClass.simpleName)))
                     return@execute
                 }
                 val files = downloads.mapValues { it.value.join() }
@@ -69,7 +69,7 @@ object TextReload {
                     val unknown = Lang.apply(files)
                     if (unknown.isNotEmpty()) MCTraveler.LOGGER.warn("Unused text keys: {}", unknown.joinToString())
                 } catch (invalid: TextFile.Invalid) {
-                    source.sendFailure(Lang.error("reload.invalid", "reason" to invalid.message))
+                    source.sendFailure(Lang.text("reload.invalid", "reason" to invalid.message))
                     return@execute
                 }
                 try {
@@ -77,7 +77,7 @@ object TextReload {
                 } catch (error: Exception) {
                     MCTraveler.LOGGER.warn("Could not keep the downloaded text; a restart will lose it", error)
                 }
-                source.sendSuccess({ Lang.success("reload.done") }, true)
+                source.sendSuccess({ Lang.text("reload.done") }, true)
             }
         }
     }

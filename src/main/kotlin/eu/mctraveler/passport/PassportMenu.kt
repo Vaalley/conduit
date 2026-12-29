@@ -40,7 +40,7 @@ object PassportMenu {
 
     fun open(viewer: ServerPlayer, target: UUID) {
         if (viewer.containerMenu is PassportChestMenu) {
-            viewer.sendSystemMessage(Lang.error("passport.already-open"))
+            viewer.sendSystemMessage(Lang.text("passport.already-open"))
             return
         }
         val passport = MCTraveler.persistence?.passports?.get(target) ?: return

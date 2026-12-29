@@ -921,7 +921,7 @@ object RegionProtection {
         val byRegion = refusalMessageTicks.getOrPut(player.uuid) { IdentityHashMap() }
         val lastSent = byRegion[region]
         if (lastSent == null || now - lastSent >= REFUSAL_MESSAGE_COOLDOWN_TICKS) {
-            player.sendSystemMessage(Lang.error("region.protected", "region" to region.title), true)
+            player.sendSystemMessage(Lang.text("region.protected", "region" to region.title), true)
             byRegion[region] = now
         }
         return false

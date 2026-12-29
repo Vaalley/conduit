@@ -53,8 +53,20 @@ class LangTest {
     }
 
     @Test
+    fun `a line carries its own prefix, which can be swapped or removed`() {
+        fun bed(line: String): String {
+            Lang.apply(mapOf(Lang.Source.MESSAGES to "crystal.bed = $line"))
+            return Lang.plain("crystal.bed")
+        }
+        assertEquals("ERROR Home", bed("{ERROR} Home"))
+        assertEquals("INFO Home", bed("{INFO} Home"))
+        assertEquals("Home", bed("Home"))
+        assertEquals("Home STORE", bed("Home {STORE}"))
+    }
+
+    @Test
     fun `every message key written in the code is in the file`() {
-        val call = Regex("Lang\\.(?:text|plain|error|success|info|warning|usage|balance|store)\\(\\s*\"([a-z0-9_.-]+)\"")
+        val call = Regex("Lang\\.(?:text|plain)\\(\\s*\"([a-z0-9_.-]+)\"")
         val keys = Files.walk(Path.of("src/main/kotlin")).use { files ->
             files.filter { it.toString().endsWith(".kt") }
                 .toList()

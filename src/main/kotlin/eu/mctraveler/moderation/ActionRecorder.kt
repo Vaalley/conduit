@@ -155,9 +155,9 @@ object ActionRecorder {
                 if (!ModerationFeature.authorized(context.source)) return@executes 0
                 if (!inspecting.add(player.uuid)) {
                     inspecting.remove(player.uuid)
-                    player.sendSystemMessage(Lang.success("inspect.disabled"))
+                    player.sendSystemMessage(Lang.text("inspect.disabled"))
                 } else {
-                    player.sendSystemMessage(Lang.success("inspect.enabled"))
+                    player.sendSystemMessage(Lang.text("inspect.enabled"))
                 }
                 1
             },
@@ -203,12 +203,12 @@ object ActionRecorder {
     private fun lookup(source: CommandSourceStack, raw: String, rawTime: String?, action: String?): Int {
         if (!ModerationFeature.authorized(source)) return 0
         val player = source.player ?: run {
-            source.sendFailure(Lang.error("lookup.players-only"))
+            source.sendFailure(Lang.text("lookup.players-only"))
             return 0
         }
         val since = System.currentTimeMillis() - (rawTime?.let {
             runCatching { Durations.parse(it) ?: Long.MAX_VALUE }.getOrElse {
-                source.sendFailure(Lang.error("lookup.bad-duration", "duration" to rawTime))
+                source.sendFailure(Lang.text("lookup.bad-duration", "duration" to rawTime))
                 return 0
             }
         } ?: 86_400_000L)
@@ -219,7 +219,7 @@ object ActionRecorder {
             "container" -> ActionType.CONTAINER
             "bucket" -> null
             else -> {
-                source.sendFailure(Lang.error("lookup.unknown-action", "action" to action))
+                source.sendFailure(Lang.text("lookup.unknown-action", "action" to action))
                 return 0
             }
         }
@@ -227,7 +227,7 @@ object ActionRecorder {
             source.server.playerList.getPlayerByName(raw)?.uuid
                 ?: MCTraveler.persistence?.names?.uuidFor(raw)
                 ?: run {
-                    source.sendFailure(Lang.error("common.unknown-player", "player" to raw))
+                    source.sendFailure(Lang.text("common.unknown-player", "player" to raw))
                     return 0
                 }
         } else null

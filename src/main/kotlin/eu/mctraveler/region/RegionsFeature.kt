@@ -56,12 +56,12 @@ object RegionsFeature {
      */
     fun adminGate(player: ServerPlayer): Component? =
         if (isAdmin(player)) null
-        else Lang.error("common.admin-only")
+        else Lang.text("common.admin-only")
 
     /** [adminGate] for the powers moderators do not get: an operator with admin mode on. */
     fun fullAdminGate(player: ServerPlayer): Component? =
         if (eu.mctraveler.admin.StaffAccess.isFullAdmin(player)) null
-        else Lang.error("common.admin-only")
+        else Lang.text("common.admin-only")
 
     /**
      * The username behind a member uuid — the online player's, else the name

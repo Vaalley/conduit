@@ -91,7 +91,7 @@ object PrivateMessages {
             return 0
         }
         if (target === sender) {
-            sender.sendSystemMessage(Lang.error("chat.message-self"))
+            sender.sendSystemMessage(Lang.text("chat.message-self"))
             return 0
         }
         if (!ModerationFeature.allowMuted(sender)) return 0
@@ -105,12 +105,12 @@ object PrivateMessages {
         val sender = source.playerOrException
         val partner = replyPartners[sender.uuid]
         if (partner == null) {
-            sender.sendSystemMessage(Lang.error("chat.nobody-to-reply"))
+            sender.sendSystemMessage(Lang.text("chat.nobody-to-reply"))
             return 0
         }
         val target = source.server.playerList.getPlayer(partner)
         if (target == null) {
-            sender.sendSystemMessage(Lang.error("chat.partner-gone"))
+            sender.sendSystemMessage(Lang.text("chat.partner-gone"))
             return 0
         }
         if (!ModerationFeature.allowMuted(sender)) return 0

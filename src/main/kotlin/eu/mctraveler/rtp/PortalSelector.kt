@@ -84,12 +84,12 @@ object PortalSelector {
 
     private fun select(player: ServerPlayer, pos: BlockPos, first: Boolean) {
         if (!StaffAccess.isActive(player)) {
-            player.sendSystemMessage(Lang.error("portal.admin-only"))
+            player.sendSystemMessage(Lang.text("portal.admin-only"))
             return
         }
         val dimension = player.level().dimension()
         if (dimension != Level.OVERWORLD && dimension != Level.END) {
-            player.sendSystemMessage(Lang.error("portal.wrong-world"))
+            player.sendSystemMessage(Lang.text("portal.wrong-world"))
             return
         }
         val selection = selections[player.uuid]?.takeIf { it.dimension == dimension }
@@ -129,19 +129,19 @@ object PortalSelector {
         val selection = selections[player.uuid]?.takeIf { it.dimension == player.level().dimension() && it.token == token }
         val a = selection?.first
         val b = selection?.second
-        if (a == null || b == null) return Lang.error("portal.select-first")
+        if (a == null || b == null) return Lang.text("portal.select-first")
         val box = PortalBox.of(a, b)
         if (box.volume > WildernessPortals.MAX_VOLUME) {
-            return Lang.error("portal.too-large", "volume" to box.volume, "max" to WildernessPortals.MAX_VOLUME)
+            return Lang.text("portal.too-large", "volume" to box.volume, "max" to WildernessPortals.MAX_VOLUME)
         }
         val level = player.level()
         if (WildernessPortals.overlaps(level, box)) {
-            return Lang.error("portal.overlaps")
+            return Lang.text("portal.overlaps")
         }
         selections.remove(player.uuid)
         WildernessPortals.create(level, box)
         takeTools(player)
-        return Lang.success("portal.created", "volume" to box.volume)
+        return Lang.text("portal.created", "volume" to box.volume)
     }
 
     /** The brush has done its job: every Portal selector the player carries goes. */
@@ -158,15 +158,15 @@ object PortalSelector {
     /** The [Cancel] button: forgets the selection. */
     fun cancel(player: ServerPlayer, token: String): Component {
         val selection = selections[player.uuid]
-        if (selection == null || selection.token != token) return Lang.error("portal.nothing-selected")
+        if (selection == null || selection.token != token) return Lang.text("portal.nothing-selected")
         selections.remove(player.uuid)
-        return Lang.success("portal.cleared")
+        return Lang.text("portal.cleared")
     }
 
     /** `/wilderness portal create`: hands over the tool. */
     fun give(player: ServerPlayer): Component {
-        if (player.inventory.contains { isTool(it) }) return Lang.error("portal.already-have")
-        if (!player.inventory.add(tool())) return Lang.error("store.inventory-full")
-        return Lang.success("portal.instructions")
+        if (player.inventory.contains { isTool(it) }) return Lang.text("portal.already-have")
+        if (!player.inventory.add(tool())) return Lang.text("store.inventory-full")
+        return Lang.text("portal.instructions")
     }
 }

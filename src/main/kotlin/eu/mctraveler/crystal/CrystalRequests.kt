@@ -1,7 +1,6 @@
 package eu.mctraveler.crystal
 
 import eu.mctraveler.text.Lang
-import eu.mctraveler.text.Paint
 import eu.mctraveler.passport.PassportFeature
 import eu.mctraveler.worlds.Landing
 import eu.mctraveler.worlds.TeleportCountdown
@@ -70,9 +69,9 @@ object CrystalRequests {
         // /tpaccept shows up for the target now, and goes from anyone this replaced.
         refreshCommands(server, target.uuid)
         if (previous != null && previous.target != target.uuid) refreshCommands(server, previous.target)
-        target.sendSystemMessage(Paint.info(invitation(requester.gameProfile.name)))
+        target.sendSystemMessage(invitation(requester.gameProfile.name))
         requester.sendSystemMessage(
-            Lang.success("crystal.request-sent", "player" to head.name),
+            Lang.text("crystal.request-sent", "player" to head.name),
         )
     }
 
@@ -137,7 +136,7 @@ object CrystalRequests {
         val server = acceptor.level().server
         val mine = requests.entries.filter { it.value.target == acceptor.uuid }.map { it.key }
         if (mine.isEmpty()) {
-            acceptor.sendSystemMessage(Lang.error("crystal.no-request"))
+            acceptor.sendSystemMessage(Lang.text("crystal.no-request"))
             return
         }
         for (requesterUuid in mine) {
@@ -164,7 +163,7 @@ object CrystalRequests {
         val server = acceptor.level().server
         val request = requests[requester.uuid]
         if (request == null || request.target != acceptor.uuid) {
-            acceptor.sendSystemMessage(Lang.error("crystal.no-request"))
+            acceptor.sendSystemMessage(Lang.text("crystal.no-request"))
             return
         }
         // Consumed either way: a request that has timed out is spent by the
@@ -172,15 +171,15 @@ object CrystalRequests {
         requests.remove(requester.uuid)
         refreshCommands(server, acceptor.uuid)
         if (hasTimedOut(request.createdAtTick, server.tickCount)) {
-            acceptor.sendSystemMessage(Lang.error("crystal.request-expired"))
+            acceptor.sendSystemMessage(Lang.text("crystal.request-expired"))
             return
         }
         if (CrystalEnergy.energyOf(requester) <= 0) {
-            acceptor.sendSystemMessage(Lang.error("crystal.requester-no-energy"))
-            requester.sendSystemMessage(Lang.error("crystal.no-energy-for-request"))
+            acceptor.sendSystemMessage(Lang.text("crystal.requester-no-energy"))
+            requester.sendSystemMessage(Lang.text("crystal.no-energy-for-request"))
             return
         }
-        acceptor.sendSystemMessage(Lang.success("crystal.request-accepted"))
+        acceptor.sendSystemMessage(Lang.text("crystal.request-accepted"))
         // The requester arrives where the request was accepted, not wherever the
         // acceptor has wandered to during the countdown.
         val landing = Landing.of(acceptor)
@@ -190,7 +189,7 @@ object CrystalRequests {
             PassportFeature.recordCrystalTrip(requester)
             CrystalEnergy.modify(requester, -1)
             requester.sendSystemMessage(
-                Lang.info("crystal.was-accepted", "player" to acceptorName),
+                Lang.text("crystal.was-accepted", "player" to acceptorName),
             )
         }
     }
@@ -206,7 +205,7 @@ object CrystalRequests {
             requests.remove(requesterUuid)
             refreshCommands(server, request.target)
             server.playerList.getPlayer(requesterUuid)?.sendSystemMessage(
-                Lang.info("crystal.your-request-expired", "player" to request.targetName),
+                Lang.text("crystal.your-request-expired", "player" to request.targetName),
             )
         }
     }

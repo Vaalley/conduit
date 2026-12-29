@@ -64,8 +64,8 @@ object DiscordLink {
                     player.sendSystemMessage(
                         when (outcome) {
                             is Outcome.Existing -> inviteMessage(outcome.invite, again = true)
-                            Outcome.Queued -> Lang.info("discord.creating")
-                            Outcome.Waiting -> Lang.info("discord.still-creating")
+                            Outcome.Queued -> Lang.text("discord.creating")
+                            Outcome.Waiting -> Lang.text("discord.still-creating")
                         },
                     )
                     Command.SINGLE_SUCCESS
@@ -133,13 +133,13 @@ object DiscordLink {
         for (request in expireStale(System.currentTimeMillis())) {
             val player: ServerPlayer = server.playerList.getPlayer(request.uuid) ?: continue
             player.sendSystemMessage(
-                Lang.error("discord.not-responding"),
+                Lang.text("discord.not-responding"),
             )
         }
     }
 
     private fun inviteMessage(invite: Invite, again: Boolean): Component =
-        Lang.success(
+        Lang.text(
             if (again) "discord.invite-valid" else "discord.invite-ready",
             "link" to Paint.opensUrl(invite.url)
                 .hover(Lang.text("discord.invite-hover", "url" to invite.url))(

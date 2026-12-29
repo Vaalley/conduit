@@ -100,12 +100,12 @@ object AdminFeature {
 
     fun toggle(player: ServerPlayer) {
         if (!StaffAccess.isStaff(player)) {
-            player.sendSystemMessage(Lang.error("admin.not-allowed"))
+            player.sendSystemMessage(Lang.text("admin.not-allowed"))
             return
         }
         if (StaffAccess.isOn(player.uuid)) {
             if (VanishFeature.isVanished(player)) {
-                player.sendSystemMessage(Lang.error("admin.leave-vanish-first"))
+                player.sendSystemMessage(Lang.text("admin.leave-vanish-first"))
                 return
             }
             switchOff(player, announce = true)
@@ -122,7 +122,7 @@ object AdminFeature {
             } catch (failure: Exception) {
                 // Nothing was cleared: stay a normal player rather than risk the items.
                 AdminInventory.log("Could not save ${player.gameProfile.name}'s inventory; admin mode stays off", failure)
-                player.sendSystemMessage(Lang.error("admin.save-failed"))
+                player.sendSystemMessage(Lang.text("admin.save-failed"))
                 return
             }
             player.setGameMode(GameType.CREATIVE)
@@ -190,12 +190,12 @@ object AdminFeature {
     private fun returnBack(player: ServerPlayer) {
         val spot = back.remove(player.uuid)
         if (spot == null) {
-            player.sendSystemMessage(Lang.error("admin.nowhere-back"))
+            player.sendSystemMessage(Lang.text("admin.nowhere-back"))
             return
         }
         val level = player.level().server.getLevel(spot.dimension)
         if (level == null) {
-            player.sendSystemMessage(Lang.error("admin.world-gone"))
+            player.sendSystemMessage(Lang.text("admin.world-gone"))
             return
         }
         player.teleportTo(level, spot.x, spot.y, spot.z, emptySet(), spot.yRot, spot.xRot, true)

@@ -60,11 +60,11 @@ object PassportCommand {
         val persistence = MCTraveler.persistence ?: return 0
         val uuid = server.playerList.getPlayerByName(requested)?.uuid ?: persistence.names.uuidFor(requested)
         if (uuid == null) {
-            context.source.sendFailure(Lang.error("common.unknown-player", "player" to requested))
+            context.source.sendFailure(Lang.text("common.unknown-player", "player" to requested))
             return 0
         }
         if (persistence.passports.get(uuid) == null) {
-            context.source.sendFailure(Lang.error("passport.not-found", "player" to requested))
+            context.source.sendFailure(Lang.text("passport.not-found", "player" to requested))
             return 0
         }
         PassportMenu.open(context.source.playerOrException, uuid)
@@ -77,12 +77,12 @@ object PassportCommand {
         val uuid = server.playerList.getPlayerByName(requested)?.uuid
             ?: persistence.names.uuidFor(requested)
         if (uuid == null) {
-            context.source.sendFailure(Lang.error("common.unknown-player", "player" to requested))
+            context.source.sendFailure(Lang.text("common.unknown-player", "player" to requested))
             return 0
         }
         val passport = persistence.passports.get(uuid)
         if (passport == null) {
-            context.source.sendFailure(Lang.error("passport.not-found", "player" to requested))
+            context.source.sendFailure(Lang.text("passport.not-found", "player" to requested))
             return 0
         }
         val name = persistence.names.usernameFor(uuid) ?: requested

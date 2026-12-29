@@ -114,14 +114,14 @@ object ChatFeature {
                 .executes { context ->
                     val player = context.source.playerOrException
                     ChatSelector.set(player.uuid, ChatSelector.Mode.DEFAULT)
-                    player.sendSystemMessage(Lang.success("chat.mode-everyone"))
+                    player.sendSystemMessage(Lang.text("chat.mode-everyone"))
                     1
                 }
                 .then(
                     Commands.literal("server").executes { context ->
                         val player = context.source.playerOrException
                         ChatSelector.set(player.uuid, ChatSelector.Mode.SERVER)
-                        player.sendSystemMessage(Lang.success("chat.mode-server"))
+                        player.sendSystemMessage(Lang.text("chat.mode-server"))
                         1
                     },
                 )
@@ -132,11 +132,11 @@ object ChatFeature {
                         if (region == null ||
                             (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player))
                         ) {
-                            player.sendSystemMessage(Lang.error("chat.region-required"))
+                            player.sendSystemMessage(Lang.text("chat.region-required"))
                             return@executes 1
                         }
                         ChatSelector.set(player.uuid, ChatSelector.Mode.REGION)
-                        player.sendSystemMessage(Lang.success("chat.mode-region", "region" to region.title))
+                        player.sendSystemMessage(Lang.text("chat.mode-region", "region" to region.title))
                         1
                     },
                 )
@@ -163,7 +163,7 @@ object ChatFeature {
                             val recipients = resolved.filter { it.second != sender.uuid }
                             ChatSelector.set(sender.uuid, ChatSelector.Mode.PLAYERS(recipients.map { it.second }.toSet()))
                             sender.sendSystemMessage(
-                                Lang.success("chat.mode-private", "players" to recipients.joinToString(", ") { it.first }),
+                                Lang.text("chat.mode-private", "players" to recipients.joinToString(", ") { it.first }),
                             )
                             1
                         },
@@ -211,7 +211,7 @@ object ChatFeature {
             is ChatSelector.Mode.PLAYERS -> {
                 val recipients = mode.recipients.mapNotNull(sender.level().server.playerList::getPlayer)
                 if (recipients.isEmpty()) {
-                    sender.sendSystemMessage(Lang.error("chat.no-recipients"))
+                    sender.sendSystemMessage(Lang.text("chat.no-recipients"))
                     return false
                 }
                 val names = Paint(*recipients.flatMapIndexed { i, r -> listOfNotNull(if (i > 0) ", " else null, nameOf(r)) }.toTypedArray())
@@ -224,7 +224,7 @@ object ChatFeature {
                     (!region.isResident(sender.uuid) && !RegionsFeature.isAdmin(sender))
                 ) {
                     sender.sendSystemMessage(
-                        Lang.error("chat.not-in-region"),
+                        Lang.text("chat.not-in-region"),
                     )
                     return false
                 }

@@ -47,7 +47,7 @@ object InvseeMenu {
                             val name = StringArgumentType.getString(context, "player")
                             val target = context.source.server.playerList.getPlayerByName(name)
                             if (target == null) {
-                                viewer.sendSystemMessage(Lang.error("moderation.offline", "player" to name))
+                                viewer.sendSystemMessage(Lang.text("moderation.offline", "player" to name))
                                 return@executes 0
                             }
                             open(viewer, target)

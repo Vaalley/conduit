@@ -117,7 +117,7 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     // -- errors --
 
     private fun unknownCommand(word: String): Component =
-        Lang.error("common.unknown-command", "command" to word.removePrefix("/"))
+        Lang.text("common.unknown-command", "command" to word.removePrefix("/"))
 
     private fun pageError(word: String): Component {
         val choice = if (index.pageCount == 1) {
@@ -125,7 +125,7 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
         } else {
             Lang.plain("help.choose-page", "pages" to index.pageCount)
         }
-        return Lang.error("help.page-missing", "page" to word, "choice" to choice)
+        return Lang.text("help.page-missing", "page" to word, "choice" to choice)
     }
 
     // -- building blocks --

@@ -59,7 +59,7 @@ object Lang {
                     unknown += key
                     continue
                 }
-                val extra = TextFile.placeholders(value) - TextFile.placeholders(original)
+                val extra = TextFile.placeholders(value) - TextFile.placeholders(original) - PREFIXES.toSet()
                 if (extra.isNotEmpty()) {
                     throw TextFile.Invalid("${source.fileName}: '$key' has no placeholder {${extra.first()}}")
                 }
@@ -92,32 +92,25 @@ object Lang {
     /** [key] as bare text, for places that cannot hold colour. */
     fun plain(key: String, vararg args: Pair<String, Any?>): String = render(template(key), args.toMap()).string
 
-    // The house message shapes of [Paint], with their prefixes taken from the file.
-
-    fun error(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("error", key, args)
-
-    fun success(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("success", key, args)
-
-    fun info(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("info", key, args)
-
-    fun warning(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("warning", key, args)
-
-    fun usage(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("usage", key, args)
-
-    fun balance(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("balance", key, args)
-
-    fun store(key: String, vararg args: Pair<String, Any?>): MutableComponent = prefixed("store", key, args)
-
-    private fun prefixed(kind: String, key: String, args: Array<out Pair<String, Any?>>): MutableComponent =
-        Paint(text("prefix.$kind"), " ", Paint.gray(text(key, *args)))
-
     /** The first sixteen formats are the colours; the rest are the decorations and reset. */
     private const val COLOUR_COUNT = 16
 
     private val TOKEN = Regex("%([0-9a-fk-or%])|\\{([a-zA-Z]+)}")
 
+    /** The tags a line can carry to show one of the `prefix.` entries, such as `{ERROR}`. */
+    private val PREFIXES = listOf("ERROR", "SUCCESS", "INFO", "WARNING", "USAGE", "BALANCE", "STORE")
+
+    /** A tag opening a line, which gives it the house shape: prefix, a space, then gray text. */
+    private val OPENING_PREFIX = Regex("^\\{(ERROR|SUCCESS|INFO|WARNING|USAGE|BALANCE|STORE)\\} ?")
+
+    private fun prefix(tag: String): MutableComponent = text("prefix." + tag.lowercase())
+
     /** Renders [template]; see [text]. */
     fun render(template: String, args: Map<String, Any?>): MutableComponent {
+        OPENING_PREFIX.find(template)?.let { opening ->
+            val rest = render(template.substring(opening.range.last + 1), args)
+            return Paint(prefix(opening.groupValues[1]), " ", Paint.gray(rest))
+        }
         val parts = mutableListOf<MutableComponent>()
         // A message written in one opening colour, with no %r, takes it as its base: the whole line
         // carries it, so pieces filled into placeholders inherit it.
@@ -156,6 +149,11 @@ object Lang {
                     format.ordinal < COLOUR_COUNT -> Style.EMPTY.withColor(format)
                     else -> style.applyFormat(format)
                 }
+                continue
+            }
+            if (name in PREFIXES) {
+                flush()
+                parts += prefix(name)
                 continue
             }
             when (val value = args[name]) {

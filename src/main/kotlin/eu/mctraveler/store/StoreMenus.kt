@@ -177,14 +177,14 @@ object StoreMenus {
                 }
                 val sold = StoreFeature.recordItem(player, record)
                 if (!hasRoomFor(player, sold, quantity)) {
-                    player.sendSystemMessage(Lang.error("store.inventory-full"))
+                    player.sendSystemMessage(Lang.text("store.inventory-full"))
                     refresh(player, record)
                     return@execute
                 }
                 val total = StoreLadder.priceFor(record.pricePerItem, quantity)
                 val persistence = eu.mctraveler.MCTraveler.persistence ?: return@execute
                 if (!persistence.economy.withdraw(player.uuid, total, Reasons.store(record.frameId))) {
-                    player.sendSystemMessage(Lang.error("store.cannot-afford", "price" to Economy.format(total)))
+                    player.sendSystemMessage(Lang.text("store.cannot-afford", "price" to Economy.format(total)))
                     refresh(player, record)
                     return@execute
                 }
@@ -193,7 +193,7 @@ object StoreMenus {
                 StoreFeature.requireService().save()
                 give(player, StoreFeature.recordItem(player, record), quantity)
                 player.sendSystemMessage(
-                    Lang.store(
+                    Lang.text(
                         "store.bought",
                         "quantity" to quantity,
                         "item" to StoreFeature.recordItem(player, record).hoverName,
@@ -201,7 +201,7 @@ object StoreMenus {
                     ),
                 )
                 player.level().server.playerList.getPlayer(record.owner)?.sendSystemMessage(
-                    Lang.store(
+                    Lang.text(
                         "store.bought-owner",
                         "player" to player.gameProfile.name,
                         "quantity" to quantity,
@@ -263,7 +263,7 @@ object StoreMenus {
                 record.stock += quantity
                 StoreFeature.requireService().save()
                 player.sendSystemMessage(
-                    Lang.store(
+                    Lang.text(
                         "store.sold",
                         "quantity" to quantity,
                         "item" to wanted.hoverName,
@@ -271,7 +271,7 @@ object StoreMenus {
                     ),
                 )
                 player.level().server.playerList.getPlayer(record.owner)?.sendSystemMessage(
-                    Lang.store(
+                    Lang.text(
                         "store.sold-owner",
                         "player" to player.gameProfile.name,
                         "quantity" to quantity,

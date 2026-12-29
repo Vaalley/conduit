@@ -44,7 +44,7 @@ object CrystalCommands {
                 .requires(Audience.STAFF.gate)
                 // Wholly admin-only: the gate above hides the root from everyone else.
                 // The in-body adminGate below stays as a second line.
-                .executes { ctx -> reply(ctx) { Lang.usage("crystal.command-usage", "command" to NAME) } }
+                .executes { ctx -> reply(ctx) { Lang.text("crystal.command-usage", "command" to NAME) } }
                 .then(
                     Commands.argument("energy", IntegerArgument.integer())
                         .executes { ctx ->
@@ -84,20 +84,20 @@ object CrystalCommands {
         // Bounds before the lookup, so a typo in the energy is not reported as
         // a missing player.
         if (energy < 0 || energy > CrystalEnergy.MAX_ENERGY) {
-            return Lang.error("crystal.energy-range", "max" to CrystalEnergy.MAX_ENERGY)
+            return Lang.text("crystal.energy-range", "max" to CrystalEnergy.MAX_ENERGY)
         }
         val target = exactPlayer(sender.level().server, targetName)
             ?: return notOnline(targetName)
         CrystalEnergy.setEnergy(target, energy)
-        return Lang.success("crystal.energy-set", "player" to target.gameProfile.name, "energy" to energy)
+        return Lang.text("crystal.energy-set", "player" to target.gameProfile.name, "energy" to energy)
     }
 
     private fun spawn(sender: ServerPlayer, index: Int): Component? {
         val definition = CrystalSpawns.definitions().getOrNull(index)
-            ?: return Lang.error("crystal.spawn-gone")
+            ?: return Lang.text("crystal.spawn-gone")
         TeleportCountdown.begin(sender) {
             if (!CrystalSpawns.landing(sender, definition).send(sender)) return@begin
-            sender.sendSystemMessage(Lang.success("crystal.spawn-arrived", "spawn" to definition.name))
+            sender.sendSystemMessage(Lang.text("crystal.spawn-arrived", "spawn" to definition.name))
         }
         return null
     }

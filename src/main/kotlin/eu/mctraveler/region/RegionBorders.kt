@@ -63,7 +63,7 @@ object RegionBorders {
 
     /** Sent when someone turns borders on. */
     private val INTRO: Component
-        get() = Lang.info("borders.intro", "radius" to RADIUS)
+        get() = Lang.text("borders.intro", "radius" to RADIUS)
 
     enum class Side { WEST, EAST, NORTH, SOUTH, TOP, BOTTOM }
 
@@ -105,12 +105,12 @@ object RegionBorders {
         val shown = watching.remove(player.uuid)
         if (shown != null) {
             removeAll(player, shown)
-            return Lang.success("borders.off")
+            return Lang.text("borders.off")
         }
         val fresh = Shown(RegionWorlds.legacyName(player.level().dimension()))
         watching[player.uuid] = fresh
         refresh(player, fresh)
-        return Component.empty().append(Lang.success("borders.on")).append("\n").append(INTRO)
+        return Component.empty().append(Lang.text("borders.on")).append("\n").append(INTRO)
     }
 
     private fun onTick(server: MinecraftServer) {

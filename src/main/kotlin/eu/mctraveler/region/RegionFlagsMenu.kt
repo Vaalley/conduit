@@ -82,7 +82,7 @@ object RegionFlagsMenu {
     fun openMain(player: ServerPlayer, region: Region) {
         if (alreadyOpen(player)) return
         if (!RegionsFeature.canManage(player, region)) {
-            player.sendSystemMessage(Lang.error("region.not-member"))
+            player.sendSystemMessage(Lang.text("region.not-member"))
             return
         }
         open(player, Page.MAIN, region)
@@ -107,7 +107,7 @@ object RegionFlagsMenu {
     /** Refuses a second menu instance over one already open (security safeguard 1). */
     private fun alreadyOpen(player: ServerPlayer): Boolean {
         if (player.containerMenu is RegionFlagsChestMenu) {
-            player.sendSystemMessage(Lang.error("flags.already-open"))
+            player.sendSystemMessage(Lang.text("flags.already-open"))
             return true
         }
         return false
@@ -298,7 +298,7 @@ object RegionFlagsMenu {
         }
         if (!authorized) return
         if (!def.toggleable) {
-            player.sendSystemMessage(Lang.error("flags.no-toggle-embassy"))
+            player.sendSystemMessage(Lang.text("flags.no-toggle-embassy"))
             return
         }
         RegionFlags.toggle(region, def.id)

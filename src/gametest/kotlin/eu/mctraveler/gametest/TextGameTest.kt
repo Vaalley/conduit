@@ -43,14 +43,14 @@ class TextGameTest {
                 return player.messages.joinToString("\n") { it.string }
             }
 
-            helper.assertValueEqual(reload("reload.done = Fresh words"), "SUCCESS Fresh words", "the reply to a reload")
+            helper.assertValueEqual(reload("reload.done = {SUCCESS} Fresh words"), "SUCCESS Fresh words", "the reply to a reload")
             Lang.reset()
             TextReload.restore(directory)
-            helper.assertValueEqual(Lang.plain("reload.done"), "Fresh words", "the text after a restart")
+            helper.assertValueEqual(Lang.plain("reload.done"), "SUCCESS Fresh words", "the text after a restart")
 
             val refusal = reload("broken line")
             helper.assertTrue(refusal.contains("messages.txt: line 1"), "the refusal does not name the line: $refusal")
-            helper.assertValueEqual(Lang.plain("reload.done"), "Fresh words", "the text after a refused reload")
+            helper.assertValueEqual(Lang.plain("reload.done"), "SUCCESS Fresh words", "the text after a refused reload")
             helper.succeed()
         } finally {
             TextReload.fetch = download

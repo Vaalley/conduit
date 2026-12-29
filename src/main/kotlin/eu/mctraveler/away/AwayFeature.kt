@@ -156,7 +156,7 @@ object AwayFeature {
             val remaining = RETURN_COOLDOWN_TICKS - (tick - cooldownStart)
             if (remaining > 0) {
                 player.sendSystemMessage(
-                    Lang.error("away.cooldown", "seconds" to formatSeconds(remaining)),
+                    Lang.text("away.cooldown", "seconds" to formatSeconds(remaining)),
                 )
                 return 0
             }

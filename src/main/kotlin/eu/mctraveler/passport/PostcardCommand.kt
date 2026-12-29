@@ -48,7 +48,7 @@ object PostcardCommand {
         if (remaining > 0L) {
             val seconds = (remaining + 999L) / 1000L
             context.source.sendFailure(
-                Lang.error("postcard.cooldown", "time" to "${seconds / 60}m ${seconds % 60}s"),
+                Lang.text("postcard.cooldown", "time" to "${seconds / 60}m ${seconds % 60}s"),
             )
             return 0
         }
@@ -83,7 +83,7 @@ object PostcardCommand {
         PassportFeature.unlockStamps(player, passport)
         lastSentAt[player.uuid] = now
         context.source.sendSuccess(
-            { Lang.success("postcard.sent", "biome" to prettyBiomeName(biome)) },
+            { Lang.text("postcard.sent", "biome" to prettyBiomeName(biome)) },
             false,
         )
         return Command.SINGLE_SUCCESS

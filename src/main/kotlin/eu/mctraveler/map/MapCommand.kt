@@ -17,7 +17,7 @@ object MapCommand {
                 Commands.literal("map").executes { ctx ->
                     val player = ctx.source.playerOrException
                     val url = buildMapUrl(player.x, player.z)
-                    player.sendSystemMessage(Lang.info("map.link", "link" to Paint.opensUrl(url)(Lang.text("map.link-text", "url" to url))))
+                    player.sendSystemMessage(Lang.text("map.link", "link" to Paint.opensUrl(url)(Lang.text("map.link-text", "url" to url))))
                     Command.SINGLE_SUCCESS
                 },
             )

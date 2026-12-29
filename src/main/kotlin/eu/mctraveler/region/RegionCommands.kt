@@ -95,7 +95,7 @@ object RegionCommands {
             .executes { ctx -> reply(ctx) { Lang.text("region.help") } }
             .then(
                 Commands.literal("rename")
-                    .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias rename <name>") } }
+                    .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias rename <name>") } }
                     .then(
                         Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { rename(it, StringArgumentType.getString(ctx, "name")) } },
@@ -103,7 +103,7 @@ object RegionCommands {
             )
             .then(
                 Commands.literal("add")
-                    .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias add <player>") } }
+                    .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias add <player>") } }
                     .then(
                         Commands.argument("player", StringArgument.word())
                             .suggestsOnServer(onlinePlayerNames)
@@ -112,7 +112,7 @@ object RegionCommands {
             )
             .then(
                 Commands.literal("remove")
-                    .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias remove <player>") } }
+                    .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias remove <player>") } }
                     .then(
                         Commands.argument("player", StringArgument.word())
                             .suggestsOnServer(regionMemberNames)
@@ -145,7 +145,7 @@ object RegionCommands {
             .then(Commands.literal("size").executes { ctx -> reply(ctx) { size(it) } })
             .then(
                 Commands.literal("shrink")
-                    .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias shrink <distance>") } }
+                    .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias shrink <distance>") } }
                     .then(
                         Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
@@ -165,7 +165,7 @@ object RegionCommands {
                     .executes { ctx -> reply(ctx) { showBounds(it) } }
                     .then(
                         Commands.argument("min-y", IntegerArgument.integer())
-                            .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias bounds <min-y> <max-y>") } }
+                            .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias bounds <min-y> <max-y>") } }
                             .then(
                                 Commands.argument("max-y", IntegerArgument.integer())
                                     .executes { ctx ->
@@ -195,7 +195,7 @@ object RegionCommands {
             )
             .then(
                 Commands.literal("locate")
-                    .executes { ctx -> reply(ctx) { Lang.usage("common.usage", "command" to "/$alias locate <name>") } }
+                    .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$alias locate <name>") } }
                     .then(
                         Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { locate(it, StringArgumentType.getString(ctx, "name")) } },
@@ -221,7 +221,7 @@ object RegionCommands {
     private fun start(player: ServerPlayer): Component {
         val rank = eu.mctraveler.rank.RankFeature.rankOf(player)
         if (rank == eu.mctraveler.rank.Rank.NEWBIE && !RegionsFeature.isAdmin(player)) {
-            return Lang.error("region.newbie")
+            return Lang.text("region.newbie")
         }
         // The Portal captured the last move-packet position and errored with
         // "Position not available yet, please move first" before the first
@@ -229,7 +229,7 @@ object RegionCommands {
         // gone (see the ticket's deviation notes).
         val pos = player.position()
         startMarkers[player.uuid] = StartMarker(pos.x, pos.y, pos.z, legacyWorldOf(player))
-        return Lang.success("region.first-point")
+        return Lang.text("region.first-point")
     }
 
     /**
@@ -240,11 +240,11 @@ object RegionCommands {
         val forced = force && RegionsFeature.isAdmin(player)
         val service = RegionsFeature.requireService()
         val start = startMarkers[player.uuid]
-            ?: return Lang.error("region.start-first")
+            ?: return Lang.text("region.start-first")
 
         val world = legacyWorldOf(player)
         if (start.world != world) {
-            return Lang.error("region.same-world")
+            return Lang.text("region.same-world")
         }
         // The Portal's second check here was its same-backend-server one, which
         // refused a Region spanning two Worlds. It went with the Worlds: a
@@ -259,11 +259,11 @@ object RegionCommands {
         // The Portal's exact comparison (`area <= 9` on the raw double), not a
         // rounded-up minimum: a fractional area like 9.5 is not "too small".
         if (area <= 9 && !forced) {
-            return Lang.error("region.too-small")
+            return Lang.text("region.too-small")
         }
         val areaCap = eu.mctraveler.rank.RankFeature.regionCap(player)
         if (area > areaCap && !RegionsFeature.isAdmin(player)) {
-            return Lang.error("region.too-large-create", "area" to floor(area).toInt(), "limit" to areaCap)
+            return Lang.text("region.too-large-create", "area" to floor(area).toInt(), "limit" to areaCap)
         }
 
         // Through the guarded lookup: the embassies void is a region a player
@@ -281,28 +281,28 @@ object RegionCommands {
         val maxZ = maxOf(floorInt(start.z), floorInt(end.z))
         val overlapped = service.allIntersecting(world, minX, maxX, minZ, maxZ, excluding = parent)
         if (overlapped.isNotEmpty() && !forced) {
-            return Lang.error("region.overlapping", "region" to overlapped.first().title)
+            return Lang.text("region.overlapping", "region" to overlapped.first().title)
         }
 
         if (parent != null) {
             if (Region.EMBASSY_FLAG in parent.flags) {
-                return Lang.error("region.inside-embassy")
+                return Lang.text("region.inside-embassy")
             }
             // Admin and public regions are not for claiming inside; only admins may.
             if (RegionFlags.PUBLIC in parent.flags && !RegionsFeature.isAdmin(player)) {
-                return Lang.error("region.inside-public")
+                return Lang.text("region.inside-public")
             }
             if (RegionFlags.ADMIN_REGION in parent.flags && !RegionsFeature.isAdmin(player)) {
-                return Lang.error("region.inside-admin")
+                return Lang.text("region.inside-admin")
             }
             if (RegionFlags.ADMIN_REGION !in parent.flags && RegionFlags.PUBLIC !in parent.flags && !parent.isResident(player.uuid)) {
-                return Lang.error("region.not-parent-member")
+                return Lang.text("region.not-parent-member")
             }
         } else if ((startRegion != null || endRegion != null) && !forced) {
             // One corner inside an existing region (or the corners in two
             // different ones): unreachable now that the full-intersection scan
             // above catches every crossing, but kept as the Portal's fallback.
-            return Lang.error("region.overlapping", "region" to (startRegion ?: endRegion)!!.title)
+            return Lang.text("region.overlapping", "region" to (startRegion ?: endRegion)!!.title)
         }
 
         val title = Lang.plain("region.default-title", "player" to player.gameProfile.name)
@@ -324,7 +324,7 @@ object RegionCommands {
         RegionTracker.refresh(player)
 
         val overlap: Any = if (overlapped.isNotEmpty()) overlapNote(overlapped) else ""
-        return Lang.success("region.created", "region" to title, "overlap" to overlap)
+        return Lang.text("region.created", "region" to title, "overlap" to overlap)
     }
 
     /**
@@ -343,15 +343,15 @@ object RegionCommands {
 
     private fun extend(player: ServerPlayer, distance: Int, force: Boolean = false): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-extend")
+            ?: return Lang.text("region.stand-extend")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         if (distance < 1) {
-            return Lang.usage("common.usage", "command" to "/rg extend <distance>")
+            return Lang.text("common.usage", "command" to "/rg extend <distance>")
         }
         if (Region.EMBASSY_FLAG in region.flags) {
-            return Lang.error("region.extend-embassy")
+            return Lang.text("region.extend-embassy")
         }
 
         val facing = player.direction
@@ -364,27 +364,27 @@ object RegionCommands {
             Direction.SOUTH -> maxZ += distance
             Direction.WEST -> minX -= distance
             Direction.EAST -> maxX += distance
-            else -> return Lang.usage("common.usage", "command" to "/rg extend <distance>")
+            else -> return Lang.text("common.usage", "command" to "/rg extend <distance>")
         }
 
         val area = (maxX - minX + 1).toLong() * (maxZ - minZ + 1).toLong()
         val areaCap = eu.mctraveler.rank.RankFeature.regionCap(player)
         if (area > areaCap && !RegionsFeature.isAdmin(player)) {
-            return Lang.error("region.too-large-extend", "area" to area, "limit" to areaCap)
+            return Lang.text("region.too-large-extend", "area" to area, "limit" to areaCap)
         }
 
         val parent = region.parent
         if (parent != null &&
             (minX < parent.minX || maxX > parent.maxX || minZ < parent.minZ || maxZ > parent.maxZ)
         ) {
-            return Lang.error("region.extend-outside", "region" to parent.title)
+            return Lang.text("region.extend-outside", "region" to parent.title)
         }
 
         val service = RegionsFeature.requireService()
         val overlapped = service.allOverlappingExtension(region, minX, maxX, minZ, maxZ)
         val forced = force && RegionsFeature.isAdmin(player)
         if (overlapped.isNotEmpty() && !forced) {
-            return Lang.error("region.overlapping", "region" to overlapped.first().title)
+            return Lang.text("region.overlapping", "region" to overlapped.first().title)
         }
 
         region.startX = minX
@@ -395,7 +395,7 @@ object RegionCommands {
         RegionTracker.afterBoundsChange(player.level().server)
 
         val overlap: Any = if (overlapped.isNotEmpty()) overlapNote(overlapped) else ""
-        return Lang.success(
+        return Lang.text(
             "region.extended",
             "region" to region.title,
             "distance" to distance,
@@ -406,9 +406,9 @@ object RegionCommands {
 
     private fun size(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-size")
+            ?: return Lang.text("region.stand-size")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         val width = region.maxX - region.minX + 1
         val depth = region.maxZ - region.minZ + 1
@@ -423,13 +423,13 @@ object RegionCommands {
 
     private fun shrink(player: ServerPlayer, distance: Int, force: Boolean): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-shrink")
+            ?: return Lang.text("region.stand-shrink")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
-        if (distance < 1) return Lang.usage("common.usage", "command" to "/rg shrink <distance>")
+        if (distance < 1) return Lang.text("common.usage", "command" to "/rg shrink <distance>")
         if (Region.EMBASSY_FLAG in region.flags) {
-            return Lang.error("region.shrink-embassy")
+            return Lang.text("region.shrink-embassy")
         }
 
         var minX = region.minX
@@ -442,16 +442,16 @@ object RegionCommands {
             Direction.SOUTH -> maxZ -= distance
             Direction.WEST -> minX += distance
             Direction.EAST -> maxX -= distance
-            else -> return Lang.usage("common.usage", "command" to "/rg shrink <distance>")
+            else -> return Lang.text("common.usage", "command" to "/rg shrink <distance>")
         }
-        if (maxX < minX || maxZ < minZ) return Lang.error("region.too-small")
+        if (maxX < minX || maxZ < minZ) return Lang.text("region.too-small")
         val area = (maxX - minX + 1).toLong() * (maxZ - minZ + 1).toLong()
         // An admin's `-force` goes below the minimum, but never below one block each way (checked above).
-        if (area <= 9L && !(force && RegionsFeature.isAdmin(player))) return Lang.error("region.too-small")
+        if (area <= 9L && !(force && RegionsFeature.isAdmin(player))) return Lang.text("region.too-small")
         region.subRegions.firstOrNull {
             it.minX < minX || it.maxX > maxX || it.minZ < minZ || it.maxZ > maxZ
         }?.let {
-            return Lang.error("region.shrink-past-sub", "region" to region.title, "sub" to it.title)
+            return Lang.text("region.shrink-past-sub", "region" to region.title, "sub" to it.title)
         }
         region.startX = minX
         region.endX = maxX
@@ -459,7 +459,7 @@ object RegionCommands {
         region.endZ = maxZ
         RegionsFeature.requireService().save()
         RegionTracker.afterBoundsChange(player.level().server)
-        return Lang.success(
+        return Lang.text(
             "region.shrunk",
             "region" to region.title,
             "distance" to distance,
@@ -469,29 +469,29 @@ object RegionCommands {
 
     private fun rename(player: ServerPlayer, name: String): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-rename")
+            ?: return Lang.text("region.stand-rename")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         if (!name.matches(NAME_REGEX)) {
-            return Lang.error("region.invalid-name")
+            return Lang.text("region.invalid-name")
         }
         val oldTitle = region.title
         region.title = name
         RegionsFeature.requireService().save()
         RegionTracker.redraw(player.level().server, region)
-        return Lang.success("region.renamed", "old" to oldTitle, "new" to name)
+        return Lang.text("region.renamed", "old" to oldTitle, "new" to name)
     }
 
     private fun delete(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-delete")
+            ?: return Lang.text("region.stand-delete")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         if (Region.EMBASSY_FLAG in region.flags) {
             // The command it names is real now, so it is also one click away.
-            return Lang.error(
+            return Lang.text(
                 "region.delete-embassy",
                 "command" to Paint.runs("/embassy delete")(Lang.text("region.delete-embassy-button")),
             )
@@ -499,7 +499,7 @@ object RegionCommands {
         val title = region.title
         RegionsFeature.requireService().remove(region)
         RegionTracker.afterRemoval(player.level().server)
-        return Lang.success("region.deleted", "region" to title)
+        return Lang.text("region.deleted", "region" to title)
     }
 
     // ---- membership commands ----
@@ -511,12 +511,12 @@ object RegionCommands {
         val target = RegionsFeature.uuidForUsername(server, targetName)
             ?: return Lang.text("region.player-offline", "player" to targetName)
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-add")
+            ?: return Lang.text("region.stand-add")
         if (RegionFlags.ADMIN_REGION in region.flags) {
-            return Lang.error("region.admin-no-residents")
+            return Lang.text("region.admin-no-residents")
         }
         if (region.members.size >= MAX_MEMBERS) {
-            return Lang.error("region.max-members", "limit" to MAX_MEMBERS)
+            return Lang.text("region.max-members", "limit" to MAX_MEMBERS)
         }
         // Residents and admins may add — and so may a resident of the region
         // one level up, who is landlord to this sub-region.
@@ -524,40 +524,40 @@ object RegionCommands {
             !RegionsFeature.isAdmin(player) &&
             region.parent?.isResident(player.uuid) != true
         ) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         val name = RegionsFeature.usernameFor(server, target) ?: targetName
         if (region.isResident(target)) {
-            return Lang.error("region.already-member", "player" to name, "region" to region.title)
+            return Lang.text("region.already-member", "player" to name, "region" to region.title)
         }
         region.members.add(target)
         RegionsFeature.requireService().save()
         RegionTracker.redraw(server, region)
-        return Lang.success("region.added", "player" to name, "region" to region.title)
+        return Lang.text("region.added", "player" to name, "region" to region.title)
     }
 
     private fun removeMember(player: ServerPlayer, targetName: String): Component {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-remove")
+            ?: return Lang.text("region.stand-remove")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         if (RegionFlags.ADMIN_REGION in region.flags) {
-            return Lang.error("region.admin-no-residents")
+            return Lang.text("region.admin-no-residents")
         }
         // Members are named, not picked from the online players: the target is
         // whichever member's name matches what was typed, in any casing.
         val server = player.level().server
         val target = region.members.firstOrNull {
             RegionsFeature.usernameFor(server, it).equals(targetName, ignoreCase = true)
-        } ?: return Lang.error("region.not-a-member", "player" to targetName, "region" to region.title)
+        } ?: return Lang.text("region.not-a-member", "player" to targetName, "region" to region.title)
         if (region.members.size == 1) {
-            return Lang.error("region.only-member", "player" to targetName, "region" to region.title)
+            return Lang.text("region.only-member", "player" to targetName, "region" to region.title)
         }
         region.members.remove(target)
         RegionsFeature.requireService().save()
         RegionTracker.redraw(server, region)
-        return Lang.success("region.removed", "player" to targetName, "region" to region.title)
+        return Lang.text("region.removed", "player" to targetName, "region" to region.title)
     }
 
     /**
@@ -568,9 +568,9 @@ object RegionCommands {
      */
     private fun openFlagsGui(player: ServerPlayer): Component? {
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-flags")
+            ?: return Lang.text("region.stand-flags")
         if (!RegionsFeature.canManage(player, region)) {
-            return Lang.error("region.not-member")
+            return Lang.text("region.not-member")
         }
         RegionFlagsMenu.openMain(player, region)
         return null
@@ -585,7 +585,7 @@ object RegionCommands {
     private fun boundsGate(player: ServerPlayer): Component? {
         if (RegionsFeature.isAdmin(player)) return null
         val traveler = runCatching { RankFeature.rankOf(player) != eu.mctraveler.rank.Rank.NEWBIE }.getOrDefault(false)
-        return if (traveler) null else Lang.error("region.bounds-rank")
+        return if (traveler) null else Lang.text("region.bounds-rank")
     }
 
     /** An admin may read and set any region's Y bounds; anyone else only those of a region they belong to. */
@@ -593,33 +593,33 @@ object RegionCommands {
         if (RegionsFeature.canManage(player, region)) {
             null
         } else {
-            Lang.error("region.not-member")
+            Lang.text("region.not-member")
         }
 
     private fun setBounds(player: ServerPlayer, rawMinY: Int, rawMaxY: Int, force: Boolean): Component {
         boundsGate(player)?.let { return it }
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-set-bounds")
+            ?: return Lang.text("region.stand-set-bounds")
         boundsRefusal(player, region)?.let { return it }
         val minY = minOf(rawMinY, rawMaxY)
         val maxY = maxOf(rawMinY, rawMaxY)
         if (minY < MIN_Y || maxY > MAX_Y) {
-            return Lang.error("region.bounds-range", "min" to MIN_Y, "max" to MAX_Y)
+            return Lang.text("region.bounds-range", "min" to MIN_Y, "max" to MAX_Y)
         }
         // With an admin's `-force` the two may be the same: a region one block tall.
         if (maxY - minY < MIN_Y_SPAN && !(force && RegionsFeature.isAdmin(player))) {
-            return Lang.error("region.bounds-span", "span" to MIN_Y_SPAN)
+            return Lang.text("region.bounds-span", "span" to MIN_Y_SPAN)
         }
         region.startY = maxY
         region.endY = minY
         RegionsFeature.requireService().save()
-        return Lang.success("region.bounds-set", "region" to region.title, "min" to minY, "max" to maxY)
+        return Lang.text("region.bounds-set", "region" to region.title, "min" to minY, "max" to maxY)
     }
 
     private fun showBounds(player: ServerPlayer): Component {
         boundsGate(player)?.let { return it }
         val region = RegionTracker.regionOf(player)
-            ?: return Lang.error("region.stand-bounds")
+            ?: return Lang.text("region.stand-bounds")
         boundsRefusal(player, region)?.let { return it }
         return Lang.text("region.bounds", "region" to region.title, "min" to region.minY, "max" to region.maxY)
     }
@@ -638,7 +638,7 @@ object RegionCommands {
 
         val found = service.search(searchQuery, usernameLookup)
         if (found.isEmpty()) {
-            return Lang.error("region.none-found", "query" to searchQuery)
+            return Lang.text("region.none-found", "query" to searchQuery)
         }
         if (found.size == 1) {
             val region = found.single()

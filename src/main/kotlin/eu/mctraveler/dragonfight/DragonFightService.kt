@@ -53,7 +53,7 @@ class DragonFightService(
         val endermen = player.stats.getValue(Stats.ENTITY_KILLED.get(entityType("enderman")))
         val blazes = player.stats.getValue(Stats.ENTITY_KILLED.get(entityType("blaze")))
         if (endermen >= settings.requiredEndermanKills && blazes >= settings.requiredBlazeKills) return null
-        return Lang.error(
+        return Lang.text(
             "dragon.requirements",
             "endermen" to endermen,
             "endermen_needed" to settings.requiredEndermanKills,
@@ -66,9 +66,9 @@ class DragonFightService(
         val currentOwner = ArenaLevels.owner(player.level().dimension())
         if (currentOwner != null) {
             return if (currentOwner == player.uuid) {
-                Lang.error("dragon.already-yours")
+                Lang.text("dragon.already-yours")
             } else {
-                Lang.error("dragon.leave-first")
+                Lang.text("dragon.leave-first")
             }
         }
         val own = arenas[player.uuid]
@@ -76,14 +76,14 @@ class DragonFightService(
             return enter(player, own)
         }
         if (state.isCompleted(player.uuid)) {
-            return Lang.error("dragon.already-freed")
+            return Lang.text("dragon.already-freed")
         }
         requirementsGate(player)?.let { return it }
         pendingConfirm[player.uuid] = server.tickCount
         player.sendSystemMessage(
             Lang.text(
                 "dragon.intro",
-                "warning" to Lang.warning("dragon.intro-warning"),
+                "warning" to Lang.text("dragon.intro-warning"),
                 "confirm" to Paint.runs("/dragonfight confirm")(Lang.text("dragon.confirm")),
             ),
         )
@@ -92,14 +92,14 @@ class DragonFightService(
 
     fun confirm(player: ServerPlayer): Component? {
         val started = pendingConfirm[player.uuid]
-            ?: return Lang.usage("common.usage", "command" to "/dragonfight")
+            ?: return Lang.text("common.usage", "command" to "/dragonfight")
         pendingConfirm.remove(player.uuid)
-        if (server.tickCount - started > 1200) return Lang.usage("common.usage", "command" to "/dragonfight")
+        if (server.tickCount - started > 1200) return Lang.text("common.usage", "command" to "/dragonfight")
         if (ArenaLevels.owner(player.level().dimension()) != null) {
-            return Lang.error("dragon.leave-first")
+            return Lang.text("dragon.leave-first")
         }
         if (state.isCompleted(player.uuid)) {
-            return Lang.error("dragon.already-freed")
+            return Lang.text("dragon.already-freed")
         }
         val existing = arenas[player.uuid]
         if (existing != null) {
@@ -117,9 +117,9 @@ class DragonFightService(
 
     fun enter(player: ServerPlayer, arena: Arena): Component? {
         val currentOwner = ArenaLevels.owner(player.level().dimension())
-        if (currentOwner != null) return Lang.error("dragon.leave-first")
+        if (currentOwner != null) return Lang.text("dragon.leave-first")
         if (player.uuid != arena.owner && player.uuid !in arena.guests) {
-            return Lang.error("dragon.not-invited")
+            return Lang.text("dragon.not-invited")
         }
         val pos = ServerLevel.END_SPAWN_POINT
         EndPlatformFeature.createEndPlatform(arena.level, pos.below(), true)
@@ -129,35 +129,35 @@ class DragonFightService(
 
     fun leave(player: ServerPlayer): Component? {
         ArenaLevels.owner(player.level().dimension())
-            ?: return Lang.error("dragon.not-in-fight")
+            ?: return Lang.text("dragon.not-in-fight")
         respawn(player)
         return null
     }
 
     fun invite(owner: ServerPlayer, target: ServerPlayer): Component? {
-        val arena = arenas[owner.uuid] ?: return Lang.error("dragon.no-fight")
-        if (target.uuid == owner.uuid) return Lang.error("dragon.invite-self")
+        val arena = arenas[owner.uuid] ?: return Lang.text("dragon.no-fight")
+        if (target.uuid == owner.uuid) return Lang.text("dragon.invite-self")
         arena.guests += target.uuid
         state.putArena(owner.uuid, DragonFightState.ArenaRecord(arena.createdAt, arena.guests.toSet()))
         target.sendSystemMessage(
             Lang.text("dragon.invitation", "player" to owner.gameProfile.name),
         )
-        return Lang.success("dragon.invited", "player" to target.gameProfile.name)
+        return Lang.text("dragon.invited", "player" to target.gameProfile.name)
     }
 
     fun join(player: ServerPlayer, ownerName: String): Component? {
         val owner = server.playerList.getPlayerByName(ownerName)?.uuid
             ?: MCTraveler.persistence?.names?.uuidFor(ownerName)
-            ?: return Lang.error("common.unknown-player", "player" to ownerName)
-        val arena = arenas[owner] ?: return Lang.error("dragon.no-such-fight")
-        if (player.uuid !in arena.guests) return Lang.error("dragon.not-invited")
+            ?: return Lang.text("common.unknown-player", "player" to ownerName)
+        val arena = arenas[owner] ?: return Lang.text("dragon.no-such-fight")
+        if (player.uuid !in arena.guests) return Lang.text("dragon.not-invited")
         return enter(player, arena)
     }
 
     fun reset(admin: ServerPlayer, name: String): Component {
         val target = server.playerList.getPlayerByName(name)
         val uuid = target?.uuid ?: MCTraveler.persistence?.names?.uuidFor(name)
-            ?: return Lang.error("common.unknown-player", "player" to name)
+            ?: return Lang.text("common.unknown-player", "player" to name)
         pendingConfirm.remove(uuid)
         state.forgetCompleted(uuid)
         val arena = arenas[uuid]
@@ -170,7 +170,7 @@ class DragonFightService(
                 pendingDeletion += uuid
             }
         }
-        return Lang.success(
+        return Lang.text(
             "dragon.reset",
             "player" to (target?.gameProfile?.name ?: MCTraveler.persistence?.names?.usernameFor(uuid) ?: name),
         )
@@ -185,7 +185,7 @@ class DragonFightService(
         state.markCompleted(owner)
         takeDragonEgg(level, entity)
         pendingDeletion += owner
-        entity.sendSystemMessage(Lang.success("dragon.freed"))
+        entity.sendSystemMessage(Lang.text("dragon.freed"))
         return transition
     }
 
@@ -194,7 +194,7 @@ class DragonFightService(
         val now = server.tickCount
         if (now - (gatewayMessages[player.uuid] ?: Int.MIN_VALUE) < 60) return
         gatewayMessages[player.uuid] = now
-        player.sendSystemMessage(Lang.error("dragon.gateways-sealed"))
+        player.sendSystemMessage(Lang.text("dragon.gateways-sealed"))
     }
 
     fun tick() {
@@ -203,7 +203,7 @@ class DragonFightService(
                 val arena = arenas[owner] ?: return@forEach
                 arena.level.players().toList().forEach { player ->
                     evict(player)
-                    player.sendSystemMessage(Lang.error("dragon.over"))
+                    player.sendSystemMessage(Lang.text("dragon.over"))
                 }
                 if (arena.level.players().isEmpty()) deleteArena(owner, arena)
             }

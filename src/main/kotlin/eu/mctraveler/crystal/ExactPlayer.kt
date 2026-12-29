@@ -29,4 +29,4 @@ internal fun exactPlayer(server: MinecraftServer, name: String): ServerPlayer? =
  * string, and two of them would drift.
  */
 internal fun notOnline(name: String): MutableComponent =
-    Lang.error("common.not-online", "player" to name)
+    Lang.text("common.not-online", "player" to name)

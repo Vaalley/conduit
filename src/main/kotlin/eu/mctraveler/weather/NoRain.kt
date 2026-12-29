@@ -93,10 +93,10 @@ object NoRain {
             player.connection.send(
                 ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0f),
             )
-            player.sendSystemMessage(Lang.success("rain.hidden"))
+            player.sendSystemMessage(Lang.text("rain.hidden"))
         } else {
             sendCurrentWeather(player)
-            player.sendSystemMessage(Lang.info("rain.visible"))
+            player.sendSystemMessage(Lang.text("rain.visible"))
         }
         return Command.SINGLE_SUCCESS
     }

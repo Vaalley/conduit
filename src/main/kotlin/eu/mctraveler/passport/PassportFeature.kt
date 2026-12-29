@@ -96,7 +96,7 @@ object PassportFeature {
             if (bounty > 0) {
                 persistence.economy.deposit(player.uuid, bounty, Reasons.stamp("retro"))
                 player.sendSystemMessage(
-                    Lang.balance(
+                    Lang.text(
                         "passport.retro-bounty",
                         "count" to passport.stamps.keys.count { Stamps.byId(it) != null },
                         "amount" to Economy.format(bounty),
@@ -238,7 +238,7 @@ object PassportFeature {
     private fun announceStamps(player: ServerPlayer, stamps: List<Stamp>, at: Long) {
         for (stamp in stamps) {
             player.sendSystemMessage(
-                Lang.info(
+                Lang.text(
                     "passport.stamp-unlocked",
                     "stamp" to "${stamp.icon} ${stamp.title}",
                     "description" to stamp.description,

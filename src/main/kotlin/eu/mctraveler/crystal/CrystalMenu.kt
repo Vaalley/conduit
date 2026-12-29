@@ -152,7 +152,7 @@ object CrystalMenu {
      */
     fun use(player: ServerPlayer, tier: Int) {
         if (openMenuOf(player) != null) {
-            player.sendSystemMessage(Lang.error("crystal.already-open"))
+            player.sendSystemMessage(Lang.text("crystal.already-open"))
             return
         }
         openDestinations(player, CrystalItem.chargesOf(tier))
@@ -252,7 +252,7 @@ object CrystalMenu {
         if (!destination.free &&
             CrystalEnergy.energyOf(player) <= CrystalEnergy.MAX_ENERGY - crystalCharges
         ) {
-            player.sendSystemMessage(Lang.error("crystal.no-energy"))
+            player.sendSystemMessage(Lang.text("crystal.no-energy"))
             return
         }
         player.closeContainer()
@@ -261,11 +261,11 @@ object CrystalMenu {
             val sent = landing.send(player)
             if (sent) PassportFeature.recordCrystalTrip(player)
             if (destination.free) {
-                player.sendSystemMessage(Lang.info("crystal.arrived", "destination" to destination.name.lowercase()))
+                player.sendSystemMessage(Lang.text("crystal.arrived", "destination" to destination.name.lowercase()))
             } else {
                 CrystalEnergy.modify(player, -1)
                 player.sendSystemMessage(
-                    Lang.info("crystal.used-energy", "destination" to destination.name.lowercase()),
+                    Lang.text("crystal.used-energy", "destination" to destination.name.lowercase()),
                 )
             }
         }
@@ -295,7 +295,7 @@ object CrystalMenu {
             ?.let { player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING) }
             ?.takeUnless { it.missingRespawnBlock() }
         if (transition == null) {
-            player.sendSystemMessage(Lang.error("crystal.no-bed"))
+            player.sendSystemMessage(Lang.text("crystal.no-bed"))
             return null
         }
         return Landing(
@@ -316,7 +316,7 @@ object CrystalMenu {
     private fun players(player: ServerPlayer, crystalCharges: Int): Landing? {
         val others = player.level().server.playerList.players.filter { it != player }
         if (others.isEmpty()) {
-            player.sendSystemMessage(Lang.error("crystal.nobody-online"))
+            player.sendSystemMessage(Lang.text("crystal.nobody-online"))
             return null
         }
         openPlayers(player, others, crystalCharges)
@@ -332,7 +332,7 @@ object CrystalMenu {
     private fun embassy(player: ServerPlayer): Landing? {
         val level = player.level().server.getLevel(EmbassiesFeature.DIMENSION)
         if (level == null) {
-            player.sendSystemMessage(Lang.error("crystal.no-embassy-world"))
+            player.sendSystemMessage(Lang.text("crystal.no-embassy-world"))
             return null
         }
         // Facing zeroed, not carried over. Nucleus built its destination as

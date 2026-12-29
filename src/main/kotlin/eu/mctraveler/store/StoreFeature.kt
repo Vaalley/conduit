@@ -118,7 +118,7 @@ object StoreFeature {
             Commands.literal("store")
                 .executes {
                     reply(it) {
-                        Lang.usage("store.usage")
+                        Lang.text("store.usage")
                     }
                 }
                 .then(
@@ -128,7 +128,7 @@ object StoreFeature {
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
-                                            ?: return@reply Lang.error("economy.bad-amount")
+                                            ?: return@reply Lang.text("economy.bad-amount")
                                         create(it, value, StoreKind.SELL, null)
                                     }
                                 },
@@ -141,7 +141,7 @@ object StoreFeature {
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
-                                            ?: return@reply Lang.error("economy.bad-amount")
+                                            ?: return@reply Lang.text("economy.bad-amount")
                                         create(it, value, StoreKind.BUY, null)
                                     }
                                 }
@@ -152,7 +152,7 @@ object StoreFeature {
                                                 create(
                                                     it,
                                                     price(context)
-                                                        ?: return@reply Lang.error("economy.bad-amount"),
+                                                        ?: return@reply Lang.text("economy.bad-amount"),
                                                     StoreKind.BUY,
                                                     IntegerArgumentType.getInteger(context, "max"),
                                                 )
@@ -197,13 +197,13 @@ object StoreFeature {
 
     private fun create(player: ServerPlayer, price: Long, kind: StoreKind, wanted: Int?): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Lang.error("store.look-frame")
-        if (frame.item.isEmpty) return Lang.error("store.frame-empty")
+            ?: return Lang.text("store.look-frame")
+        if (frame.item.isEmpty) return Lang.text("store.frame-empty")
         if (requireService().byFrame(frame.uuid) != null) {
-            return Lang.error("store.already-store")
+            return Lang.text("store.already-store")
         }
         if (!RegionProtection.allowsEntityInteract(player, InteractionHand.MAIN_HAND, frame)) {
-            return Lang.error("store.not-here")
+            return Lang.text("store.not-here")
         }
         // A player's very first store asks first — every later one goes straight through.
         if (isFirstStore(player.uuid)) {
@@ -215,21 +215,21 @@ object StoreFeature {
 
     private fun confirm(player: ServerPlayer): Component {
         val pending = pendingCreate.remove(player.uuid)
-            ?: return Lang.error("store.nothing-to-confirm")
+            ?: return Lang.text("store.nothing-to-confirm")
         if (player.level().server.tickCount - pending.tick > CONFIRM_WINDOW_TICKS) {
-            return Lang.error("store.confirm-expired")
+            return Lang.text("store.confirm-expired")
         }
         val frame = player.level().getEntity(pending.frameId) as? ItemFrame
-            ?: return Lang.error("store.frame-gone")
+            ?: return Lang.text("store.frame-gone")
         if (!RegionProtection.allowsEntityInteract(player, InteractionHand.MAIN_HAND, frame)) {
-            return Lang.error("store.not-here")
+            return Lang.text("store.not-here")
         }
         return chargeAndCreate(player, frame, pending.price, pending.kind, pending.wanted)
     }
 
     private fun deny(player: ServerPlayer): Component {
         pendingCreate.remove(player.uuid)
-        return Lang.info("store.cancelled")
+        return Lang.text("store.cancelled")
     }
 
     /** Whether [uuid] has never had a store-creation fee charged — the ledger is the record of it. */
@@ -246,14 +246,14 @@ object StoreFeature {
     /** The fee-charging, record-building half of store creation, shared by a direct create and a confirmed one. */
     private fun chargeAndCreate(player: ServerPlayer, frame: ItemFrame, price: Long, kind: StoreKind, wanted: Int?): Component {
         val item = frame.item
-        if (item.isEmpty) return Lang.error("store.frame-empty")
+        if (item.isEmpty) return Lang.text("store.frame-empty")
         if (requireService().byFrame(frame.uuid) != null) {
-            return Lang.error("store.already-store")
+            return Lang.text("store.already-store")
         }
         val persistence = MCTraveler.persistence
-            ?: return Lang.error("common.economy-unavailable")
+            ?: return Lang.text("common.economy-unavailable")
         if (!persistence.economy.withdraw(player.uuid, StoreFees.CREATE, Reasons.FEE_STORE_CREATE)) {
-            return Lang.error(
+            return Lang.text(
                 "store.create-cannot-afford",
                 "price" to Economy.format(StoreFees.CREATE),
                 "balance" to Economy.format(persistence.economy.balanceOf(player.uuid)),
@@ -273,7 +273,7 @@ object StoreFeature {
         StoreFrames.mark(frame)
         StoreFrames.label(frame, record)
         requireService().add(record)
-        return Lang.success("store.created", "price" to Economy.format(StoreFees.CREATE))
+        return Lang.text("store.created", "price" to Economy.format(StoreFees.CREATE))
     }
 
     /**
@@ -288,41 +288,41 @@ object StoreFeature {
         RegionsFeature.adminGate(player)?.let { return it }
         return if (!adminMode.add(player.uuid)) {
             adminMode.remove(player.uuid)
-            Lang.info("store.admin-off")
+            Lang.text("store.admin-off")
         } else {
-            Lang.info("store.admin-on")
+            Lang.text("store.admin-on")
         }
     }
 
     private fun upgrade(player: ServerPlayer): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Lang.error("store.look-store")
+            ?: return Lang.text("store.look-store")
         val record = requireService().byFrame(frame.uuid)
-            ?: return Lang.error("store.look-store")
+            ?: return Lang.text("store.look-store")
         if (record.owner != player.uuid && !isAdminMode(player)) {
-            return Lang.error("store.not-yours")
+            return Lang.text("store.not-yours")
         }
-        if (record.rows >= 6) return Lang.error("store.already-upgraded")
+        if (record.rows >= 6) return Lang.text("store.already-upgraded")
         val persistence = MCTraveler.persistence
-            ?: return Lang.error("common.economy-unavailable")
+            ?: return Lang.text("common.economy-unavailable")
         if (!persistence.economy.withdraw(player.uuid, StoreFees.UPGRADE, Reasons.FEE_STORE_UPGRADE)) {
-            return Lang.error(
+            return Lang.text(
                 "store.upgrade-cannot-afford",
                 "price" to Economy.format(StoreFees.UPGRADE),
                 "balance" to Economy.format(persistence.economy.balanceOf(player.uuid)),
             )
         }
         requireService().add(record.copy(rows = 6))
-        return Lang.store("store.upgraded", "price" to Economy.format(StoreFees.UPGRADE))
+        return Lang.text("store.upgraded", "price" to Economy.format(StoreFees.UPGRADE))
     }
 
     private fun delete(player: ServerPlayer): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Lang.error("store.look-store")
+            ?: return Lang.text("store.look-store")
         val record = requireService().byFrame(frame.uuid)
-            ?: return Lang.error("store.look-store")
+            ?: return Lang.text("store.look-store")
         if (record.owner != player.uuid && !isAdminMode(player)) {
-            return Lang.error("store.not-yours")
+            return Lang.text("store.not-yours")
         }
         val item = recordItem(player, record)
         var remaining = record.stock
@@ -345,7 +345,7 @@ object StoreFeature {
             frame.setItem(ItemStack.EMPTY, false)
         }
         requireService().remove(frame.uuid)
-        return Lang.store("store.deleted", "count" to record.stock)
+        return Lang.text("store.deleted", "count" to record.stock)
     }
 
     private fun price(context: CommandContext<CommandSourceStack>): Long? =

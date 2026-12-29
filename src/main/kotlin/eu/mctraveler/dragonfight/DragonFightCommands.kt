@@ -47,7 +47,7 @@ object DragonFightCommands {
                                     val sender = context.source.playerOrException
                                     val name = StringArgumentType.getString(context, "player")
                                     val targetPlayer = context.source.server.playerList.getPlayerByName(name)
-                                        ?: return@executes sender.sendSystemMessage(Lang.error("common.unknown-player", "player" to name)).let { Command.SINGLE_SUCCESS }
+                                        ?: return@executes sender.sendSystemMessage(Lang.text("common.unknown-player", "player" to name)).let { Command.SINGLE_SUCCESS }
                                     reply(sender) { service().invite(it, targetPlayer) }
                                 },
                         ),

@@ -92,14 +92,14 @@ object ModerationFeature {
     fun authorized(source: CommandSourceStack): Boolean {
         val player = source.player ?: return true
         if (RegionsFeature.isAdmin(player)) return true
-        source.sendFailure(Lang.error("common.admin-only"))
+        source.sendFailure(Lang.text("common.admin-only"))
         return false
     }
 
     fun allowMuted(player: ServerPlayer): Boolean {
         val mute = MCTraveler.persistence?.punishments?.activeMute(player.uuid) ?: return true
         player.sendSystemMessage(
-            Lang.error("moderation.muted-notice", "reason" to mute.reason, "time" to remaining(mute.expiresAt)),
+            Lang.text("moderation.muted-notice", "reason" to mute.reason, "time" to remaining(mute.expiresAt)),
         )
         return false
     }
@@ -207,7 +207,7 @@ object ModerationFeature {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Lang.error("common.unknown-player", "player" to name))
+            source.sendFailure(Lang.text("common.unknown-player", "player" to name))
             return null
         }
         return uuid to (online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name)
@@ -229,7 +229,7 @@ object ModerationFeature {
             checkNotNull(loginDenial(NameAndId(resolved.first, resolved.second))),
         )
         source.sendSystemMessage(
-            Lang.success("moderation.banned", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
+            Lang.text("moderation.banned", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
         )
         return punishment.id
     }
@@ -244,7 +244,7 @@ object ModerationFeature {
             parsed.duration?.let { System.currentTimeMillis() + it },
         )
         source.sendSystemMessage(
-            Lang.success("moderation.muted", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
+            Lang.text("moderation.muted", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
         )
         return 1
     }
@@ -254,10 +254,10 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val lifted = store().lift(type, resolved.first, staff(source).second)
             ?: run {
-                source.sendFailure(Lang.error("moderation.nothing-to-lift", "type" to type.name.lowercase(), "player" to resolved.second))
+                source.sendFailure(Lang.text("moderation.nothing-to-lift", "type" to type.name.lowercase(), "player" to resolved.second))
                 return 0
             }
-        source.sendSystemMessage(Lang.success("moderation.lifted", "type" to type.name, "player" to lifted.targetName))
+        source.sendSystemMessage(Lang.text("moderation.lifted", "type" to type.name, "player" to lifted.targetName))
         return 1
     }
 
@@ -267,13 +267,13 @@ object ModerationFeature {
         val reason = rawReason?.trim()?.takeIf(String::isNotEmpty) ?: noReason()
         val target = source.server.playerList.getPlayer(resolved.first)
             ?: run {
-                source.sendFailure(Lang.error("moderation.offline", "player" to resolved.second))
+                source.sendFailure(Lang.text("moderation.offline", "player" to resolved.second))
                 return 0
             }
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.KICK, resolved.first, resolved.second, staff, staffName, reason, null, active = false)
         target.connection.disconnect(Lang.text("moderation.kick-screen", "reason" to reason))
-        source.sendSystemMessage(Lang.success("moderation.kicked", "player" to resolved.second, "reason" to reason))
+        source.sendSystemMessage(Lang.text("moderation.kicked", "player" to resolved.second, "reason" to reason))
         return 1
     }
 
@@ -283,8 +283,8 @@ object ModerationFeature {
         val text = reason.trim().ifEmpty { noReason() }
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.WARN, resolved.first, resolved.second, staff, staffName, text, null)
-        source.server.playerList.getPlayer(resolved.first)?.sendSystemMessage(Lang.error("moderation.you-were-warned", "reason" to text))
-        source.sendSystemMessage(Lang.success("moderation.warned", "player" to resolved.second, "reason" to text))
+        source.server.playerList.getPlayer(resolved.first)?.sendSystemMessage(Lang.text("moderation.you-were-warned", "reason" to text))
+        source.sendSystemMessage(Lang.text("moderation.warned", "player" to resolved.second, "reason" to text))
         return 1
     }
 
@@ -314,11 +314,11 @@ object ModerationFeature {
         if (!authorized(source)) return 0
         val punishment = store().byId(id)
         if (punishment == null || punishment.type != PunishmentType.WARN || !punishment.active) {
-            source.sendFailure(Lang.error("moderation.unknown-warning", "id" to id))
+            source.sendFailure(Lang.text("moderation.unknown-warning", "id" to id))
             return 0
         }
         store().deactivate(id, staff(source).second)
-        source.sendSystemMessage(Lang.success("moderation.warning-lifted", "id" to id))
+        source.sendSystemMessage(Lang.text("moderation.warning-lifted", "id" to id))
         return 1
     }
 
@@ -351,7 +351,7 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.NOTE, resolved.first, resolved.second, staff, staffName, text, null)
-        source.sendSystemMessage(Lang.success("moderation.note-added", "player" to resolved.second))
+        source.sendSystemMessage(Lang.text("moderation.note-added", "player" to resolved.second))
         return 1
     }
 

@@ -48,7 +48,7 @@ object SetSpawnCommand {
         dispatcher.register(
             Commands.literal("setspawn")
                 .requires(Audience.STAFF.gate)
-                .executes { ctx -> reply(ctx) { Lang.usage("crystal.setspawn-usage") } }
+                .executes { ctx -> reply(ctx) { Lang.text("crystal.setspawn-usage") } }
                 .then(
                     Commands.argument("spawn", StringArgument.word())
                         .suggestsOnServer(spawnNames)
@@ -62,12 +62,12 @@ object SetSpawnCommand {
         val names = CrystalSpawns.definitions().indices.map(CrystalSpawns::commandName)
         val index = names.indexOf(name.lowercase())
         if (index < 0) {
-            return Lang.error("crystal.unknown-spawn", "spawn" to name, "spawns" to names.joinToString(" or "))
+            return Lang.text("crystal.unknown-spawn", "spawn" to name, "spawns" to names.joinToString(" or "))
         }
         val server = player.level().server
         val overworld = server.getLevel(Level.OVERWORLD) ?: server.overworld()
         if (player.level() !== overworld) {
-            return Lang.error("crystal.spawns-overworld")
+            return Lang.text("crystal.spawns-overworld")
         }
         val old = CrystalSpawns.definitions()[index]
         val x = SpawnPlacement.centre(player.x)
@@ -80,7 +80,7 @@ object SetSpawnCommand {
             overworld.respawnData = LevelData.RespawnData.of(Level.OVERWORLD, block, yaw, 0.0f)
         }
         MCTraveler.LOGGER.info("{} set {} to {} {} {} facing {}", player.gameProfile.name, names[index], x, player.y, z, SpawnPlacement.facingName(yaw))
-        return Lang.success(
+        return Lang.text(
             "crystal.spawn-set",
             "spawn" to names[index],
             "position" to "${x.toInt()} ${player.y.toInt()} ${z.toInt()}",

@@ -132,10 +132,10 @@ object NotepadFeature {
     fun completeSession(player: ServerPlayer, pages: List<String>) {
         if (!endSession(player)) return
         runCatching { store.setNotepadPages(player.uuid, pages) }
-            .onSuccess { player.sendSystemMessage(Lang.success("notepad.saved")) }
+            .onSuccess { player.sendSystemMessage(Lang.text("notepad.saved")) }
             .onFailure { failure ->
                 MCTraveler.LOGGER.error("Failed to save {}'s notepad", player.gameProfile.name, failure)
-                player.sendSystemMessage(Lang.error("notepad.save-failed"))
+                player.sendSystemMessage(Lang.text("notepad.save-failed"))
             }
     }
 
@@ -148,7 +148,7 @@ object NotepadFeature {
     @JvmStatic
     fun cancelSession(player: ServerPlayer) {
         if (endSession(player)) {
-            player.sendSystemMessage(Lang.error("notepad.cancelled"))
+            player.sendSystemMessage(Lang.text("notepad.cancelled"))
         }
     }
 

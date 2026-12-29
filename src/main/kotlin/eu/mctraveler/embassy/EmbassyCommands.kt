@@ -77,7 +77,7 @@ object EmbassyCommands {
     private fun create(player: ServerPlayer): Component {
         RegionsFeature.adminGate(player)?.let { return it }
         if (EmbassiesFeature.isEmbassies(player.level())) {
-            return Lang.error("embassy.not-in-world")
+            return Lang.text("embassy.not-in-world")
         }
         val server = player.level().server
         val level = checkNotNull(server.getLevel(EmbassiesFeature.DIMENSION)) {
@@ -112,7 +112,7 @@ object EmbassyCommands {
             0.0f,
             0.0f,
         ).send(player)
-        return Lang.success("embassy.created")
+        return Lang.text("embassy.created")
     }
 
     /**
@@ -127,17 +127,17 @@ object EmbassyCommands {
         RegionsFeature.adminGate(player)?.let { return it }
         val level = player.level()
         if (!EmbassiesFeature.isEmbassies(level)) {
-            return Lang.error("embassy.in-world")
+            return Lang.text("embassy.in-world")
         }
         val region = RegionTracker.regionOf(player)
         if (region == null || Region.EMBASSY_FLAG !in region.flags) {
-            return Lang.error("embassy.in-embassy")
+            return Lang.text("embassy.in-embassy")
         }
         if (!region.isResident(player.uuid)) {
-            return Lang.error("embassy.not-member")
+            return Lang.text("embassy.not-member")
         }
         if (title != region.title) {
-            return Lang.warning(
+            return Lang.text(
                 "embassy.delete-confirm",
                 "here" to Paint.runs("/embassy delete ${region.title}")(Lang.text("embassy.here")),
             )
@@ -146,6 +146,6 @@ object EmbassyCommands {
         EmbassyPlots.clear(level, EmbassyPlots.plotOf(player.blockX, player.blockZ))
         RegionsFeature.requireService().remove(region)
         RegionTracker.afterRemoval(level.server)
-        return Lang.success("embassy.deleted")
+        return Lang.text("embassy.deleted")
     }
 }

@@ -139,7 +139,7 @@ object EmbassyAnchors {
         if (!player.level().getBlockState(feet.below()).`is`(Blocks.RESPAWN_ANCHOR)) return
 
         if (player.isShiftKeyDown) {
-            player.sendSystemMessage(Lang.info("embassy.sneaking"))
+            player.sendSystemMessage(Lang.text("embassy.sneaking"))
             return
         }
 
@@ -149,7 +149,7 @@ object EmbassyAnchors {
         // somewhere unexpected still has the line in front of them.
         if (RegionsFeature.isAdmin(player)) sendBackLink(player)
         landing.send(player)
-        player.sendSystemMessage(Lang.success("embassy.teleported-from"))
+        player.sendSystemMessage(Lang.text("embassy.teleported-from"))
     }
 
     /**
@@ -164,7 +164,7 @@ object EmbassyAnchors {
         val back = "/execute in ${player.level().dimension().identifier()} run tp @s " +
             "${player.blockX} ${player.blockY} ${player.blockZ}"
         player.sendSystemMessage(
-            Lang.info("embassy.back").withStyle { it.withClickEvent(net.minecraft.network.chat.ClickEvent.RunCommand(back)) },
+            Lang.text("embassy.back").withStyle { it.withClickEvent(net.minecraft.network.chat.ClickEvent.RunCommand(back)) },
         )
     }
 

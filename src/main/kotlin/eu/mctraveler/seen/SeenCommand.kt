@@ -40,7 +40,7 @@ object SeenCommand {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Lang.error("common.unknown-player", "player" to name))
+            source.sendFailure(Lang.text("common.unknown-player", "player" to name))
             return 0
         }
         val displayName = online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name
@@ -49,7 +49,7 @@ object SeenCommand {
         val visibleOnline = online != null && (viewer == null || !VanishFeature.isHiddenFrom(online, viewer))
         val lastOff = players.lastLogoutAt(uuid) ?: players.lastLoginAt(uuid)
         if (!visibleOnline && lastOff == null) {
-            source.sendFailure(Lang.error("seen.never-joined", "player" to displayName))
+            source.sendFailure(Lang.text("seen.never-joined", "player" to displayName))
             return 0
         }
 

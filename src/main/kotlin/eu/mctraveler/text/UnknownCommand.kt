@@ -11,7 +11,7 @@ object UnknownCommand {
     fun answer(failure: CommandSyntaxException, source: CommandSourceStack): Boolean {
         if (failure.type !== CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand()) return false
         val command = failure.input.orEmpty().trim().removePrefix("/").substringBefore(' ')
-        source.sendFailure(Lang.error("common.unknown-command", "command" to command))
+        source.sendFailure(Lang.text("common.unknown-command", "command" to command))
         return true
     }
 }

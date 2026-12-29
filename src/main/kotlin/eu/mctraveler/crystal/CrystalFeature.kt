@@ -111,7 +111,7 @@ object CrystalFeature {
         if (server.tickCount % REGEN_CHECK_INTERVAL_TICKS != 0) return
         for (player in server.playerList.players) {
             if (!CrystalEnergy.regen(player)) continue
-            player.sendSystemMessage(Lang.info("crystal.recharged"))
+            player.sendSystemMessage(Lang.text("crystal.recharged"))
         }
     }
 }

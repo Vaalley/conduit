@@ -93,7 +93,7 @@ object WhoisCommand {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Lang.error("common.unknown-player", "player" to name))
+            source.sendFailure(Lang.text("common.unknown-player", "player" to name))
             return null
         }
         return uuid to (online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name)
