@@ -168,6 +168,7 @@ object RegionCommands {
                     ),
             )
             .then(Commands.literal("flags").executes { ctx -> reply(ctx) { openFlagsGui(it) } })
+            .then(Commands.literal("borders").executes { ctx -> reply(ctx) { RegionBorders.toggle(it) } })
             .then(
                 Commands.literal("bounds")
                     .executes { ctx -> reply(ctx) { showBounds(it) } }
