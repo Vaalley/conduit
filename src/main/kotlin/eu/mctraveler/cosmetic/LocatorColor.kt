@@ -8,6 +8,7 @@ import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
 import eu.mctraveler.region.RegionsFeature
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.Optional
 import net.minecraft.commands.CommandSourceStack
@@ -40,7 +41,7 @@ object LocatorColor {
     private fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("locator-color")
-                .executes { context -> reply(context) { Paint.usage(USAGE) } }
+                .executes { context -> reply(context) { Lang.usage("common.usage", "command" to USAGE) } }
                 .then(
                     Commands.argument("color", StringArgument.greedyString())
                         .suggestsOnServer { _, builder ->
@@ -71,16 +72,16 @@ object LocatorColor {
             RegionsFeature.isAdmin(player)
 
     private fun set(player: ServerPlayer, input: String): net.minecraft.network.chat.Component {
-        if (!allowed(player)) return Paint.error("Only Donators can change their locator colour")
+        if (!allowed(player)) return Lang.error("locator.not-allowed")
         val text = input.trim()
         if (text.equals("reset", ignoreCase = true)) {
             apply(player, null)
-            return Paint.success("Your locator colour is back to the default")
+            return Lang.success("locator.reset")
         }
         val color = parse(text)
-            ?: return Paint.error("Use a Minecraft colour name (like gold) or a hex colour like #ff8800, or reset")
+            ?: return Lang.error("locator.invalid")
         apply(player, color)
-        return Paint.success("Your locator colour is now ", Paint.rgb(color)(label(text, color)))
+        return Lang.success("locator.changed", "colour" to Paint.rgb(color)(label(text, color)))
     }
 
     /**

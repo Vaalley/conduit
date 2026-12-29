@@ -7,7 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -60,11 +60,11 @@ object PassportCommand {
         val persistence = MCTraveler.persistence ?: return 0
         val uuid = server.playerList.getPlayerByName(requested)?.uuid ?: persistence.names.uuidFor(requested)
         if (uuid == null) {
-            context.source.sendFailure(Paint.error("Unknown player ", Paint.red(requested)))
+            context.source.sendFailure(Lang.error("common.unknown-player", "player" to requested))
             return 0
         }
         if (persistence.passports.get(uuid) == null) {
-            context.source.sendFailure(Paint.error("No passport found for ", Paint.red(requested)))
+            context.source.sendFailure(Lang.error("passport.not-found", "player" to requested))
             return 0
         }
         PassportMenu.open(context.source.playerOrException, uuid)
@@ -77,12 +77,12 @@ object PassportCommand {
         val uuid = server.playerList.getPlayerByName(requested)?.uuid
             ?: persistence.names.uuidFor(requested)
         if (uuid == null) {
-            context.source.sendFailure(Paint.error("Unknown player ", Paint.red(requested)))
+            context.source.sendFailure(Lang.error("common.unknown-player", "player" to requested))
             return 0
         }
         val passport = persistence.passports.get(uuid)
         if (passport == null) {
-            context.source.sendFailure(Paint.error("No passport found for ", Paint.red(requested)))
+            context.source.sendFailure(Lang.error("passport.not-found", "player" to requested))
             return 0
         }
         val name = persistence.names.usernameFor(uuid) ?: requested
@@ -91,29 +91,40 @@ object PassportCommand {
         val embassyCount = PassportJson.embassyCount(passport, regionService)
         context.source.sendSuccess(
             {
-                Paint.gray(
-                    "Passport of ",
-                    Paint.green(name),
-                    " — traveler since ",
-                    Paint.green(dateFormat.format(Instant.ofEpochMilli(passport.firstJoin))),
+                Lang.text(
+                    "passport.text-header",
+                    "player" to name,
+                    "date" to dateFormat.format(Instant.ofEpochMilli(passport.firstJoin)),
                 )
             },
             false,
         )
         context.source.sendSuccess(
-            { Paint.gray("Biomes: ", Paint.green(passport.biomes.size), " · Dimensions: ", Paint.green(passport.dimensions.size),
-                " · Regions: ", Paint.green(liveRegions), " (", Paint.green(embassyCount), " embassies)") },
+            {
+                Lang.text(
+                    "passport.text-places",
+                    "biomes" to passport.biomes.size,
+                    "dimensions" to passport.dimensions.size,
+                    "regions" to liveRegions,
+                    "embassies" to embassyCount,
+                )
+            },
             false,
         )
         context.source.sendSuccess(
-            { Paint.gray("Walked ", Paint.green(PassportFormatting.formatDistance(passport.distance.walk)),
-                " · Ridden ", Paint.green(PassportFormatting.formatDistance(passport.distance.ride)),
-                " · Flown ", Paint.green(PassportFormatting.formatDistance(passport.distance.fly)),
-                " · Swum ", Paint.green(PassportFormatting.formatDistance(passport.distance.swim))) },
+            {
+                Lang.text(
+                    "passport.text-distance",
+                    "walked" to PassportFormatting.formatDistance(passport.distance.walk),
+                    "ridden" to PassportFormatting.formatDistance(passport.distance.ride),
+                    "flown" to PassportFormatting.formatDistance(passport.distance.fly),
+                    "swum" to PassportFormatting.formatDistance(passport.distance.swim),
+                )
+            },
             false,
         )
         context.source.sendSuccess(
-            { Paint.gray("Deaths: ", Paint.green(passport.deaths), " · Mined: ", Paint.green(passport.blocksMined)) },
+            { Lang.text("passport.text-totals", "deaths" to passport.deaths, "mined" to passport.blocksMined) },
             false,
         )
         val recentStamps = passport.stamps.entries
@@ -123,15 +134,10 @@ object PassportCommand {
                 Stamps.byId(id)?.let { "${it.icon} ${it.title}" } ?: id
             }
             .joinToString(", ")
-            .ifEmpty { "none" }
+            .ifEmpty { Lang.plain("passport.no-stamps") }
         context.source.sendSuccess(
             {
-                Paint.gray(
-                    "Stamps: ",
-                    Paint.green("${passport.stamps.size}/${Stamps.ALL.size}"),
-                    " · last: 🏅 ",
-                    Paint.green(recentStamps),
-                )
+                Lang.text("passport.text-stamps", "count" to passport.stamps.size, "total" to Stamps.ALL.size, "recent" to recentStamps)
             },
             false,
         )

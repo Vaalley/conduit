@@ -320,7 +320,8 @@ class HelpTest {
         val colors = all.associate { it.text to it.color }
         assertEquals("white", colors["/region, /rg"])
         assertTrue(all.single { it.text == "/region, /rg" }.bold)
-        assertEquals("white", colors["Available options are: rename, add"])
+        assertEquals("white", colors["Available options are: "])
+        assertEquals("white", colors["rename, add"])
         assertEquals("gray", colors["A region protects land."])
         assertEquals("gray", colors["Call an admin for more."])
     }

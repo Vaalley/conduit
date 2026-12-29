@@ -34,10 +34,10 @@ class ChatGameTest {
             if (observer.systemMessages().any { it.mentionsVanillaPresenceOf("JoinDave") }) {
                 throw helper.assertionException("vanilla join message for JoinDave was not suppressed")
             }
-            if (observer.systemMessages().none { it == expected }) {
+            if (observer.systemMessages().none { looksSame(it, expected) }) {
                 throw helper.assertionException("observer has not seen the Portal join line for JoinDave")
             }
-            if (joiner.systemMessages().none { it == expected }) {
+            if (joiner.systemMessages().none { looksSame(it, expected) }) {
                 throw helper.assertionException("the joining player did not see their own join line")
             }
         }
@@ -283,7 +283,7 @@ class ChatGameTest {
             if (observer.systemMessages().any { it.mentionsVanillaPresenceOf("LeaveFrank") }) {
                 throw helper.assertionException("vanilla leave message for LeaveFrank was not suppressed")
             }
-            if (observer.systemMessages().none { it == expected }) {
+            if (observer.systemMessages().none { looksSame(it, expected) }) {
                 throw helper.assertionException("observer has not seen the Portal leave line for LeaveFrank")
             }
         }

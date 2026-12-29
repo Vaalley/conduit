@@ -3,7 +3,7 @@ package eu.mctraveler.notepad
 import com.mojang.brigadier.Command
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.persistence.PlayerStore
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
@@ -43,10 +43,10 @@ import net.minecraft.world.item.component.WritableBookContent
 object NotepadFeature {
 
     /** The Portal's default first page for players who never saved a notepad. */
-    const val WELCOME_PAGE = "This is your private note taking space. It's with you everywhere."
+    val WELCOME_PAGE: String get() = Lang.plain("notepad.welcome")
 
     /** The stand-in book's display name, exactly as the Portal named its fake book. */
-    const val BOOK_NAME = "Click to edit your notepad"
+    val BOOK_NAME: String get() = Lang.plain("notepad.book-name")
 
     /** Custom-data marker identifying our stand-in book, so it can never be mistaken for a player's real book. */
     private const val MARKER = "mctraveler_notepad"
@@ -108,7 +108,7 @@ object NotepadFeature {
     /** `/notepad`: opens the player's notepad for editing, or reminds them it is already open. */
     fun open(player: ServerPlayer) {
         if (sessions.containsKey(player.uuid)) {
-            player.sendSystemMessage(Paint.gray("You're already editing your notepad"))
+            player.sendSystemMessage(Lang.text("notepad.already-editing"))
             return
         }
         val pages = store.notepadPages(player.uuid) ?: listOf(WELCOME_PAGE)
@@ -132,10 +132,10 @@ object NotepadFeature {
     fun completeSession(player: ServerPlayer, pages: List<String>) {
         if (!endSession(player)) return
         runCatching { store.setNotepadPages(player.uuid, pages) }
-            .onSuccess { player.sendSystemMessage(Paint.success("Notepad saved")) }
+            .onSuccess { player.sendSystemMessage(Lang.success("notepad.saved")) }
             .onFailure { failure ->
                 MCTraveler.LOGGER.error("Failed to save {}'s notepad", player.gameProfile.name, failure)
-                player.sendSystemMessage(Paint.error("Failed to save notepad"))
+                player.sendSystemMessage(Lang.error("notepad.save-failed"))
             }
     }
 
@@ -148,7 +148,7 @@ object NotepadFeature {
     @JvmStatic
     fun cancelSession(player: ServerPlayer) {
         if (endSession(player)) {
-            player.sendSystemMessage(Paint.error("Your notepad editing session has been cancelled"))
+            player.sendSystemMessage(Lang.error("notepad.cancelled"))
         }
     }
 

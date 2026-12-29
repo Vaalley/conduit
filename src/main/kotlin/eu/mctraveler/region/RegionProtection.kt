@@ -1,6 +1,6 @@
 package eu.mctraveler.region
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.store.StoreFrames
 import java.util.IdentityHashMap
 import java.util.UUID
@@ -446,7 +446,7 @@ object RegionProtection {
         val region = containerRegionFor(player) ?: return default
         if (canModifyRegion(player, region)) return default
         if (PUBLIC_CHESTS in region.flags && isPublicChestMenu(menu)) return default
-        return Component.literal("Region protected").withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD)
+        return Lang.text("region.protected-title")
     }
 
     /** Records the region under the block [player] just right-clicked. */
@@ -921,7 +921,7 @@ object RegionProtection {
         val byRegion = refusalMessageTicks.getOrPut(player.uuid) { IdentityHashMap() }
         val lastSent = byRegion[region]
         if (lastSent == null || now - lastSent >= REFUSAL_MESSAGE_COOLDOWN_TICKS) {
-            player.sendSystemMessage(Paint.error("This area is protected by ", Paint.red(region.title)), true)
+            player.sendSystemMessage(Lang.error("region.protected", "region" to region.title), true)
             byRegion[region] = now
         }
         return false

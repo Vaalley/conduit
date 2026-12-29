@@ -2,7 +2,7 @@ package eu.mctraveler.store
 
 import eu.mctraveler.economy.Economy
 import eu.mctraveler.economy.Reasons
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.ChatFormatting
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
@@ -56,7 +56,7 @@ object StoreMenus {
         player.openMenu(
             SimpleMenuProvider(
                 { id, inventory, _ -> StockMenu(id, inventory, contents, record.frameId, sold, rows) },
-                Component.literal("Store stock"),
+                Lang.text("store.stock-title"),
             ),
         )
     }
@@ -93,21 +93,18 @@ object StoreMenus {
                         set(DataComponents.MAX_STACK_SIZE, 99)
                         set(
                             DataComponents.CUSTOM_NAME,
-                            Component.literal(Economy.format(StoreLadder.priceFor(record.pricePerItem, quantity)))
-                                .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withItalic(false)),
+                            upright(Lang.text("store.price", "price" to Economy.format(StoreLadder.priceFor(record.pricePerItem, quantity)))),
                         )
                         set(
                             DataComponents.LORE,
-                            ItemLore(listOf(Component.literal("Click to buy $quantity")
-                                .setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)))),
+                            ItemLore(listOf(upright(Lang.text("store.click-to-buy", "quantity" to quantity)))),
                         )
                     }
                 } else {
                     ItemStack(Items.COBWEB, quantity).apply {
                         set(
                             DataComponents.CUSTOM_NAME,
-                            Component.literal("Out of stock")
-                                .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withItalic(false)),
+                            upright(Lang.text("store.out-of-stock")),
                         )
                     }
                 },
@@ -115,9 +112,16 @@ object StoreMenus {
         }
     }
 
+    private fun upright(text: Component): Component =
+        Component.empty().withStyle(Style.EMPTY.withItalic(false)).append(text)
+
     /** The menu's title: its "Buy"/"Sell" word in front of the item's own plain name in white. */
     private fun containerTitle(player: ServerPlayer, record: StoreRecord): Component =
-        Paint(StoreFrames.wordFor(record), " ", Paint.white(StoreFeature.recordItem(player, record).hoverName))
+        Lang.text(
+            "store.title",
+            "word" to StoreFrames.wordFor(record),
+            "item" to StoreFeature.recordItem(player, record).hoverName,
+        )
 
     class StockMenu(
         containerId: Int,
@@ -173,14 +177,14 @@ object StoreMenus {
                 }
                 val sold = StoreFeature.recordItem(player, record)
                 if (!hasRoomFor(player, sold, quantity)) {
-                    player.sendSystemMessage(Paint.error("Your inventory is full"))
+                    player.sendSystemMessage(Lang.error("store.inventory-full"))
                     refresh(player, record)
                     return@execute
                 }
                 val total = StoreLadder.priceFor(record.pricePerItem, quantity)
                 val persistence = eu.mctraveler.MCTraveler.persistence ?: return@execute
                 if (!persistence.economy.withdraw(player.uuid, total, Reasons.store(record.frameId))) {
-                    player.sendSystemMessage(Paint.error("You don't have enough money — that costs ", Economy.format(total)))
+                    player.sendSystemMessage(Lang.error("store.cannot-afford", "price" to Economy.format(total)))
                     refresh(player, record)
                     return@execute
                 }
@@ -189,24 +193,20 @@ object StoreMenus {
                 StoreFeature.requireService().save()
                 give(player, StoreFeature.recordItem(player, record), quantity)
                 player.sendSystemMessage(
-                    Paint.store(
-                        "Bought ",
-                        quantity,
-                        "× ",
-                        StoreFeature.recordItem(player, record).hoverName,
-                        " for ",
-                        Economy.format(total),
+                    Lang.store(
+                        "store.bought",
+                        "quantity" to quantity,
+                        "item" to StoreFeature.recordItem(player, record).hoverName,
+                        "total" to Economy.format(total),
                     ),
                 )
                 player.level().server.playerList.getPlayer(record.owner)?.sendSystemMessage(
-                    Paint.store(
-                        player.gameProfile.name,
-                        " bought ",
-                        quantity,
-                        "× ",
-                        StoreFeature.recordItem(player, record).hoverName,
-                        " for ",
-                        Economy.format(total),
+                    Lang.store(
+                        "store.bought-owner",
+                        "player" to player.gameProfile.name,
+                        "quantity" to quantity,
+                        "item" to StoreFeature.recordItem(player, record).hoverName,
+                        "total" to Economy.format(total),
                     ),
                 )
                 refresh(player, record)
@@ -263,24 +263,20 @@ object StoreMenus {
                 record.stock += quantity
                 StoreFeature.requireService().save()
                 player.sendSystemMessage(
-                    Paint.store(
-                        "Sold ",
-                        quantity,
-                        "× ",
-                        wanted.hoverName,
-                        " for ",
-                        Economy.format(total),
+                    Lang.store(
+                        "store.sold",
+                        "quantity" to quantity,
+                        "item" to wanted.hoverName,
+                        "total" to Economy.format(total),
                     ),
                 )
                 player.level().server.playerList.getPlayer(record.owner)?.sendSystemMessage(
-                    Paint.store(
-                        player.gameProfile.name,
-                        " sold you ",
-                        quantity,
-                        "× ",
-                        wanted.hoverName,
-                        " for ",
-                        Economy.format(total),
+                    Lang.store(
+                        "store.sold-owner",
+                        "player" to player.gameProfile.name,
+                        "quantity" to quantity,
+                        "item" to wanted.hoverName,
+                        "total" to Economy.format(total),
                     ),
                 )
                 refresh(player, record)
@@ -302,9 +298,9 @@ object StoreMenus {
         for ((slot, quantity) in StoreLadder.QUANTITIES.withIndex()) {
             val total = StoreLadder.priceFor(record.pricePerItem, quantity)
             val reason = when {
-                record.stock + quantity > record.buyCap -> "Not buying more"
-                balance < total -> "Buyer can't afford this"
-                matchingCount(player, wanted) < quantity -> "You don't have enough"
+                record.stock + quantity > record.buyCap -> "store.not-buying"
+                balance < total -> "store.buyer-broke"
+                matchingCount(player, wanted) < quantity -> "store.you-lack"
                 else -> null
             }
             menu.contents.setItem(
@@ -314,15 +310,13 @@ object StoreMenus {
                         set(DataComponents.MAX_STACK_SIZE, 99)
                         set(
                             DataComponents.CUSTOM_NAME,
-                            Component.literal(Economy.format(total))
-                                .setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withItalic(false)),
+                            upright(Lang.text("store.price", "price" to Economy.format(total))),
                         )
                         set(
                             DataComponents.LORE,
                             ItemLore(
                                 listOf(
-                                    Component.literal("Click to sell $quantity")
-                                        .setStyle(Style.EMPTY.withColor(ChatFormatting.GRAY).withItalic(false)),
+                                    upright(Lang.text("store.click-to-sell", "quantity" to quantity)),
                                 ),
                             ),
                         )
@@ -331,8 +325,7 @@ object StoreMenus {
                     ItemStack(Items.COBWEB, quantity).apply {
                         set(
                             DataComponents.CUSTOM_NAME,
-                            Component.literal(reason)
-                                .setStyle(Style.EMPTY.withColor(ChatFormatting.YELLOW).withItalic(false)),
+                            upright(Lang.text(reason)),
                         )
                     }
                 },

@@ -13,6 +13,7 @@ import eu.mctraveler.economy.Economy
 import eu.mctraveler.economy.Reasons
 import eu.mctraveler.region.RegionProtection
 import eu.mctraveler.region.RegionsFeature
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.UUID
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
@@ -117,9 +118,7 @@ object StoreFeature {
             Commands.literal("store")
                 .executes {
                     reply(it) {
-                        Paint.usage(
-                            "/store create <price>, /store buy <price> [max], /store upgrade, /store delete, or /store admin",
-                        )
+                        Lang.usage("store.usage")
                     }
                 }
                 .then(
@@ -129,7 +128,7 @@ object StoreFeature {
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
-                                            ?: return@reply Paint.error("Amount must be a number like 12.50")
+                                            ?: return@reply Lang.error("economy.bad-amount")
                                         create(it, value, StoreKind.SELL, null)
                                     }
                                 },
@@ -142,7 +141,7 @@ object StoreFeature {
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
-                                            ?: return@reply Paint.error("Amount must be a number like 12.50")
+                                            ?: return@reply Lang.error("economy.bad-amount")
                                         create(it, value, StoreKind.BUY, null)
                                     }
                                 }
@@ -153,7 +152,7 @@ object StoreFeature {
                                                 create(
                                                     it,
                                                     price(context)
-                                                        ?: return@reply Paint.error("Amount must be a number like 12.50"),
+                                                        ?: return@reply Lang.error("economy.bad-amount"),
                                                     StoreKind.BUY,
                                                     IntegerArgumentType.getInteger(context, "max"),
                                                 )
@@ -198,13 +197,13 @@ object StoreFeature {
 
     private fun create(player: ServerPlayer, price: Long, kind: StoreKind, wanted: Int?): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Paint.error("You need to look at an item frame")
-        if (frame.item.isEmpty) return Paint.error("That item frame is empty")
+            ?: return Lang.error("store.look-frame")
+        if (frame.item.isEmpty) return Lang.error("store.frame-empty")
         if (requireService().byFrame(frame.uuid) != null) {
-            return Paint.error("That item frame is already a store")
+            return Lang.error("store.already-store")
         }
         if (!RegionProtection.allowsEntityInteract(player, InteractionHand.MAIN_HAND, frame)) {
-            return Paint.error("You can't create a store here")
+            return Lang.error("store.not-here")
         }
         // A player's very first store asks first — every later one goes straight through.
         if (isFirstStore(player.uuid)) {
@@ -216,51 +215,48 @@ object StoreFeature {
 
     private fun confirm(player: ServerPlayer): Component {
         val pending = pendingCreate.remove(player.uuid)
-            ?: return Paint.error("You have nothing to confirm")
+            ?: return Lang.error("store.nothing-to-confirm")
         if (player.level().server.tickCount - pending.tick > CONFIRM_WINDOW_TICKS) {
-            return Paint.error("That confirmation expired — try again")
+            return Lang.error("store.confirm-expired")
         }
         val frame = player.level().getEntity(pending.frameId) as? ItemFrame
-            ?: return Paint.error("That item frame is gone")
+            ?: return Lang.error("store.frame-gone")
         if (!RegionProtection.allowsEntityInteract(player, InteractionHand.MAIN_HAND, frame)) {
-            return Paint.error("You can't create a store here")
+            return Lang.error("store.not-here")
         }
         return chargeAndCreate(player, frame, pending.price, pending.kind, pending.wanted)
     }
 
     private fun deny(player: ServerPlayer): Component {
         pendingCreate.remove(player.uuid)
-        return Paint.info("Store creation cancelled")
+        return Lang.info("store.cancelled")
     }
 
     /** Whether [uuid] has never had a store-creation fee charged — the ledger is the record of it. */
     private fun isFirstStore(uuid: UUID): Boolean =
         MCTraveler.persistence?.ledger?.read(uuid)?.none { it.reason == Reasons.FEE_STORE_CREATE } ?: false
 
-    private fun confirmPrompt(): Component = Paint(
-        Paint.gray("Every store costs ", Economy.format(StoreFees.CREATE), " to create. Continue?"),
-        "\n",
-        Paint.green.bold.runs("/store confirm")("[Accept]"),
-        "  ",
-        Paint.red.bold.runs("/store deny")("[Deny]"),
+    private fun confirmPrompt(): Component = Lang.text(
+        "store.confirm",
+        "price" to Economy.format(StoreFees.CREATE),
+        "accept" to Paint.runs("/store confirm")(Lang.text("store.accept")),
+        "deny" to Paint.runs("/store deny")(Lang.text("store.deny")),
     )
 
     /** The fee-charging, record-building half of store creation, shared by a direct create and a confirmed one. */
     private fun chargeAndCreate(player: ServerPlayer, frame: ItemFrame, price: Long, kind: StoreKind, wanted: Int?): Component {
         val item = frame.item
-        if (item.isEmpty) return Paint.error("That item frame is empty")
+        if (item.isEmpty) return Lang.error("store.frame-empty")
         if (requireService().byFrame(frame.uuid) != null) {
-            return Paint.error("That item frame is already a store")
+            return Lang.error("store.already-store")
         }
         val persistence = MCTraveler.persistence
-            ?: return Paint.error("The economy is unavailable")
+            ?: return Lang.error("common.economy-unavailable")
         if (!persistence.economy.withdraw(player.uuid, StoreFees.CREATE, Reasons.FEE_STORE_CREATE)) {
-            return Paint.error(
-                "You need ",
-                Economy.format(StoreFees.CREATE),
-                " to create a store (you have ",
-                Economy.format(persistence.economy.balanceOf(player.uuid)),
-                ")",
+            return Lang.error(
+                "store.create-cannot-afford",
+                "price" to Economy.format(StoreFees.CREATE),
+                "balance" to Economy.format(persistence.economy.balanceOf(player.uuid)),
             )
         }
         val record = StoreRecord(
@@ -277,7 +273,7 @@ object StoreFeature {
         StoreFrames.mark(frame)
         StoreFrames.label(frame, record)
         requireService().add(record)
-        return Paint.success("Store created! ", Paint.red("-", Economy.format(StoreFees.CREATE)))
+        return Lang.success("store.created", "price" to Economy.format(StoreFees.CREATE))
     }
 
     /**
@@ -292,43 +288,41 @@ object StoreFeature {
         RegionsFeature.adminGate(player)?.let { return it }
         return if (!adminMode.add(player.uuid)) {
             adminMode.remove(player.uuid)
-            Paint.info("Store admin mode is now off — you interact with stores like anyone else")
+            Lang.info("store.admin-off")
         } else {
-            Paint.info("Store admin mode is now on — you can view and modify any store")
+            Lang.info("store.admin-on")
         }
     }
 
     private fun upgrade(player: ServerPlayer): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Paint.error("You need to look at a store")
+            ?: return Lang.error("store.look-store")
         val record = requireService().byFrame(frame.uuid)
-            ?: return Paint.error("You need to look at a store")
+            ?: return Lang.error("store.look-store")
         if (record.owner != player.uuid && !isAdminMode(player)) {
-            return Paint.error("This isn't your store")
+            return Lang.error("store.not-yours")
         }
-        if (record.rows >= 6) return Paint.error("This store is already upgraded")
+        if (record.rows >= 6) return Lang.error("store.already-upgraded")
         val persistence = MCTraveler.persistence
-            ?: return Paint.error("The economy is unavailable")
+            ?: return Lang.error("common.economy-unavailable")
         if (!persistence.economy.withdraw(player.uuid, StoreFees.UPGRADE, Reasons.FEE_STORE_UPGRADE)) {
-            return Paint.error(
-                "You need ",
-                Economy.format(StoreFees.UPGRADE),
-                " to upgrade this store (you have ",
-                Economy.format(persistence.economy.balanceOf(player.uuid)),
-                ")",
+            return Lang.error(
+                "store.upgrade-cannot-afford",
+                "price" to Economy.format(StoreFees.UPGRADE),
+                "balance" to Economy.format(persistence.economy.balanceOf(player.uuid)),
             )
         }
         requireService().add(record.copy(rows = 6))
-        return Paint.store("Store upgraded to 54 slots (-", Economy.format(StoreFees.UPGRADE), ")")
+        return Lang.store("store.upgraded", "price" to Economy.format(StoreFees.UPGRADE))
     }
 
     private fun delete(player: ServerPlayer): Component {
         val frame = StoreFrames.lookedAtFrame(player)
-            ?: return Paint.error("You need to look at a store")
+            ?: return Lang.error("store.look-store")
         val record = requireService().byFrame(frame.uuid)
-            ?: return Paint.error("You need to look at a store")
+            ?: return Lang.error("store.look-store")
         if (record.owner != player.uuid && !isAdminMode(player)) {
-            return Paint.error("This isn't your store")
+            return Lang.error("store.not-yours")
         }
         val item = recordItem(player, record)
         var remaining = record.stock
@@ -351,7 +345,7 @@ object StoreFeature {
             frame.setItem(ItemStack.EMPTY, false)
         }
         requireService().remove(frame.uuid)
-        return Paint.store("Store deleted, ", record.stock, " items dropped")
+        return Lang.store("store.deleted", "count" to record.stock)
     }
 
     private fun price(context: CommandContext<CommandSourceStack>): Long? =

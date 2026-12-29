@@ -12,7 +12,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.worlds.TeleportCountdown
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -44,7 +44,7 @@ object CrystalCommands {
                 .requires(Audience.STAFF.gate)
                 // Wholly admin-only: the gate above hides the root from everyone else.
                 // The in-body adminGate below stays as a second line.
-                .executes { ctx -> reply(ctx) { Paint.usage("/$NAME <energy> [player]") } }
+                .executes { ctx -> reply(ctx) { Lang.usage("crystal.command-usage", "command" to NAME) } }
                 .then(
                     Commands.argument("energy", IntegerArgument.integer())
                         .executes { ctx ->
@@ -84,25 +84,20 @@ object CrystalCommands {
         // Bounds before the lookup, so a typo in the energy is not reported as
         // a missing player.
         if (energy < 0 || energy > CrystalEnergy.MAX_ENERGY) {
-            return Paint.error("Energy must be between 0 and ${CrystalEnergy.MAX_ENERGY}")
+            return Lang.error("crystal.energy-range", "max" to CrystalEnergy.MAX_ENERGY)
         }
         val target = exactPlayer(sender.level().server, targetName)
             ?: return notOnline(targetName)
         CrystalEnergy.setEnergy(target, energy)
-        return Paint.success(
-            Paint.green(target.gameProfile.name),
-            " now has ",
-            Paint.green(energy),
-            " energy",
-        )
+        return Lang.success("crystal.energy-set", "player" to target.gameProfile.name, "energy" to energy)
     }
 
     private fun spawn(sender: ServerPlayer, index: Int): Component? {
         val definition = CrystalSpawns.definitions().getOrNull(index)
-            ?: return Paint.error("That spawn is no longer configured")
+            ?: return Lang.error("crystal.spawn-gone")
         TeleportCountdown.begin(sender) {
             if (!CrystalSpawns.landing(sender, definition).send(sender)) return@begin
-            sender.sendSystemMessage(Paint.success("Arrived at ", Paint.green(definition.name)))
+            sender.sendSystemMessage(Lang.success("crystal.spawn-arrived", "spawn" to definition.name))
         }
         return null
     }

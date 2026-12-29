@@ -1,7 +1,7 @@
 package eu.mctraveler.weather
 
 import com.mojang.brigadier.Command
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -93,10 +93,10 @@ object NoRain {
             player.connection.send(
                 ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, 0f),
             )
-            player.sendSystemMessage(Paint.success("Rain is now hidden for you only"))
+            player.sendSystemMessage(Lang.success("rain.hidden"))
         } else {
             sendCurrentWeather(player)
-            player.sendSystemMessage(Paint.info("Rain is visible again"))
+            player.sendSystemMessage(Lang.info("rain.visible"))
         }
         return Command.SINGLE_SUCCESS
     }

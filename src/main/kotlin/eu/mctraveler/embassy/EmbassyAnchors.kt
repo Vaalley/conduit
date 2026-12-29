@@ -3,7 +3,7 @@ package eu.mctraveler.embassy
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.UUID
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -139,7 +139,7 @@ object EmbassyAnchors {
         if (!player.level().getBlockState(feet.below()).`is`(Blocks.RESPAWN_ANCHOR)) return
 
         if (player.isShiftKeyDown) {
-            player.sendSystemMessage(Paint.info("Sneaking, teleportation ignored"))
+            player.sendSystemMessage(Lang.info("embassy.sneaking"))
             return
         }
 
@@ -149,7 +149,7 @@ object EmbassyAnchors {
         // somewhere unexpected still has the line in front of them.
         if (RegionsFeature.isAdmin(player)) sendBackLink(player)
         landing.send(player)
-        player.sendSystemMessage(Paint.success("Teleported from embassy"))
+        player.sendSystemMessage(Lang.success("embassy.teleported-from"))
     }
 
     /**
@@ -164,13 +164,7 @@ object EmbassyAnchors {
         val back = "/execute in ${player.level().dimension().identifier()} run tp @s " +
             "${player.blockX} ${player.blockY} ${player.blockZ}"
         player.sendSystemMessage(
-            Paint.info(
-                Paint.runs(back)(
-                    "You can click ",
-                    Paint.aqua("here"),
-                    " to go back to your previous location.",
-                ),
-            ),
+            Lang.info("embassy.back").withStyle { it.withClickEvent(net.minecraft.network.chat.ClickEvent.RunCommand(back)) },
         )
     }
 

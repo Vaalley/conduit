@@ -25,16 +25,16 @@ class VanishGameTest {
 
         helper.succeedWhen {
             check(admin.player.isSpectator) { "the vanished admin is not in spectator mode" }
-            check(stranger.systemMessages().any { it == leaveLine("VanAdmin") }) {
+            check(stranger.systemMessages().any { looksSame(it, leaveLine("VanAdmin")) }) {
                 "the non-admin did not see a fake leave line for the vanishing admin"
             }
-            check(stranger.systemMessages().none { it == vanishStatusLine("VanAdmin", "went into vanish mode") }) {
+            check(stranger.systemMessages().none { looksSame(it, vanishStatusLine("VanAdmin", "went into vanish mode")) }) {
                 "the non-admin was shown the admin-only vanish status line"
             }
-            check(adminObserver.systemMessages().any { it == vanishStatusLine("VanAdmin", "went into vanish mode") }) {
+            check(adminObserver.systemMessages().any { looksSame(it, vanishStatusLine("VanAdmin", "went into vanish mode")) }) {
                 "the other admin did not see the vanish status line"
             }
-            check(adminObserver.systemMessages().none { it == leaveLine("VanAdmin") }) {
+            check(adminObserver.systemMessages().none { looksSame(it, leaveLine("VanAdmin")) }) {
                 "the other admin was fooled by the fake leave line"
             }
             cleanUp(admin, adminObserver, stranger)
@@ -70,7 +70,7 @@ class VanishGameTest {
 
         helper.succeedWhen {
             check(!admin.player.isSpectator) { "the admin was not returned to their prior game mode" }
-            check(stranger.systemMessages().any { it == joinLine("BackAdmin") }) {
+            check(stranger.systemMessages().any { looksSame(it, joinLine("BackAdmin")) }) {
                 "the non-admin did not see a fake join line when the admin returned"
             }
             cleanUp(admin, stranger)

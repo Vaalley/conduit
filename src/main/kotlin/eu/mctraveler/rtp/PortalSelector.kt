@@ -1,6 +1,7 @@
 package eu.mctraveler.rtp
 
 import eu.mctraveler.admin.StaffAccess
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.UUID
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -69,7 +70,7 @@ object PortalSelector {
         val stack = ItemStack(Items.BRUSH)
         stack.set(
             DataComponents.CUSTOM_NAME,
-            Component.literal("Portal selector").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD),
+            Lang.text("portal.tool-name"),
         )
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(CompoundTag().also { it.putBoolean(TAG, true) }))
@@ -83,12 +84,12 @@ object PortalSelector {
 
     private fun select(player: ServerPlayer, pos: BlockPos, first: Boolean) {
         if (!StaffAccess.isActive(player)) {
-            player.sendSystemMessage(Paint.error("The Portal selector only works in admin mode"))
+            player.sendSystemMessage(Lang.error("portal.admin-only"))
             return
         }
         val dimension = player.level().dimension()
         if (dimension != Level.OVERWORLD && dimension != Level.END) {
-            player.sendSystemMessage(Paint.error("Wilderness portals only stand in the overworld or the End"))
+            player.sendSystemMessage(Lang.error("portal.wrong-world"))
             return
         }
         val selection = selections[player.uuid]?.takeIf { it.dimension == dimension }
@@ -99,20 +100,22 @@ object PortalSelector {
         val b = selection.second
         val size = if (a != null && b != null) PortalBox.of(a, b) else null
         player.sendSystemMessage(
-            Paint.lightPurple(
-                "$label position set to (${pos.x}, ${pos.y}, ${pos.z})",
-                size?.let { " (${it.volume} blocks)" } ?: "",
-                ".",
+            Lang.text(
+                "portal.position",
+                "label" to label,
+                "x" to pos.x,
+                "y" to pos.y,
+                "z" to pos.z,
+                "size" to (size?.let { Lang.plain("portal.size", "volume" to it.volume) } ?: ""),
             ),
         )
         if (size != null) {
             selection.token = UUID.randomUUID().toString().substring(0, 8)
             player.sendSystemMessage(
-                Paint(
-                    Paint.gray("Make this a wilderness portal? "),
-                    Paint.green.bold.runs("/wilderness portal accept ${selection.token}")("[Accept]"),
-                    " ",
-                    Paint.red.bold.runs("/wilderness portal cancel ${selection.token}")("[Cancel]"),
+                Lang.text(
+                    "portal.confirm",
+                    "accept" to Paint.runs("/wilderness portal accept ${selection.token}")(Lang.text("portal.accept")),
+                    "cancel" to Paint.runs("/wilderness portal cancel ${selection.token}")(Lang.text("portal.cancel")),
                 ),
             )
         }
@@ -126,19 +129,19 @@ object PortalSelector {
         val selection = selections[player.uuid]?.takeIf { it.dimension == player.level().dimension() && it.token == token }
         val a = selection?.first
         val b = selection?.second
-        if (a == null || b == null) return Paint.error("Select two corners with the Portal selector first")
+        if (a == null || b == null) return Lang.error("portal.select-first")
         val box = PortalBox.of(a, b)
         if (box.volume > WildernessPortals.MAX_VOLUME) {
-            return Paint.error("That is ${box.volume} blocks; a portal can be at most ${WildernessPortals.MAX_VOLUME}")
+            return Lang.error("portal.too-large", "volume" to box.volume, "max" to WildernessPortals.MAX_VOLUME)
         }
         val level = player.level()
         if (WildernessPortals.overlaps(level, box)) {
-            return Paint.error("That overlaps another wilderness portal")
+            return Lang.error("portal.overlaps")
         }
         selections.remove(player.uuid)
         WildernessPortals.create(level, box)
         takeTools(player)
-        return Paint.success("Wilderness portal created (${box.volume} blocks). Walk into the water to travel.")
+        return Lang.success("portal.created", "volume" to box.volume)
     }
 
     /** The brush has done its job: every Portal selector the player carries goes. */
@@ -155,18 +158,15 @@ object PortalSelector {
     /** The [Cancel] button: forgets the selection. */
     fun cancel(player: ServerPlayer, token: String): Component {
         val selection = selections[player.uuid]
-        if (selection == null || selection.token != token) return Paint.error("You have nothing selected")
+        if (selection == null || selection.token != token) return Lang.error("portal.nothing-selected")
         selections.remove(player.uuid)
-        return Paint.success("Selection cleared")
+        return Lang.success("portal.cleared")
     }
 
     /** `/wilderness portal create`: hands over the tool. */
     fun give(player: ServerPlayer): Component {
-        if (player.inventory.contains { isTool(it) }) return Paint.error("You already have a Portal selector")
-        if (!player.inventory.add(tool())) return Paint.error("Your inventory is full")
-        return Paint.success(
-            "Left click a block for the first corner, right click for the second. ",
-            "Then press Accept in chat.",
-        )
+        if (player.inventory.contains { isTool(it) }) return Lang.error("portal.already-have")
+        if (!player.inventory.add(tool())) return Lang.error("store.inventory-full")
+        return Lang.success("portal.instructions")
     }
 }

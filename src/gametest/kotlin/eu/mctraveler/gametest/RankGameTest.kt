@@ -41,7 +41,7 @@ class RankGameTest {
                 "a brand-new account did not become a Newbie",
             )
             val expected = welcomeLine("RankNewcomer")
-            if (observer.systemMessages().none { it == expected }) {
+            if (observer.systemMessages().none { looksSame(it, expected) }) {
                 throw helper.assertionException(
                     "the welcome broadcast for a new player never arrived: " +
                         observer.systemMessages().map { it.string },
@@ -134,8 +134,7 @@ class RankGameTest {
             val expectedRuns = listOf(
                 Run("You can now create ", "gray"),
                 Run("regions", "green"),
-                Run(" to protect your stuff!", "gray"),
-                Run("\n", "gray"),
+                Run(" to protect your stuff!\n", "gray"),
                 Run("Get started using ", "gray"),
                 Run("/region start", "green"),
             )

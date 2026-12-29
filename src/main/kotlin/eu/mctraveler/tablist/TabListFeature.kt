@@ -1,5 +1,6 @@
 package eu.mctraveler.tablist
 
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.EnumSet
 import java.util.Locale
@@ -73,7 +74,7 @@ object TabListFeature {
         val objective: Objective = scoreboard.getObjective(HEALTH_OBJECTIVE) ?: scoreboard.addObjective(
             HEALTH_OBJECTIVE,
             ObjectiveCriteria.HEALTH,
-            Paint.red("❤"),
+            Lang.text("tab.health-symbol"),
             ObjectiveCriteria.RenderType.HEARTS,
             false,
             BlankFormat.INSTANCE,
@@ -91,27 +92,20 @@ object TabListFeature {
      */
     @JvmStatic
     fun tabDisplayName(player: ServerPlayer): Component = Paint(
-        if (eu.mctraveler.away.AwayFeature.isAway(player)) Paint.gray("[Away] ") else null,
+        if (eu.mctraveler.away.AwayFeature.isAway(player)) Lang.text("tab.away") else null,
         eu.mctraveler.rank.RankFeature.nameColor(player)(player.gameProfile.name),
         " ",
-        Paint.darkGray("[${player.connection?.latency() ?: 0}ms]"),
+        Lang.text("tab.latency", "latency" to (player.connection?.latency() ?: 0)),
     )
 
     /** Header: `             <green MCTraveler>             \n` (13 spaces each side). */
-    fun header(): Component =
-        Paint("             ", Paint.green("MCTraveler"), "             \n")
+    fun header(): Component = Lang.text("tab.header")
 
     /**
      * Footer: `\n<gray "          play.mctraveler.eu          ">\n<darkGray "TPS: "><yellow tps>`
      * (10 spaces around the address), the [tps] rendered to one decimal.
      */
-    fun footer(tps: Double): Component = Paint(
-        "\n",
-        Paint.gray("          play.mctraveler.eu          "),
-        "\n",
-        Paint.darkGray("TPS: "),
-        Paint.yellow(String.format(Locale.ROOT, "%.1f", tps)),
-    )
+    fun footer(tps: Double): Component = Lang.text("tab.footer", "tps" to String.format(Locale.ROOT, "%.1f", tps))
 
     /**
      * The server's real TPS (deviation 4 — the Portal showed its event loop's fake ~20)

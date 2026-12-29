@@ -3,7 +3,7 @@ package eu.mctraveler.crystal
 import eu.mctraveler.embassy.EmbassiesFeature
 import eu.mctraveler.passport.PassportFeature
 import eu.mctraveler.rtp.RtpFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.worlds.Landing
 import eu.mctraveler.worlds.TeleportCountdown
 import java.util.UUID
@@ -49,10 +49,10 @@ import net.minecraft.world.level.portal.TeleportTransition
 object CrystalMenu {
 
     /** The destination GUI's title, exactly as Nucleus titled it. */
-    const val TITLE = "Where would you like to go?"
+    val TITLE: String get() = Lang.plain("crystal.menu-title")
 
     /** The head GUI's title. */
-    const val PLAYERS_TITLE = "Select a player"
+    val PLAYERS_TITLE: String get() = Lang.plain("crystal.players-title")
 
     /** The slot the first destination sits in. */
     const val FIRST_ACTION_SLOT = 11
@@ -87,11 +87,11 @@ object CrystalMenu {
         return buildList {
             add(
                 Destination(
-                    name = "Bed",
+                    name = Lang.plain("crystal.bed"),
                     // Dyed variants live in a ColorCollection since 26.2 rather than as
                     // one constant per colour.
                     icon = Items.BED.blue(),
-                    lore = listOf("Go back to your place of rest"),
+                    lore = listOf(Lang.plain("crystal.bed-lore")),
                     resolve = { player, _ -> bed(player) },
                 ),
             )
@@ -101,11 +101,11 @@ object CrystalMenu {
                         name = title(spawn.name),
                         icon = Items.SPAWNER,
                         lore = if (index == 0) {
-                            listOf("Head to spawn town")
+                            listOf(Lang.plain("crystal.spawn-first-lore"))
                         } else if (index == 1 && spawn.name == "spawn 2") {
-                            listOf("Head to the remote spawn")
+                            listOf(Lang.plain("crystal.spawn-remote-lore"))
                         } else {
-                            listOf("Head to ${spawn.name}")
+                            listOf(Lang.plain("crystal.spawn-other-lore", "spawn" to spawn.name))
                         },
                         free = true,
                         resolve = { player, _ -> CrystalSpawns.landing(player, spawn) },
@@ -114,25 +114,25 @@ object CrystalMenu {
             )
             add(
                 Destination(
-                    name = "Player",
+                    name = Lang.plain("crystal.player"),
                     icon = Items.PLAYER_HEAD,
-                    lore = listOf("Request to teleport to a player", "costs one energy when they accept"),
+                    lore = listOf(Lang.plain("crystal.player-lore"), Lang.plain("crystal.player-lore-cost")),
                     resolve = ::players,
                 ),
             )
             add(
                 Destination(
-                    name = "Embassy",
+                    name = Lang.plain("crystal.embassy"),
                     icon = Items.SPYGLASS,
-                    lore = listOf("Teleport to the embassy world"),
+                    lore = listOf(Lang.plain("crystal.embassy-lore")),
                     resolve = { player, _ -> embassy(player) },
                 ),
             )
             add(
                 Destination(
-                    name = "Wilderness",
+                    name = Lang.plain("crystal.wilderness"),
                     icon = Items.GRASS_BLOCK,
-                    lore = listOf("Random teleport somewhere far away", "free, once every few minutes"),
+                    lore = listOf(Lang.plain("crystal.wilderness-lore"), Lang.plain("crystal.wilderness-lore-cost")),
                     free = true,
                     resolve = { player, _ -> wilderness(player) },
                 ),
@@ -152,7 +152,7 @@ object CrystalMenu {
      */
     fun use(player: ServerPlayer, tier: Int) {
         if (openMenuOf(player) != null) {
-            player.sendSystemMessage(Paint.error("You are already in a teleportation crystal."))
+            player.sendSystemMessage(Lang.error("crystal.already-open"))
             return
         }
         openDestinations(player, CrystalItem.chargesOf(tier))
@@ -252,7 +252,7 @@ object CrystalMenu {
         if (!destination.free &&
             CrystalEnergy.energyOf(player) <= CrystalEnergy.MAX_ENERGY - crystalCharges
         ) {
-            player.sendSystemMessage(Paint.error("You have no energy, please wait for a recharge"))
+            player.sendSystemMessage(Lang.error("crystal.no-energy"))
             return
         }
         player.closeContainer()
@@ -261,11 +261,11 @@ object CrystalMenu {
             val sent = landing.send(player)
             if (sent) PassportFeature.recordCrystalTrip(player)
             if (destination.free) {
-                player.sendSystemMessage(Paint.info("You arrived at ", Paint.aqua(destination.name.lowercase())))
+                player.sendSystemMessage(Lang.info("crystal.arrived", "destination" to destination.name.lowercase()))
             } else {
                 CrystalEnergy.modify(player, -1)
                 player.sendSystemMessage(
-                    Paint.info("You used one energy going to ", Paint.aqua(destination.name.lowercase())),
+                    Lang.info("crystal.used-energy", "destination" to destination.name.lowercase()),
                 )
             }
         }
@@ -295,7 +295,7 @@ object CrystalMenu {
             ?.let { player.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING) }
             ?.takeUnless { it.missingRespawnBlock() }
         if (transition == null) {
-            player.sendSystemMessage(Paint.error("You have no bed to go to"))
+            player.sendSystemMessage(Lang.error("crystal.no-bed"))
             return null
         }
         return Landing(
@@ -316,7 +316,7 @@ object CrystalMenu {
     private fun players(player: ServerPlayer, crystalCharges: Int): Landing? {
         val others = player.level().server.playerList.players.filter { it != player }
         if (others.isEmpty()) {
-            player.sendSystemMessage(Paint.error("No-one else is online"))
+            player.sendSystemMessage(Lang.error("crystal.nobody-online"))
             return null
         }
         openPlayers(player, others, crystalCharges)
@@ -332,7 +332,7 @@ object CrystalMenu {
     private fun embassy(player: ServerPlayer): Landing? {
         val level = player.level().server.getLevel(EmbassiesFeature.DIMENSION)
         if (level == null) {
-            player.sendSystemMessage(Paint.error("The embassy world is not available"))
+            player.sendSystemMessage(Lang.error("crystal.no-embassy-world"))
             return null
         }
         // Facing zeroed, not carried over. Nucleus built its destination as
@@ -373,7 +373,7 @@ object CrystalMenu {
         ItemStack(Items.AMETHYST_SHARD).apply {
             set(
                 DataComponents.CUSTOM_NAME,
-                Component.literal("Energy: ${CrystalEnergy.energyOf(player)}/${CrystalEnergy.MAX_ENERGY}"),
+                Lang.text("crystal.energy", "energy" to CrystalEnergy.energyOf(player), "max" to CrystalEnergy.MAX_ENERGY),
             )
             hideAdditionalTooltip(this)
         }
@@ -400,7 +400,7 @@ object CrystalMenu {
         ItemStack(Items.PLAYER_HEAD).apply {
             set(DataComponents.CUSTOM_NAME, Component.literal(other.gameProfile.name))
             set(DataComponents.PROFILE, ResolvableProfile.createResolved(other.gameProfile))
-            set(DataComponents.LORE, loreOf(listOf("Click to teleport to this player")))
+            set(DataComponents.LORE, loreOf(listOf(Lang.plain("crystal.head-lore"))))
             hideAdditionalTooltip(this)
         }
 

@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.command.CommandTree
 import eu.mctraveler.moderation.ModerationFeature
 import eu.mctraveler.text.ChatMarkdown
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.UUID
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
@@ -87,11 +87,11 @@ object PrivateMessages {
         val target = source.server.playerList.getPlayerByName(targetName)
         if (target == null) {
             // The Portal's player-not-found error (feature-api/command.ts onlinePlayer parser).
-            sender.sendSystemMessage(Paint.gray("Player ", Paint.red(targetName), " not found or is offline"))
+            sender.sendSystemMessage(Lang.text("chat.player-offline", "player" to targetName))
             return 0
         }
         if (target === sender) {
-            sender.sendSystemMessage(Paint.error("You can't send a message to yourself"))
+            sender.sendSystemMessage(Lang.error("chat.message-self"))
             return 0
         }
         if (!ModerationFeature.allowMuted(sender)) return 0
@@ -105,12 +105,12 @@ object PrivateMessages {
         val sender = source.playerOrException
         val partner = replyPartners[sender.uuid]
         if (partner == null) {
-            sender.sendSystemMessage(Paint.error("You have no-one to reply to"))
+            sender.sendSystemMessage(Lang.error("chat.nobody-to-reply"))
             return 0
         }
         val target = source.server.playerList.getPlayer(partner)
         if (target == null) {
-            sender.sendSystemMessage(Paint.error("The player you were messaging is no longer online"))
+            sender.sendSystemMessage(Lang.error("chat.partner-gone"))
             return 0
         }
         if (!ModerationFeature.allowMuted(sender)) return 0
@@ -120,9 +120,11 @@ object PrivateMessages {
 
     /** Sends the Portal's private-message line — identical for both parties — to each of them. */
     private fun deliver(sender: ServerPlayer, target: ServerPlayer, message: String) {
-        val line = Paint(
-            ChatFeature.nameOf(sender), " ", Paint.gray("→"), " ",
-            ChatFeature.nameOf(target), ": ", ChatMarkdown.format(message) ?: message,
+        val line = Lang.text(
+            "chat.private-line",
+            "sender" to ChatFeature.nameOf(sender),
+            "recipients" to ChatFeature.nameOf(target),
+            "message" to (ChatMarkdown.format(message) ?: message),
         )
         target.sendSystemMessage(line)
         sender.sendSystemMessage(line)

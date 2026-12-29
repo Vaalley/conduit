@@ -6,7 +6,7 @@ import eu.mctraveler.economy.Reasons
 import eu.mctraveler.economy.Economy
 import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -96,11 +96,10 @@ object PassportFeature {
             if (bounty > 0) {
                 persistence.economy.deposit(player.uuid, bounty, Reasons.stamp("retro"))
                 player.sendSystemMessage(
-                    Paint.balance(
-                        "Your ",
-                        passport.stamps.keys.count { Stamps.byId(it) != null },
-                        " stamps earned you ",
-                        Economy.format(bounty),
+                    Lang.balance(
+                        "passport.retro-bounty",
+                        "count" to passport.stamps.keys.count { Stamps.byId(it) != null },
+                        "amount" to Economy.format(bounty),
                     ),
                 )
             }
@@ -239,11 +238,11 @@ object PassportFeature {
     private fun announceStamps(player: ServerPlayer, stamps: List<Stamp>, at: Long) {
         for (stamp in stamps) {
             player.sendSystemMessage(
-                Paint.info(
-                    "Stamp unlocked: ",
-                    Paint.gold("${stamp.icon} ${stamp.title}"),
-                    Paint.gray(" — ${stamp.description}"),
-                    Paint.green(" (+${Economy.format(stamp.tier.bounty)})"),
+                Lang.info(
+                    "passport.stamp-unlocked",
+                    "stamp" to "${stamp.icon} ${stamp.title}",
+                    "description" to stamp.description,
+                    "reward" to Economy.format(stamp.tier.bounty),
                 ),
             )
             MCTraveler.persistence?.economy?.deposit(player.uuid, stamp.tier.bounty, Reasons.stamp(stamp.id))

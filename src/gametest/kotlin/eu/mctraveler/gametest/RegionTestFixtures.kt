@@ -61,7 +61,7 @@ fun protectedBy(title: String): Component =
     Paint.error("This area is protected by ", Paint.red(title))
 
 fun MessageCapturingPlayer.wasRefusedBy(title: String): Boolean =
-    messages.any { it == protectedBy(title) }
+    messages.any { looksSame(it, protectedBy(title)) }
 
 /**
  * The tab-completions this player's client would be offered for [command]

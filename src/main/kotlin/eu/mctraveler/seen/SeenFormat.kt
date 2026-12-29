@@ -1,5 +1,6 @@
 package eu.mctraveler.seen
 
+import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -24,7 +25,7 @@ object SeenFormat {
         for ((size, unit) in listOf(MINUTES_PER_MONTH to "month", MINUTES_PER_DAY to "day", MINUTES_PER_HOUR to "hour", 1L to "minute")) {
             val count = minutes / size
             minutes %= size
-            if (count > 0) parts += "$count $unit${if (count == 1L) "" else "s"}"
+            if (count > 0) parts += Lang.plain(if (count == 1L) "seen.$unit" else "seen.${unit}s", "count" to count)
         }
         return parts.joinToString(", ")
     }

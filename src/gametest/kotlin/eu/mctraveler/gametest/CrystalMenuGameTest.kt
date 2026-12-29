@@ -1276,7 +1276,7 @@ private fun GameTestHelper.assertOnlyMessage(
     what: String,
 ) {
     assertTrue(
-        player.spokenMessages().singleOrNull() == expected,
+        looksSame(player.spokenMessages().singleOrNull(), expected),
         "$what: expected \"${expected.string}\", got ${player.spokenMessages().map { it.string }}",
     )
 }

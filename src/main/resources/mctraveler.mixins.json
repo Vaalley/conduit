@@ -39,6 +39,7 @@
     "RegionMobGriefingMixin",
     "RegionMobSpawnMixin",
     "RegionPhantomSpawnMixin",
+    "UnknownCommandMixin",
     "RegionEndermanTakeMixin",
     "RegionEndermanPlaceMixin",
     "RegionPressurePlateMixin",

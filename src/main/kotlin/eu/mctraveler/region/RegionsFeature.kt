@@ -1,7 +1,7 @@
 package eu.mctraveler.region
 
 import eu.mctraveler.MCTraveler
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.UUID
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -56,12 +56,12 @@ object RegionsFeature {
      */
     fun adminGate(player: ServerPlayer): Component? =
         if (isAdmin(player)) null
-        else Paint.error("You must be an admin to use this command")
+        else Lang.error("common.admin-only")
 
     /** [adminGate] for the powers moderators do not get: an operator with admin mode on. */
     fun fullAdminGate(player: ServerPlayer): Component? =
         if (eu.mctraveler.admin.StaffAccess.isFullAdmin(player)) null
-        else Paint.error("You must be an admin to use this command")
+        else Lang.error("common.admin-only")
 
     /**
      * The username behind a member uuid — the online player's, else the name

@@ -1,6 +1,6 @@
 package eu.mctraveler.region
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
@@ -82,7 +82,7 @@ object RegionFlagsMenu {
     fun openMain(player: ServerPlayer, region: Region) {
         if (alreadyOpen(player)) return
         if (!RegionsFeature.canManage(player, region)) {
-            player.sendSystemMessage(Paint.error("You are not a member of this region"))
+            player.sendSystemMessage(Lang.error("region.not-member"))
             return
         }
         open(player, Page.MAIN, region)
@@ -107,7 +107,7 @@ object RegionFlagsMenu {
     /** Refuses a second menu instance over one already open (security safeguard 1). */
     private fun alreadyOpen(player: ServerPlayer): Boolean {
         if (player.containerMenu is RegionFlagsChestMenu) {
-            player.sendSystemMessage(Paint.error("You already have region flags open"))
+            player.sendSystemMessage(Lang.error("flags.already-open"))
             return true
         }
         return false
@@ -122,7 +122,7 @@ object RegionFlagsMenu {
                 { containerId, inventory, _ ->
                     RegionFlagsChestMenu(containerId, inventory, contents, page, region, isAdminViewer)
                 },
-                Paint.green.bold("Region flag settings"),
+                Lang.text("flags.title"),
             ),
         )
     }
@@ -143,8 +143,16 @@ object RegionFlagsMenu {
         val width = region.maxX - region.minX + 1
         val depth = region.maxZ - region.minZ + 1
         return ItemStack(Items.ABANDONED_CAMP_MAP).apply {
-            set(DataComponents.CUSTOM_NAME, flagName("Region size"))
-            set(DataComponents.LORE, loreOf(listOf<Any>(Paint.white("${width.toLong() * depth} blocks"), "${width}x${depth}")))
+            set(DataComponents.CUSTOM_NAME, flagName(Lang.plain("flags.size")))
+            set(
+                DataComponents.LORE,
+                loreOf(
+                    listOf<Any>(
+                        Lang.text("flags.size-blocks", "area" to width.toLong() * depth),
+                        Lang.plain("flags.size-dimensions", "width" to width, "depth" to depth),
+                    ),
+                ),
+            )
             hideAdditionalTooltip(this)
         }
     }
@@ -171,29 +179,29 @@ object RegionFlagsMenu {
     private fun flagItem(region: Region, def: RegionFlags.Definition): ItemStack {
         val allowed = def.id in region.flags
         val status = when (def.statusStyle) {
-            RegionFlags.StatusStyle.ALLOWED_DISALLOWED -> if (allowed) Paint.green("Allowed") else Paint.red("Disallowed")
-            RegionFlags.StatusStyle.TRUE_FALSE -> if (allowed) Paint.green("True") else Paint.red("False")
-            RegionFlags.StatusStyle.ENABLED_DISABLED -> if (allowed) Paint.green("Enabled") else Paint.red("Disabled")
-            RegionFlags.StatusStyle.ON_OFF -> if (allowed) Paint.green("On") else Paint.red("Off")
+            RegionFlags.StatusStyle.ALLOWED_DISALLOWED -> Lang.text(if (allowed) "flags.allowed" else "flags.disallowed")
+            RegionFlags.StatusStyle.TRUE_FALSE -> Lang.text(if (allowed) "flags.true" else "flags.false")
+            RegionFlags.StatusStyle.ENABLED_DISABLED -> Lang.text(if (allowed) "flags.enabled" else "flags.disabled")
+            RegionFlags.StatusStyle.ON_OFF -> Lang.text(if (allowed) "flags.on" else "flags.off")
         }
         return ItemStack(def.icon).apply {
             set(DataComponents.CUSTOM_NAME, flagName(def.label))
-            set(DataComponents.LORE, loreOf(listOf<Any>(status, Component.empty()) + def.description))
+            set(DataComponents.LORE, loreOf(listOf<Any>(status, Component.empty(), def.description)))
             hideAdditionalTooltip(this)
         }
     }
 
     private fun adminButtonItem(): ItemStack =
         ItemStack(Items.REPEATING_COMMAND_BLOCK).apply {
-            set(DataComponents.CUSTOM_NAME, flagName("Admin flags"))
-            set(DataComponents.LORE, loreOf(listOf("Click to view admin-only flags")))
+            set(DataComponents.CUSTOM_NAME, flagName(Lang.plain("flags.admin-button")))
+            set(DataComponents.LORE, loreOf(listOf(Lang.plain("flags.admin-button-lore"))))
             hideAdditionalTooltip(this)
         }
 
     private fun backButtonItem(): ItemStack =
         ItemStack(Items.ARROW).apply {
-            set(DataComponents.CUSTOM_NAME, flagName("Back"))
-            set(DataComponents.LORE, loreOf(listOf("Click to return to region flags")))
+            set(DataComponents.CUSTOM_NAME, flagName(Lang.plain("flags.back")))
+            set(DataComponents.LORE, loreOf(listOf(Lang.plain("flags.back-lore"))))
             hideAdditionalTooltip(this)
         }
 
@@ -290,7 +298,7 @@ object RegionFlagsMenu {
         }
         if (!authorized) return
         if (!def.toggleable) {
-            player.sendSystemMessage(Paint.error("You cannot toggle the embassy flag"))
+            player.sendSystemMessage(Lang.error("flags.no-toggle-embassy"))
             return
         }
         RegionFlags.toggle(region, def.id)

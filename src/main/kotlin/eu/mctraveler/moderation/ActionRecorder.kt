@@ -7,7 +7,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Duration
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback
@@ -155,9 +155,9 @@ object ActionRecorder {
                 if (!ModerationFeature.authorized(context.source)) return@executes 0
                 if (!inspecting.add(player.uuid)) {
                     inspecting.remove(player.uuid)
-                    player.sendSystemMessage(Paint.success("Inspect mode disabled"))
+                    player.sendSystemMessage(Lang.success("inspect.disabled"))
                 } else {
-                    player.sendSystemMessage(Paint.success("Inspect mode enabled"))
+                    player.sendSystemMessage(Lang.success("inspect.enabled"))
                 }
                 1
             },
@@ -190,12 +190,12 @@ object ActionRecorder {
         val world = RegionWorlds.legacyName(level.dimension())
         val history = MCTraveler.persistence?.actions?.at(world, pos.x, pos.y, pos.z).orEmpty().take(10)
         if (history.isEmpty()) {
-            player.sendSystemMessage(Paint.gray("No history for ${pos.x} ${pos.y} ${pos.z}"))
+            player.sendSystemMessage(Lang.text("inspect.no-history", "x" to pos.x, "y" to pos.y, "z" to pos.z))
             return
         }
         history.forEach {
             player.sendSystemMessage(
-                Paint.gray("${relative(it.t)} ${it.playerName} ${verb(it.type)} ${it.block}"),
+                Lang.text("inspect.line", "time" to relative(it.t), "player" to it.playerName, "action" to verb(it.type), "block" to it.block),
             )
         }
     }
@@ -203,12 +203,12 @@ object ActionRecorder {
     private fun lookup(source: CommandSourceStack, raw: String, rawTime: String?, action: String?): Int {
         if (!ModerationFeature.authorized(source)) return 0
         val player = source.player ?: run {
-            source.sendFailure(Paint.error("This command must be run by a player"))
+            source.sendFailure(Lang.error("lookup.players-only"))
             return 0
         }
         val since = System.currentTimeMillis() - (rawTime?.let {
             runCatching { Durations.parse(it) ?: Long.MAX_VALUE }.getOrElse {
-                source.sendFailure(Paint.error("Invalid duration ", Paint.red(rawTime)))
+                source.sendFailure(Lang.error("lookup.bad-duration", "duration" to rawTime))
                 return 0
             }
         } ?: 86_400_000L)
@@ -219,7 +219,7 @@ object ActionRecorder {
             "container" -> ActionType.CONTAINER
             "bucket" -> null
             else -> {
-                source.sendFailure(Paint.error("Unknown action ", Paint.red(action)))
+                source.sendFailure(Lang.error("lookup.unknown-action", "action" to action))
                 return 0
             }
         }
@@ -227,7 +227,7 @@ object ActionRecorder {
             source.server.playerList.getPlayerByName(raw)?.uuid
                 ?: MCTraveler.persistence?.names?.uuidFor(raw)
                 ?: run {
-                    source.sendFailure(Paint.error("Unknown player ", Paint.red(raw)))
+                    source.sendFailure(Lang.error("common.unknown-player", "player" to raw))
                     return 0
                 }
         } else null
@@ -243,33 +243,44 @@ object ActionRecorder {
             action?.lowercase() != "bucket" || it.type == ActionType.BUCKET_FILL || it.type == ActionType.BUCKET_EMPTY
         }
         if (matching.isEmpty()) {
-            source.sendSystemMessage(Paint.gray("No matching actions"))
+            source.sendSystemMessage(Lang.text("lookup.none"))
             return 1
         }
         matching.take(15).forEach {
-            source.sendSystemMessage(Paint.gray("${relative(it.t)} ${it.playerName} ${verb(it.type)} ${it.block} at ${it.x} ${it.y} ${it.z}"))
+            source.sendSystemMessage(
+                Lang.text(
+                    "lookup.line",
+                    "time" to relative(it.t),
+                    "player" to it.playerName,
+                    "action" to verb(it.type),
+                    "block" to it.block,
+                    "x" to it.x,
+                    "y" to it.y,
+                    "z" to it.z,
+                ),
+            )
         }
         if (matching.size > 15) {
-            source.sendSystemMessage(Paint.gray("… and ${matching.size - 15} more"))
+            source.sendSystemMessage(Lang.text("lookup.more", "count" to matching.size - 15))
         }
         return 1
     }
 
     private fun verb(type: ActionType) = when (type) {
-        ActionType.PLACE -> "placed"
-        ActionType.BREAK -> "broke"
-        ActionType.CONTAINER -> "opened"
-        ActionType.BUCKET_FILL -> "filled"
-        ActionType.BUCKET_EMPTY -> "emptied"
+        ActionType.PLACE -> Lang.plain("lookup.placed")
+        ActionType.BREAK -> Lang.plain("lookup.broke")
+        ActionType.CONTAINER -> Lang.plain("lookup.opened")
+        ActionType.BUCKET_FILL -> Lang.plain("lookup.filled")
+        ActionType.BUCKET_EMPTY -> Lang.plain("lookup.emptied")
     }
 
     private fun relative(time: Long): String {
         val seconds = Duration.ofMillis((System.currentTimeMillis() - time).coerceAtLeast(0)).seconds
         return when {
-            seconds < 60 -> "${seconds}s ago"
-            seconds < 3_600 -> "${seconds / 60}m ago"
-            seconds < 86_400 -> "${seconds / 3_600}h ago"
-            else -> "${seconds / 86_400}d ago"
+            seconds < 60 -> Lang.plain("lookup.seconds-ago", "count" to seconds)
+            seconds < 3_600 -> Lang.plain("lookup.minutes-ago", "count" to seconds / 60)
+            seconds < 86_400 -> Lang.plain("lookup.hours-ago", "count" to seconds / 3_600)
+            else -> Lang.plain("lookup.days-ago", "count" to seconds / 86_400)
         }
     }
 }

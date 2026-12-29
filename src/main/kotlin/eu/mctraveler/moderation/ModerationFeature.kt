@@ -11,7 +11,7 @@ import eu.mctraveler.MCTraveler
 import eu.mctraveler.command.CommandTree
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.region.RegionWorlds
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -92,24 +92,24 @@ object ModerationFeature {
     fun authorized(source: CommandSourceStack): Boolean {
         val player = source.player ?: return true
         if (RegionsFeature.isAdmin(player)) return true
-        source.sendFailure(Paint.error("You must be an admin to use this command"))
+        source.sendFailure(Lang.error("common.admin-only"))
         return false
     }
 
     fun allowMuted(player: ServerPlayer): Boolean {
         val mute = MCTraveler.persistence?.punishments?.activeMute(player.uuid) ?: return true
         player.sendSystemMessage(
-            Paint.error("You are muted: ", mute.reason, " (", remaining(mute.expiresAt), ")"),
+            Lang.error("moderation.muted-notice", "reason" to mute.reason, "time" to remaining(mute.expiresAt)),
         )
         return false
     }
 
     fun loginDenial(nameAndId: NameAndId): Component? {
         val punishment = MCTraveler.persistence?.punishments?.activeBan(nameAndId.id()) ?: return null
-        return Paint(
-            "You are banned from this server\n",
-            Paint.gray("Reason: "), punishment.reason,
-            "\n", Paint.gray(expiryLine(punishment.expiresAt)),
+        return Lang.text(
+            "moderation.banned-screen",
+            "reason" to punishment.reason,
+            "expiry" to expiryLine(punishment.expiresAt),
         )
     }
 
@@ -207,7 +207,7 @@ object ModerationFeature {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Paint.error("Unknown player ", Paint.red(name)))
+            source.sendFailure(Lang.error("common.unknown-player", "player" to name))
             return null
         }
         return uuid to (online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name)
@@ -229,7 +229,7 @@ object ModerationFeature {
             checkNotNull(loginDenial(NameAndId(resolved.first, resolved.second))),
         )
         source.sendSystemMessage(
-            Paint.success("Banned ", Paint.green(resolved.second), " ", Paint.gray("(${durationText(parsed.duration)})"), ": ", parsed.reason),
+            Lang.success("moderation.banned", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
         )
         return punishment.id
     }
@@ -244,7 +244,7 @@ object ModerationFeature {
             parsed.duration?.let { System.currentTimeMillis() + it },
         )
         source.sendSystemMessage(
-            Paint.success("Muted ", Paint.green(resolved.second), " ", Paint.gray("(${durationText(parsed.duration)})"), ": ", parsed.reason),
+            Lang.success("moderation.muted", "player" to resolved.second, "duration" to durationText(parsed.duration), "reason" to parsed.reason),
         )
         return 1
     }
@@ -254,37 +254,37 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val lifted = store().lift(type, resolved.first, staff(source).second)
             ?: run {
-                source.sendFailure(Paint.error("No active ${type.name.lowercase()} for ", Paint.red(resolved.second)))
+                source.sendFailure(Lang.error("moderation.nothing-to-lift", "type" to type.name.lowercase(), "player" to resolved.second))
                 return 0
             }
-        source.sendSystemMessage(Paint.success("Lifted ", type.name, " for ", Paint.green(lifted.targetName)))
+        source.sendSystemMessage(Lang.success("moderation.lifted", "type" to type.name, "player" to lifted.targetName))
         return 1
     }
 
     private fun kick(source: CommandSourceStack, name: String, rawReason: String?): Int {
         if (!authorized(source)) return 0
         val resolved = resolve(source, name) ?: return 0
-        val reason = rawReason?.trim()?.takeIf(String::isNotEmpty) ?: "No reason given"
+        val reason = rawReason?.trim()?.takeIf(String::isNotEmpty) ?: noReason()
         val target = source.server.playerList.getPlayer(resolved.first)
             ?: run {
-                source.sendFailure(Paint.error("Player ", Paint.red(resolved.second), " is offline"))
+                source.sendFailure(Lang.error("moderation.offline", "player" to resolved.second))
                 return 0
             }
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.KICK, resolved.first, resolved.second, staff, staffName, reason, null, active = false)
-        target.connection.disconnect(Paint("Kicked: ", reason))
-        source.sendSystemMessage(Paint.success("Kicked ", Paint.green(resolved.second), ": ", reason))
+        target.connection.disconnect(Lang.text("moderation.kick-screen", "reason" to reason))
+        source.sendSystemMessage(Lang.success("moderation.kicked", "player" to resolved.second, "reason" to reason))
         return 1
     }
 
     private fun warn(source: CommandSourceStack, name: String, reason: String): Int {
         if (!authorized(source)) return 0
         val resolved = resolve(source, name) ?: return 0
-        val text = reason.trim().ifEmpty { "No reason given" }
+        val text = reason.trim().ifEmpty { noReason() }
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.WARN, resolved.first, resolved.second, staff, staffName, text, null)
-        source.server.playerList.getPlayer(resolved.first)?.sendSystemMessage(Paint.error("You have been warned: ", text))
-        source.sendSystemMessage(Paint.success("Warned ", Paint.green(resolved.second), ": ", text))
+        source.server.playerList.getPlayer(resolved.first)?.sendSystemMessage(Lang.error("moderation.you-were-warned", "reason" to text))
+        source.sendSystemMessage(Lang.success("moderation.warned", "player" to resolved.second, "reason" to text))
         return 1
     }
 
@@ -293,11 +293,19 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val warnings = store().history(resolved.first).filter { it.type == PunishmentType.WARN && it.active }
         if (warnings.isEmpty()) {
-            source.sendSystemMessage(Paint.gray("No active warnings for ${resolved.second}"))
+            source.sendSystemMessage(Lang.text("moderation.no-warnings", "player" to resolved.second))
             return 1
         }
         warnings.forEach {
-            source.sendSystemMessage(Paint.gray("#${it.id} ${dateFormat.format(Instant.ofEpochMilli(it.createdAt))} by ${it.staffName}: ${it.reason}"))
+            source.sendSystemMessage(
+                Lang.text(
+                    "moderation.warning-line",
+                    "id" to it.id,
+                    "date" to dateFormat.format(Instant.ofEpochMilli(it.createdAt)),
+                    "staff" to it.staffName,
+                    "reason" to it.reason,
+                ),
+            )
         }
         return 1
     }
@@ -306,11 +314,11 @@ object ModerationFeature {
         if (!authorized(source)) return 0
         val punishment = store().byId(id)
         if (punishment == null || punishment.type != PunishmentType.WARN || !punishment.active) {
-            source.sendFailure(Paint.error("No active warning with id ", Paint.red(id)))
+            source.sendFailure(Lang.error("moderation.unknown-warning", "id" to id))
             return 0
         }
         store().deactivate(id, staff(source).second)
-        source.sendSystemMessage(Paint.success("Warning ", id, " lifted"))
+        source.sendSystemMessage(Lang.success("moderation.warning-lifted", "id" to id))
         return 1
     }
 
@@ -319,12 +327,20 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val history = store().history(resolved.first)
         if (history.isEmpty()) {
-            source.sendSystemMessage(Paint.gray("No history for ${resolved.second}"))
+            source.sendSystemMessage(Lang.text("moderation.no-history", "player" to resolved.second))
             return 1
         }
         history.forEach { punishment ->
             source.sendSystemMessage(
-                Paint.gray("#${punishment.id} ${punishment.type.name} ${dateFormat.format(Instant.ofEpochMilli(punishment.createdAt))} by ${punishment.staffName}: ${punishment.reason} [${status(punishment)}]"),
+                Lang.text(
+                    "moderation.history-line",
+                    "id" to punishment.id,
+                    "type" to punishment.type.name,
+                    "date" to dateFormat.format(Instant.ofEpochMilli(punishment.createdAt)),
+                    "staff" to punishment.staffName,
+                    "reason" to punishment.reason,
+                    "status" to status(punishment),
+                ),
             )
         }
         return 1
@@ -335,7 +351,7 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val (staff, staffName) = staff(source)
         store().add(PunishmentType.NOTE, resolved.first, resolved.second, staff, staffName, text, null)
-        source.sendSystemMessage(Paint.success("Added note for ", Paint.green(resolved.second)))
+        source.sendSystemMessage(Lang.success("moderation.note-added", "player" to resolved.second))
         return 1
     }
 
@@ -344,12 +360,19 @@ object ModerationFeature {
         val bans = store().activeBans()
         val pageEntries = bans.drop((page - 1) * 10).take(10)
         if (pageEntries.isEmpty()) {
-            source.sendSystemMessage(Paint.gray("No active bans"))
+            source.sendSystemMessage(Lang.text("moderation.no-bans"))
             return 1
         }
         pageEntries.forEach {
             source.sendSystemMessage(
-                Paint.gray("#${it.id} ${it.targetName} — ${it.reason} (by ${it.staffName}, ${expiryLine(it.expiresAt)})"),
+                Lang.text(
+                    "moderation.ban-line",
+                    "id" to it.id,
+                    "player" to it.targetName,
+                    "reason" to it.reason,
+                    "staff" to it.staffName,
+                    "expiry" to expiryLine(it.expiresAt),
+                ),
             )
         }
         return 1
@@ -357,11 +380,11 @@ object ModerationFeature {
 
     private fun parseTail(rawTail: String?): ParsedTail {
         val tail = rawTail?.trim().orEmpty()
-        if (tail.isEmpty()) return ParsedTail(null, "No reason given")
+        if (tail.isEmpty()) return ParsedTail(null, noReason())
         val first = tail.substringBefore(' ')
         val duration = runCatching { Durations.parse(first) }.getOrNull()
         return if (duration != null || first.equals("perm", true) || first.equals("permanent", true)) {
-            val reason = tail.substringAfter(' ', "").trim().ifEmpty { "No reason given" }
+            val reason = tail.substringAfter(' ', "").trim().ifEmpty { noReason() }
             ParsedTail(duration, reason)
         } else {
             ParsedTail(null, tail)
@@ -373,13 +396,17 @@ object ModerationFeature {
     private data class ParsedTail(val duration: Long?, val reason: String)
 
     private fun durationText(duration: Long?): String =
-        duration?.let { "for ${formatDuration(it)}" } ?: "permanently"
+        duration?.let { Lang.plain("moderation.duration-for", "time" to formatDuration(it)) }
+            ?: Lang.plain("moderation.duration-permanent")
 
     private fun remaining(expiresAt: Long?): String =
-        expiresAt?.let { formatDuration((it - System.currentTimeMillis()).coerceAtLeast(0)) } ?: "permanent"
+        expiresAt?.let { formatDuration((it - System.currentTimeMillis()).coerceAtLeast(0)) } ?: Lang.plain("moderation.permanent-mute")
 
     private fun expiryLine(expiresAt: Long?): String =
-        expiresAt?.let { "Expires: ${dateFormat.format(Instant.ofEpochMilli(it))}" } ?: "Permanent"
+        expiresAt?.let { Lang.plain("moderation.expires", "date" to dateFormat.format(Instant.ofEpochMilli(it))) }
+            ?: Lang.plain("moderation.permanent-ban")
+
+    private fun noReason(): String = Lang.plain("moderation.no-reason")
 
     private fun formatDuration(millis: Long): String {
         val seconds = millis / 1_000
@@ -394,8 +421,8 @@ object ModerationFeature {
 
     private fun status(punishment: Punishment): String =
         when {
-            punishment.active -> "active"
-            punishment.liftedBy != null -> "lifted by ${punishment.liftedBy}"
-            else -> "expired"
+            punishment.active -> Lang.plain("moderation.status-active")
+            punishment.liftedBy != null -> Lang.plain("moderation.status-lifted", "staff" to punishment.liftedBy)
+            else -> Lang.plain("moderation.status-expired")
         }
 }

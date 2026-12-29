@@ -11,6 +11,7 @@ import eu.mctraveler.region.RegionFlags
 import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import eu.mctraveler.worlds.Landing
 import net.minecraft.commands.CommandSourceStack
@@ -76,7 +77,7 @@ object EmbassyCommands {
     private fun create(player: ServerPlayer): Component {
         RegionsFeature.adminGate(player)?.let { return it }
         if (EmbassiesFeature.isEmbassies(player.level())) {
-            return Paint.error("You must not be in the embassies world")
+            return Lang.error("embassy.not-in-world")
         }
         val server = player.level().server
         val level = checkNotNull(server.getLevel(EmbassiesFeature.DIMENSION)) {
@@ -87,7 +88,7 @@ object EmbassyCommands {
         EmbassyPlots.populate(level, plot)
 
         val region = Region(
-            title = "Unnamed Embassy",
+            title = Lang.plain("embassy.unnamed"),
             world = RegionWorlds.EMBASSIES,
             startX = plot.x * 16 + EmbassyPlots.GRASS_MIN,
             startZ = plot.z * 16 + EmbassyPlots.GRASS_MIN,
@@ -111,7 +112,7 @@ object EmbassyCommands {
             0.0f,
             0.0f,
         ).send(player)
-        return Paint.success("Created embassy")
+        return Lang.success("embassy.created")
     }
 
     /**
@@ -126,27 +127,25 @@ object EmbassyCommands {
         RegionsFeature.adminGate(player)?.let { return it }
         val level = player.level()
         if (!EmbassiesFeature.isEmbassies(level)) {
-            return Paint.error("You must be in the embassies world")
+            return Lang.error("embassy.in-world")
         }
         val region = RegionTracker.regionOf(player)
         if (region == null || Region.EMBASSY_FLAG !in region.flags) {
-            return Paint.error("You must be in an embassy")
+            return Lang.error("embassy.in-embassy")
         }
         if (!region.isResident(player.uuid)) {
-            return Paint.error("You are not a member of this embassy")
+            return Lang.error("embassy.not-member")
         }
         if (title != region.title) {
-            return Paint.warning(
-                "Are you sure you want to delete this embassy? The embassy build will also be " +
-                    "deleted. Click ",
-                Paint.gold.runs("/embassy delete ${region.title}")("here"),
-                " to confirm. This cannot be undone.",
+            return Lang.warning(
+                "embassy.delete-confirm",
+                "here" to Paint.runs("/embassy delete ${region.title}")(Lang.text("embassy.here")),
             )
         }
 
         EmbassyPlots.clear(level, EmbassyPlots.plotOf(player.blockX, player.blockZ))
         RegionsFeature.requireService().remove(region)
         RegionTracker.afterRemoval(level.server)
-        return Paint.success("Embassy deleted")
+        return Lang.success("embassy.deleted")
     }
 }

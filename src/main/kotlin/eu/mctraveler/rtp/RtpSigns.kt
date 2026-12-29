@@ -1,7 +1,7 @@
 package eu.mctraveler.rtp
 
 import eu.mctraveler.text.Markdown
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.SignBlockEntity
@@ -50,12 +50,13 @@ object RtpSigns {
     }
 
     /** What a blank sign is made to say when it is marked. */
-    val DEFAULT_LINES: List<Component> = listOf(
-        Paint.bold("[ Random ]"),
-        Paint.bold("[ Teleport ]"),
-        Component.empty(),
-        Paint.darkGray("right-click me"),
-    )
+    val DEFAULT_LINES: List<Component>
+        get() = listOf(
+            Lang.text("wilderness.sign-line1"),
+            Lang.text("wilderness.sign-line2"),
+            Component.empty(),
+            Lang.text("wilderness.sign-line4"),
+        )
 
     fun isMarked(sign: SignBlockEntity): Boolean = isMarked(sign.getText(SignTextSlot.FRONT))
 

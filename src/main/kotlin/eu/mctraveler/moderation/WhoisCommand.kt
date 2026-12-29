@@ -10,7 +10,7 @@ import eu.mctraveler.rank.RankFeature
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.vanish.VanishFeature
 import java.time.Instant
 import java.time.ZoneOffset
@@ -37,31 +37,54 @@ object WhoisCommand {
         val (uuid, displayName) = resolved
         val online = source.server.playerList.getPlayer(uuid)
         val players = MCTraveler.persistence?.players ?: return 0
-        source.sendSystemMessage(Paint.aqua.bold("Whois: $displayName"))
-        line(source, "Name", displayName)
-        line(source, "UUID", uuid)
-        line(source, "Rank", online?.let { RankFeature.rankOf(it) } ?: players.rank(uuid) ?: "N/A")
-        line(source, "Online", online != null)
+        source.sendSystemMessage(Lang.text("whois.title", "player" to displayName))
+        line(source, "name", displayName)
+        line(source, "uuid", uuid)
+        line(source, "rank", online?.let { RankFeature.rankOf(it) } ?: players.rank(uuid) ?: unavailable())
+        line(source, "online", online != null)
         if (online != null) {
-            line(source, "World", RegionWorlds.legacyName(online.level().dimension()))
-            line(source, "Position", blockPosition(online.blockPosition()))
-            line(source, "Vanished", VanishFeature.isVanished(online))
+            line(source, "world", RegionWorlds.legacyName(online.level().dimension()))
+            line(source, "position", blockPosition(online.blockPosition()))
+            line(source, "vanished", VanishFeature.isVanished(online))
         } else {
-            line(source, "Last seen", players.lastLogoutAt(uuid)?.let(::relative) ?: "N/A")
-            line(source, "World", players.lastLocationWorld(uuid) ?: "N/A")
-            line(source, "Position", position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid)))
+            line(source, "last-seen", players.lastLogoutAt(uuid)?.let(::relative) ?: unavailable())
+            line(source, "world", players.lastLocationWorld(uuid) ?: unavailable())
+            line(source, "position", position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid)))
         }
-        line(source, "First join", MCTraveler.persistence?.passports?.get(uuid)?.firstJoin?.let(::date) ?: "N/A")
-        line(source, "IP", players.lastIp(uuid) ?: "N/A")
-        line(source, "Crystal energy", CrystalEnergy.energyOf(players, uuid))
+        line(source, "first-join", MCTraveler.persistence?.passports?.get(uuid)?.firstJoin?.let(::date) ?: unavailable())
+        line(source, "ip", players.lastIp(uuid) ?: unavailable())
+        line(source, "energy", CrystalEnergy.energyOf(players, uuid))
         val regions = residentRegions(uuid)
-        line(source, "Regions", regions.joinToString(", ").ifEmpty { "None" })
+        line(source, "regions", regions.joinToString(", ").ifEmpty { Lang.plain("whois.none") })
         val passport = MCTraveler.persistence?.passports?.get(uuid)
         if (passport != null) {
-            line(source, "Passport", "${passport.biomes.size} biomes, ${passport.dimensions.size} dimensions, ${passport.regions.size} regions, ${passport.deaths} deaths, ${passport.blocksMined} mined, ${passport.stamps.size} stamps")
+            line(
+                source,
+                "passport",
+                Lang.plain(
+                    "whois.passport-value",
+                    "biomes" to passport.biomes.size,
+                    "dimensions" to passport.dimensions.size,
+                    "regions" to passport.regions.size,
+                    "deaths" to passport.deaths,
+                    "mined" to passport.blocksMined,
+                    "stamps" to passport.stamps.size,
+                ),
+            )
         }
         val history = MCTraveler.persistence?.punishments?.history(uuid).orEmpty()
-        line(source, "Active punishments", "${history.count { it.type == PunishmentType.BAN && it.active }} bans, ${history.count { it.type == PunishmentType.MUTE && it.active }} mutes, ${history.count { it.type == PunishmentType.WARN && it.active }} warns, ${history.count { it.type == PunishmentType.NOTE && it.active }} notes")
+        fun active(type: PunishmentType) = history.count { it.type == type && it.active }
+        line(
+            source,
+            "punishments",
+            Lang.plain(
+                "whois.punishments-value",
+                "bans" to active(PunishmentType.BAN),
+                "mutes" to active(PunishmentType.MUTE),
+                "warnings" to active(PunishmentType.WARN),
+                "notes" to active(PunishmentType.NOTE),
+            ),
+        )
         return 1
     }
 
@@ -70,7 +93,7 @@ object WhoisCommand {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Paint.error("Unknown player ", Paint.red(name)))
+            source.sendFailure(Lang.error("common.unknown-player", "player" to name))
             return null
         }
         return uuid to (online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name)
@@ -89,11 +112,15 @@ object WhoisCommand {
     }
 
     private fun line(source: CommandSourceStack, label: String, value: Any?) {
-        source.sendSystemMessage(Paint(Paint.gray("$label: "), value ?: "N/A"))
+        source.sendSystemMessage(
+            Lang.text("whois.line", "label" to Lang.plain("whois.$label"), "value" to (value ?: unavailable())),
+        )
     }
 
+    private fun unavailable(): String = Lang.plain("whois.unavailable")
+
     private fun position(x: Double?, y: Double?, z: Double?): String =
-        if (x == null || y == null || z == null) "N/A" else "${x.toInt()} ${y.toInt()} ${z.toInt()}"
+        if (x == null || y == null || z == null) unavailable() else "${x.toInt()} ${y.toInt()} ${z.toInt()}"
 
     private fun blockPosition(position: net.minecraft.core.BlockPos): String =
         "${position.x} ${position.y} ${position.z}"

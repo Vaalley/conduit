@@ -2,7 +2,7 @@ package eu.mctraveler.store
 
 import eu.mctraveler.economy.Economy
 import eu.mctraveler.mixin.StoreFrameAccessor
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerPlayer
@@ -64,11 +64,11 @@ object StoreFrames {
     }
 
     /** The "Buy $<price>"/"Sell $<price>" tag: what a passer-by can do at this frame. */
-    fun tagFor(record: StoreRecord): Component = Paint(wordFor(record), " ", Paint.white(Economy.format(record.pricePerItem)))
+    fun tagFor(record: StoreRecord): Component = Lang.text("store.tag", "word" to wordFor(record), "price" to Economy.format(record.pricePerItem))
 
     /** Just the styled word — "Buy" or "Sell" — with no price, for the menu title. */
     fun wordFor(record: StoreRecord): Component = when (record.kind) {
-        StoreKind.SELL -> Paint.green.bold("Buy")
-        StoreKind.BUY -> Paint.red.bold("Sell")
+        StoreKind.SELL -> Lang.text("store.buy-word")
+        StoreKind.BUY -> Lang.text("store.sell-word")
     }
 }

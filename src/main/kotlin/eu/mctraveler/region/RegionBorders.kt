@@ -1,6 +1,6 @@
 package eu.mctraveler.region
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.EnumMap
 import java.util.IdentityHashMap
 import java.util.UUID
@@ -63,17 +63,7 @@ object RegionBorders {
 
     /** Sent when someone turns borders on. */
     private val INTRO: Component
-        get() = Paint.aqua.bold("INFO").let { prefix ->
-            Component.empty().append(prefix).append(" ").append(
-                Paint.gray(
-                    "This feature is experimental and may not render properly.\n" +
-                        "Region borders render in a radius of $RADIUS blocks around you. " +
-                        "It updates once every second when you move. Type ",
-                    Paint.darkGray("/region borders"),
-                    " again to turn back off.",
-                ),
-            )
-        }
+        get() = Lang.info("borders.intro", "radius" to RADIUS)
 
     enum class Side { WEST, EAST, NORTH, SOUTH, TOP, BOTTOM }
 
@@ -115,12 +105,12 @@ object RegionBorders {
         val shown = watching.remove(player.uuid)
         if (shown != null) {
             removeAll(player, shown)
-            return Paint.success("Region borders ", Paint.green("off"))
+            return Lang.success("borders.off")
         }
         val fresh = Shown(RegionWorlds.legacyName(player.level().dimension()))
         watching[player.uuid] = fresh
         refresh(player, fresh)
-        return Component.empty().append(Paint.success("Region borders ", Paint.green("on"))).append("\n").append(INTRO)
+        return Component.empty().append(Lang.success("borders.on")).append("\n").append(INTRO)
     }
 
     private fun onTick(server: MinecraftServer) {

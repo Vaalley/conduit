@@ -6,7 +6,7 @@ import com.mojang.brigadier.CommandDispatcher
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.command.Audience
 import eu.mctraveler.rank.RankFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.vanish.VanishFeature
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -100,12 +100,12 @@ object AdminFeature {
 
     fun toggle(player: ServerPlayer) {
         if (!StaffAccess.isStaff(player)) {
-            player.sendSystemMessage(Paint.error("You are not allowed to use admin mode"))
+            player.sendSystemMessage(Lang.error("admin.not-allowed"))
             return
         }
         if (StaffAccess.isOn(player.uuid)) {
             if (VanishFeature.isVanished(player)) {
-                player.sendSystemMessage(Paint.error("Leave vanish with ", Paint.red("/vanish"), " before turning admin mode off"))
+                player.sendSystemMessage(Lang.error("admin.leave-vanish-first"))
                 return
             }
             switchOff(player, announce = true)
@@ -122,7 +122,7 @@ object AdminFeature {
             } catch (failure: Exception) {
                 // Nothing was cleared: stay a normal player rather than risk the items.
                 AdminInventory.log("Could not save ${player.gameProfile.name}'s inventory; admin mode stays off", failure)
-                player.sendSystemMessage(Paint.error("Could not save your inventory, so admin mode stays off"))
+                player.sendSystemMessage(Lang.error("admin.save-failed"))
                 return
             }
             player.setGameMode(GameType.CREATIVE)
@@ -130,7 +130,7 @@ object AdminFeature {
         StaffAccess.setOn(player.uuid, true)
         RankFeature.resyncCommands(player)
         player.sendSystemMessage(
-            Paint.red.bold("Admin mode is ON. Don't forget to turn it off with /admin when you are done!"),
+            Lang.text("admin.on"),
         )
     }
 
@@ -150,7 +150,7 @@ object AdminFeature {
         }
         if (announce) {
             RankFeature.resyncCommands(player)
-            player.sendSystemMessage(Paint.green("Admin mode is OFF."))
+            player.sendSystemMessage(Lang.text("admin.off"))
         }
     }
 
@@ -161,7 +161,7 @@ object AdminFeature {
         try {
             AdminInventory.restore(player)
             player.setGameMode(GameType.SURVIVAL)
-            player.sendSystemMessage(Paint.gray("Your inventory from before admin mode was restored."))
+            player.sendSystemMessage(Lang.text("admin.inventory-restored"))
         } catch (failure: Exception) {
             AdminInventory.log("Could not restore ${player.gameProfile.name}'s inventory on join", failure)
         }
@@ -190,16 +190,16 @@ object AdminFeature {
     private fun returnBack(player: ServerPlayer) {
         val spot = back.remove(player.uuid)
         if (spot == null) {
-            player.sendSystemMessage(Paint.error("You have nowhere to go back to. ", Paint.red("/back"), " follows a /teleport"))
+            player.sendSystemMessage(Lang.error("admin.nowhere-back"))
             return
         }
         val level = player.level().server.getLevel(spot.dimension)
         if (level == null) {
-            player.sendSystemMessage(Paint.error("That world is not loaded any more"))
+            player.sendSystemMessage(Lang.error("admin.world-gone"))
             return
         }
         player.teleportTo(level, spot.x, spot.y, spot.z, emptySet(), spot.yRot, spot.xRot, true)
-        player.sendSystemMessage(Paint.green("Returned to where you were."))
+        player.sendSystemMessage(Lang.text("admin.returned"))
     }
 
     private fun spotOf(player: ServerPlayer) =

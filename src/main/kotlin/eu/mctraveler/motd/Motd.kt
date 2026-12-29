@@ -1,6 +1,6 @@
 package eu.mctraveler.motd
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Year
 import net.minecraft.network.chat.Component
 import net.minecraft.network.protocol.status.ServerStatus
@@ -31,11 +31,7 @@ object Motd {
      * it advances automatically: the status is rebuilt every few seconds and each
      * rebuild asks for a fresh description.
      */
-    fun description(year: Int = Year.now().value): Component = Paint(
-        Paint.green("                  play.", Paint.bold("MCTraveler"), ".eu"),
-        "\n",
-        Paint.gray("       Celebrating ${year - FOUNDING_YEAR} years of vanilla survival"),
-    )
+    fun description(year: Int = Year.now().value): Component = Lang.text("motd.text", "years" to year - FOUNDING_YEAR)
 
     /**
      * Decorates the [status] the live [server] just built: the roster is the online

@@ -1,7 +1,7 @@
 package eu.mctraveler.crystal
 
 import eu.mctraveler.region.RegionProtection
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
@@ -111,7 +111,7 @@ object CrystalFeature {
         if (server.tickCount % REGEN_CHECK_INTERVAL_TICKS != 0) return
         for (player in server.playerList.players) {
             if (!CrystalEnergy.regen(player)) continue
-            player.sendSystemMessage(Paint.info("Your energy crystal has recharged one energy"))
+            player.sendSystemMessage(Lang.info("crystal.recharged"))
         }
     }
 }

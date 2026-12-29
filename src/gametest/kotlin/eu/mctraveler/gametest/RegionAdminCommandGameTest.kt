@@ -127,7 +127,7 @@ class RegionAdminCommandGameTest {
             "the Traveler's bounds-set reply",
         )
         traveler.runCommand("rg bounds")
-        helper.assertValueEqual(
+        helper.assertSameText(
             traveler.messages.last(),
             Paint(Paint.green(region.title), " bounds: Y ", Paint.white(15), " to ", Paint.white(255)),
             "the Traveler's bounds-show reply",
@@ -153,7 +153,7 @@ class RegionAdminCommandGameTest {
             "the Donator's bounds-set reply",
         )
         donator.runCommand("rg bounds")
-        helper.assertValueEqual(
+        helper.assertSameText(
             donator.messages.last(),
             Paint(Paint.green(region.title), " bounds: Y ", Paint.white(15), " to ", Paint.white(255)),
             "the Donator's bounds-show reply",
@@ -220,7 +220,7 @@ class RegionAdminCommandGameTest {
         // region, so step up inside it before asking for the bounds.
         admin.setPos(admin.x, 100.0, admin.z)
         admin.runCommand("rg bounds")
-        helper.assertValueEqual(
+        helper.assertSameText(
             admin.messages.last(),
             Paint(
                 Paint.green("T12BndSet's Place"),
@@ -355,7 +355,7 @@ class RegionAdminCommandGameTest {
                 Paint.yellow.bold.runs("/rg locate zq7keep 2")("[Next >]"),
             ),
         )
-        helper.assertValueEqual(admin.messages.drop(before), expected.toList(), "the multi-result locate replies")
+        helper.assertSameText(admin.messages.drop(before), expected.toList(), "the multi-result locate replies")
         admin.leave()
         helper.succeed()
     }
@@ -365,7 +365,7 @@ class RegionAdminCommandGameTest {
         val admin = MessageCapturingPlayer.join(helper, "T12LocNone")
         admin.makeAdmin()
         admin.runCommand("rg locate qqqqzzzz")
-        helper.assertValueEqual(
+        helper.assertSameText(
             admin.messages.last(),
             Paint.error("No regions found matching \"qqqqzzzz\""),
             "the no-match locate reply",
