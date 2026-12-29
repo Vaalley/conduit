@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import com.mojang.brigadier.arguments.ArgumentType
+import eu.mctraveler.text.toFlatList
+import eu.mctraveler.command.parseDispatcher
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.builder.RequiredArgumentBuilder
@@ -9,6 +11,7 @@ import eu.mctraveler.rank.RankFeature
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.Commands
+import net.minecraft.commands.suggestions.CustomSuggestion
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -30,7 +33,7 @@ class HelpGameTest {
     /** Roots that are wholly admin-only. */
     private val adminRoots = listOf(
         "ban", "unban", "pardon", "banlist", "mute", "unmute", "kick", "warn", "warnings", "unwarn",
-        "history", "note", "whois", "seen", "invsee", "inspect", "lookup",
+        "history", "note", "whois", "invsee", "inspect", "lookup",
         "rank", "vanish", "embassy", "economy", "set-teleportation-crystal-energy",
     )
 
@@ -50,7 +53,7 @@ class HelpGameTest {
         val admin = MessageCapturingPlayer.join(helper, "HelpHiddenBoss")
         admin.makeAdmin()
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
+            val dispatcher = helper.level.server.commands.parseDispatcher
             for ((who, viewer) in listOf("a member" to player, "an admin" to admin)) {
                 val op = viewer === admin
                 val listed = allListedCommands(helper, viewer, op)
@@ -83,7 +86,7 @@ class HelpGameTest {
             for (name in listOf(
                 "gamemode", "give", "time", "teleport", "tp", "list", "kill", "effect", "experience", "xp",
                 "fill", "clone", "gamerule", "weather", "difficulty", "op", "deop", "whitelist", "say", "team",
-                "tag", "locate", "reload", "stop", "save-all", "data", "function", "item", "recipe",
+                "tag", "locate", "reload", "save-all", "data", "function", "item", "recipe",
             )) {
                 val reply = helpMessage(admin, "help $name", op = true).string
                 helper.assertTrue(!reply.startsWith("ERROR"), "/help $name failed: $reply")
@@ -106,7 +109,7 @@ class HelpGameTest {
         val admin = MessageCapturingPlayer.join(helper, "HelpNoTeamMsgBoss")
         admin.makeAdmin()
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
+            val dispatcher = helper.level.server.commands.parseDispatcher
             for (name in listOf("teammsg", "tm", "me")) {
                 helper.assertTrue(dispatcher.root.getChild(name) == null, "/$name is still registered")
                 for ((who, viewer) in listOf("a member" to player, "an admin" to admin)) {
@@ -125,7 +128,7 @@ class HelpGameTest {
     fun switchIsRemoved(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "HelpNoSwitch")
         try {
-            helper.assertTrue(helper.level.server.commands.dispatcher.root.getChild("switch") == null, "/switch is still registered")
+            helper.assertTrue(helper.level.server.commands.parseDispatcher.root.getChild("switch") == null, "/switch is still registered")
             helper.assertTrue("switch" !in clientRoots(helper, player), "/switch is in the client's command tree")
             helper.assertTrue("switch" !in allListedCommands(helper, player), "/switch is in /help")
             val reply = helpMessage(player, "help switch").string
@@ -148,7 +151,7 @@ class HelpGameTest {
                 helper.assertTrue(name !in member, "a non-admin's /help lists /$name")
                 helper.assertTrue(name in boss, "an admin's /help does not list /$name")
             }
-            for (name in listOf("help", "region", "msg", "balance", "rtp")) {
+            for (name in listOf("help", "region", "msg", "balance", "wilderness")) {
                 helper.assertTrue(name in member, "a non-admin's /help does not list /$name")
             }
             // Aliases are folded into their primary entry, not listed alongside it.
@@ -245,8 +248,8 @@ class HelpGameTest {
             helper.assertValueEqual(lines[1], "/region, /rg", "the names line")
             helper.assertValueEqual(
                 lines[2],
-                "Available options are: rename, add, remove, delete, start, end, extend, size, shrink, flags",
-                "a non-admin's options (no bounds/locate)",
+                "Available options are: rename, add, remove, delete, start, end, extend, size, shrink, flags, borders, bounds",
+                "a non-admin's options (borders and bounds, but no locate)",
             )
             helper.assertValueEqual(lines[3], "", "the blank line between the options and the explanation")
             helper.assertTrue(lines[4].startsWith("A region protects a piece of land"), "the explanation: '${lines[4]}'")
@@ -276,7 +279,7 @@ class HelpGameTest {
 
             val adminLines = helpMessage(admin, "help region").string.split('\n')
             helper.assertTrue(
-                adminLines[2].endsWith("shrink, flags, bounds, locate"),
+                adminLines[2].endsWith("shrink, flags, borders, bounds, locate"),
                 "an admin's options include bounds and locate: '${adminLines[2]}'",
             )
             helper.succeed()
@@ -293,8 +296,8 @@ class HelpGameTest {
         try {
             val mod = adminRoots + listOf(
                 "away", "chat", "shrug", "tableflip", "msg", "reply", "balance", "pay", "store",
-                "map", "notepad", "passport", "postcard", "rtp", "dragonfight", "norain", "region",
-                "spawn1", "spawn2",
+                "map", "notepad", "passport", "postcard", "discord", "wilderness", "dragonfight", "norain", "region",
+                "spawn1", "spawn2", "restart",
             )
             for (name in mod) {
                 val reply = helpMessage(admin, "help $name").string
@@ -353,7 +356,7 @@ class HelpGameTest {
                 helper.assertTrue(name !in memberTree, "a non-admin's client tree offers /$name")
                 helper.assertTrue(name in adminTree, "an admin's client tree lacks /$name")
             }
-            for (name in listOf("help", "region", "rg", "msg", "balance", "rtp", "away")) {
+            for (name in listOf("help", "region", "rg", "msg", "balance", "wilderness", "away")) {
                 helper.assertTrue(name in memberTree, "a non-admin's client tree lacks /$name")
             }
             // Vanilla's /help was replaced, not duplicated.
@@ -372,7 +375,7 @@ class HelpGameTest {
         val target = MessageCapturingPlayer.join(helper, "HelpRankTarget")
         try {
             PacketCapture.drain(target)
-            RankFeature.setRank(target, Rank.DONATOR)
+            RankFeature.setDonator(target, true)
             helper.assertTrue(
                 PacketCapture.drainOf<ClientboundCommandsPacket>(target).isNotEmpty(),
                 "setRank did not re-send the command tree",
@@ -462,15 +465,14 @@ class HelpGameTest {
         helper.level.server.commands.sendCommands(player)
         val packet = PacketCapture.drainOf<ClientboundCommandsPacket>(player).lastOrNull()
             ?: throw helper.assertionException("no command tree was sent to ${player.gameProfile.name}")
-        val context = Commands.createValidationContext(helper.level.server.registryAccess())
-        val root = packet.getRoot(context, object : ClientboundCommandsPacket.NodeBuilder<Any> {
+        val root = packet.getRoot(object : ClientboundCommandsPacket.NodeBuilder<Any> {
             override fun createLiteral(id: String): ArgumentBuilder<Any, *> = LiteralArgumentBuilder.literal<Any>(id)
 
             @Suppress("UNCHECKED_CAST")
             override fun createArgument(
                 id: String,
                 argumentType: ArgumentType<*>,
-                suggestionId: Identifier?,
+                suggestion: CustomSuggestion?,
             ): ArgumentBuilder<Any, *> =
                 RequiredArgumentBuilder.argument<Any, Any>(id, argumentType as ArgumentType<Any>)
 

@@ -8,6 +8,8 @@ import com.sun.net.httpserver.HttpServer
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.chat.ChatBridge
 import eu.mctraveler.chat.ChatMessage
+import eu.mctraveler.discord.DiscordLink
+import eu.mctraveler.discord.DiscordRelay
 import eu.mctraveler.passport.Passport
 import eu.mctraveler.passport.PassportEvents
 import eu.mctraveler.passport.PassportFeature
@@ -49,6 +51,7 @@ object HttpApi {
     private const val MAX_BODY_BYTES = 4096
     private const val MAX_BROADCAST_LENGTH = 256
     private const val MAX_SENDER_LENGTH = 32
+    private const val MAX_NAME_LOOKUPS = 100
 
     private val gson = GsonBuilder().serializeNulls().create()
     private val joinedAt = ConcurrentHashMap<UUID, Long>()
@@ -99,6 +102,9 @@ object HttpApi {
             server.createContext("/passport") { exchange -> handlePassport(exchange, token) }
             server.createContext("/passports/top") { exchange -> handleTop(exchange, token) }
             server.createContext("/events") { exchange -> handleEvents(exchange, token) }
+            server.createContext("/discord/requests") { exchange -> handleDiscordRequests(exchange, token) }
+            server.createContext("/discord/respond") { exchange -> handleDiscordRespond(exchange, token) }
+            server.createContext("/names") { exchange -> handleNames(exchange, token) }
             server.executor = pool
             server.start()
             httpServer = server
@@ -219,7 +225,7 @@ object HttpApi {
             return
         }
 
-        if (request?.content.isNullOrBlank()) {
+        if (request == null || (request.content.isNullOrBlank() && request.attachments.isNullOrEmpty())) {
             sendResponse(exchange, 400, "Missing or empty 'content'")
             return
         }
@@ -264,17 +270,17 @@ object HttpApi {
     }
 
     private fun broadcastMessage(request: BroadcastRequest): Component {
-        val content = Sanitize.line(checkNotNull(request.content), MAX_BROADCAST_LENGTH)
+        val content = Sanitize.line(request.content.orEmpty(), MAX_BROADCAST_LENGTH)
         val sender = request.sender?.let { Sanitize.line(it, MAX_SENDER_LENGTH) }?.takeIf(String::isNotBlank)
+        // Gson can put a null into the list, whatever the Kotlin type says.
+        val labels = request.attachments.orEmpty()
+            .filterNotNull()
+            .take(DiscordRelay.MAX_ATTACHMENTS)
+            .map { DiscordRelay.label(it.kind, it.extension) }
         if (sender == null) {
-            return Component.literal(content)
+            return Component.literal((listOf(content) + labels.map { "[$it]" }).filter(String::isNotEmpty).joinToString(" "))
         }
-        return Paint.gray(
-            "[Discord] ",
-            Paint.green(sender),
-            ": ",
-            Paint.white(content),
-        )
+        return DiscordRelay.message(sender, content, request.donator == true, request.messageUrl, labels)
     }
 
     private fun authenticate(exchange: HttpExchange, token: String): Boolean {
@@ -440,6 +446,107 @@ object HttpApi {
         sendResponse(exchange, 200, gson.toJson(response), "application/json; charset=UTF-8")
     }
 
+    /** Players who ran `/discord` and are waiting for an invite; each is handed out once. */
+    private fun handleDiscordRequests(exchange: HttpExchange, token: String) {
+        if (!authorized(exchange, token, "GET")) return
+        val requests = DiscordLink.claim().map { DiscordRequestEntry(it.uuid.toString(), it.name) }
+        sendResponse(exchange, 200, gson.toJson(DiscordRequestsResponse(requests)), "application/json; charset=UTF-8")
+    }
+
+    /** Observer's answer to a waiting `/discord` request: an invite link, or a refusal. */
+    private fun handleDiscordRespond(exchange: HttpExchange, token: String) {
+        if (!authorized(exchange, token, "POST")) return
+        val server = minecraftServer ?: run {
+            sendResponse(exchange, 503, "Server not ready")
+            return
+        }
+        val body = readBody(exchange) ?: run {
+            sendResponse(exchange, 413, "Request body too large")
+            return
+        }
+        val request = try {
+            gson.fromJson(body, DiscordRespondRequest::class.java)
+        } catch (_: Exception) {
+            null
+        }
+        val uuid = request?.uuid?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        if (request == null || uuid == null) {
+            sendResponse(exchange, 400, "Missing or invalid 'uuid'")
+            return
+        }
+        val answer: DiscordLink.Answer = when (request.status) {
+            "invite" -> {
+                val url = request.url
+                val expiresAt = request.expiresAt
+                if (url == null || expiresAt == null || !DiscordLink.isInviteUrl(url)) {
+                    sendResponse(exchange, 400, "Missing or invalid 'url' or 'expiresAt'")
+                    return
+                }
+                DiscordLink.Answer.Link(DiscordLink.Invite(url, expiresAt))
+            }
+            "refused" -> DiscordLink.Answer.Refused(
+                when (request.reason) {
+                    DiscordLink.REFUSED_ALREADY_JOINED -> DiscordLink.ALREADY_JOINED_MESSAGE
+                    else -> Sanitize.line(request.reason ?: "Observer could not create an invite.", MAX_BROADCAST_LENGTH)
+                },
+            )
+            else -> {
+                sendResponse(exchange, 400, "'status' must be 'invite' or 'refused'")
+                return
+            }
+        }
+        if (!DiscordLink.answer(uuid, answer)) {
+            sendResponse(exchange, 404, "No such request")
+            return
+        }
+        server.execute { DiscordLink.deliver(server, uuid, answer) }
+        sendResponse(exchange, 204, "")
+    }
+
+    /** The current username of each requested uuid (`?uuids=a,b,c`); unknown uuids are left out. */
+    private fun handleNames(exchange: HttpExchange, token: String) {
+        if (!authorized(exchange, token, "GET")) return
+        val uuids = queryParameter(exchange.requestURI.query, "uuids")
+            ?.split(",")
+            ?.mapNotNull { runCatching { UUID.fromString(it.trim()) }.getOrNull() }
+            ?.distinct()
+            ?.take(MAX_NAME_LOOKUPS)
+        if (uuids == null) {
+            sendResponse(exchange, 400, "Missing 'uuids'")
+            return
+        }
+        val server = minecraftServer ?: run {
+            sendResponse(exchange, 503, "Server not ready")
+            return
+        }
+        val future = CompletableFuture<String?>()
+        server.execute {
+            if (future.isCancelled) return@execute
+            try {
+                val persistence = MCTraveler.persistence ?: throw IllegalStateException("persistence is not ready")
+                val names = LinkedHashMap<String, String>()
+                for (uuid in uuids) persistence.names.usernameFor(uuid)?.let { names[uuid.toString()] = it }
+                future.complete(gson.toJson(NamesResponse(names)))
+            } catch (error: Throwable) {
+                future.completeExceptionally(error)
+            }
+        }
+        awaitJson(exchange, future, "HTTP /names failed")
+    }
+
+    /** Checks the method and token, answering 405 or 401 itself; true when the request may go on. */
+    private fun authorized(exchange: HttpExchange, token: String, method: String): Boolean {
+        if (exchange.requestMethod != method) {
+            sendResponse(exchange, 405, "Method not allowed")
+            return false
+        }
+        if (!authenticate(exchange, token)) {
+            sendResponse(exchange, 401, "Unauthorized")
+            return false
+        }
+        return true
+    }
+
     private fun awaitJson(exchange: HttpExchange, future: CompletableFuture<String?>, label: String) {
         try {
             val json = future.get(REQUEST_TIMEOUT_SECONDS, TimeUnit.SECONDS)
@@ -502,7 +609,26 @@ object HttpApi {
     private data class BroadcastRequest(
         val sender: String?,
         val content: String?,
+        val donator: Boolean?,
+        val messageUrl: String?,
+        val attachments: List<BroadcastAttachment?>?,
     )
+
+    private data class BroadcastAttachment(val kind: String?, val extension: String?)
+
+    private data class DiscordRequestEntry(val uuid: String, val name: String)
+
+    private data class DiscordRequestsResponse(val requests: List<DiscordRequestEntry>)
+
+    private data class DiscordRespondRequest(
+        val uuid: String?,
+        val status: String?,
+        val url: String?,
+        val expiresAt: Long?,
+        val reason: String?,
+    )
+
+    private data class NamesResponse(val names: Map<String, String>)
 
     private data class TopResponse(
         val by: String,

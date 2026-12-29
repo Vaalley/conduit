@@ -101,7 +101,7 @@ object ChunkProbeMain {
         }
         println("  root keys        : ${tag.keySet().sorted()}")
         println("  DataVersion      : ${tag.getIntOr("DataVersion", -1)}")
-        println("  Status (root)    : ${tag.getStringOr("Status", "<absent>")}")
+        println("  Status (root)    : ${tag.getStringOr("status", tag.getStringOr("Status", "<absent>"))}")
         val level = tag.getCompoundOrEmpty("Level")
         if (!level.isEmpty) {
             println("  Level keys       : ${level.keySet().sorted()}")

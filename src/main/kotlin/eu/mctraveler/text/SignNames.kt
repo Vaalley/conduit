@@ -7,7 +7,7 @@ import java.util.function.BiFunction
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.minecraft.core.BlockPos
-import net.minecraft.core.RegistryAccess
+import net.minecraft.core.HolderGetter
 import net.minecraft.nbt.NbtOps
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
@@ -168,6 +168,8 @@ object SignNames {
     fun personalizeSignsForViewer(viewer: ServerPlayer, packet: Packet<*>): Packet<*> {
         when (packet) {
             is ClientboundBlockEntityDataPacket -> {
+                // The colour-codes version of a sign for the editor is left exactly as built.
+                if (SignEditCodes.isSendingCodes()) return packet
                 if (tokenChunks.isEmpty()) return packet
                 if (!isSignType(packet.type)) return packet
                 val sign = viewer.level().getBlockEntity(packet.pos) as? SignBlockEntity ?: return packet
@@ -230,7 +232,7 @@ object SignNames {
         if (front == null && back == null) return null
         return ClientboundBlockEntityDataPacket.create(
             sign,
-            BiFunction { blockEntity, registryAccess: RegistryAccess ->
+            BiFunction { blockEntity, registryAccess: HolderGetter.Provider ->
                 val tag = blockEntity.getUpdateTag(registryAccess)
                 val ops = registryAccess.createSerializationContext(NbtOps.INSTANCE)
                 // A viewer's own name is trusted (it is their own game profile), but

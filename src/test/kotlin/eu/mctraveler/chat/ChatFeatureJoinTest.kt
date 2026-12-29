@@ -1,6 +1,7 @@
 package eu.mctraveler.chat
 
 import net.minecraft.ChatFormatting
+import eu.mctraveler.text.toFlatList
 import net.minecraft.network.chat.TextColor
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test

@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.crystal.CrystalEnergy
+import eu.mctraveler.command.parseDispatcher
 import eu.mctraveler.crystal.CrystalFeature
 import eu.mctraveler.crystal.CrystalItem
 import eu.mctraveler.crystal.CrystalMenu
@@ -653,7 +654,7 @@ class CrystalMenuGameTest {
                     listOf("Teleporting in 3...", "Teleporting in 2...", "Teleporting in 1..."),
                     "the count spoken to the player",
                 )
-                val spawn = helper.level.server.overworld().respawnData.pos()
+                val spawn = eu.mctraveler.crystal.CrystalSpawns.definitions()[1]
                 val distance = hypot(player.x - spawn.x, player.z - spawn.z)
                 helper.assertTrue(
                     distance >= RtpConfig.settings().minDistance - 1,
@@ -684,7 +685,7 @@ class CrystalMenuGameTest {
             player.containerMenu.clicked(WILDERNESS_SLOT, 0, ContainerInput.PICKUP, player)
             helper.assertOnlyMessage(
                 player,
-                Paint.error("You can use /rtp again in ", Paint.gold("5m")),
+                Paint.error("You can use /wilderness again in ", Paint.gold("5m")),
                 "the cooldown refusal",
             )
             helper.assertValueEqual(CrystalEnergy.energyOf(player), 5, "energy after a refused Wilderness")
@@ -806,7 +807,7 @@ class CrystalMenuGameTest {
                     )
                     helper.assertValueEqual(
                         invitation!!.string,
-                        "INFO TCAsker wants to teleport to you - click here to accept",
+                        "INFO TCAsker wants to teleport to you. Click here to accept",
                         "the invitation text",
                     )
                     // The INFO prefix is not clickable and never was — Nucleus
@@ -898,11 +899,7 @@ class CrystalMenuGameTest {
                 acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} TCNoEnergyA")
                 helper.runAfterDelay(1) {
                     try {
-                        helper.assertOnlyMessage(
-                            acceptor,
-                            Paint.error("No request found"),
-                            "the no-energy request should be consumed",
-                        )
+                        helper.assertTrue(!CrystalRequests.hasOpenRequest(acceptor.uuid), "the no-energy request should be consumed")
                         helper.succeed()
                     } finally {
                         requester.leave()
@@ -971,11 +968,7 @@ class CrystalMenuGameTest {
                 acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} TCLateA")
                 helper.runAfterDelay(1) {
                     try {
-                        helper.assertOnlyMessage(
-                            acceptor,
-                            Paint.error("No request found"),
-                            "a timed-out request should have been consumed",
-                        )
+                        helper.assertTrue(!CrystalRequests.hasOpenRequest(acceptor.uuid), "a timed-out request should have been consumed")
                         helper.succeed()
                     } finally {
                         requester.leave()
@@ -993,6 +986,9 @@ class CrystalMenuGameTest {
     @GameTest(maxTicks = 200)
     fun acceptingSomeoneWhoIsNotOnlineSaysSo(helper: GameTestHelper) {
         val acceptor = MessageCapturingPlayer.join(helper, "TCGhostB")
+        val other = MessageCapturingPlayer.join(helper, "TCGhostC")
+        CrystalRequests.clear()
+        other.asksToTeleportTo(acceptor)
         acceptor.messages.clear()
 
         acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} NotHere")
@@ -1005,6 +1001,7 @@ class CrystalMenuGameTest {
                 )
                 helper.succeed()
             } finally {
+                other.leave()
                 acceptor.leave()
             }
         }
@@ -1015,6 +1012,8 @@ class CrystalMenuGameTest {
         val stranger = MessageCapturingPlayer.join(helper, "TCNoReqA")
         val acceptor = MessageCapturingPlayer.join(helper, "TCNoReqB")
         CrystalRequests.clear()
+        val other = MessageCapturingPlayer.join(helper, "TCNoReqC")
+        other.asksToTeleportTo(acceptor)
         acceptor.messages.clear()
 
         acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} TCNoReqA")
@@ -1027,6 +1026,7 @@ class CrystalMenuGameTest {
                 )
                 helper.succeed()
             } finally {
+                other.leave()
                 stranger.leave()
                 acceptor.leave()
             }
@@ -1034,19 +1034,18 @@ class CrystalMenuGameTest {
     }
 
     @GameTest(maxTicks = 200)
-    fun theWrongArityIsAnsweredWithSilence(helper: GameTestHelper) {
-        // Nucleus cancelled the event and returned; the command exists nowhere,
-        // so vanilla has nothing to complain about either.
+    fun acceptingWithNothingOpenDoesNothing(helper: GameTestHelper) {
+        // The command is not even available without an open request.
         val player = MessageCapturingPlayer.join(helper, "TCArity")
+        CrystalRequests.clear()
         player.messages.clear()
 
         player.runsHiddenCommand(CrystalRequests.ACCEPT_COMMAND)
-        player.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} one two")
         helper.runAfterDelay(1) {
             try {
                 helper.assertTrue(
-                    player.spokenMessages().isEmpty(),
-                    "a malformed accept said ${player.spokenMessages().map { it.string }}",
+                    player.spokenMessages().none { it.string.contains("Request accepted") },
+                    "a bare accept with nothing open accepted something: ${player.spokenMessages().map { it.string }}",
                 )
                 helper.succeed()
             } finally {
@@ -1092,23 +1091,92 @@ class CrystalMenuGameTest {
     // ---- deviation 8, and story 36 ----
 
     @GameTest
-    fun theAcceptCommandIsInNoCommandTree(helper: GameTestHelper) {
-        val player = MessageCapturingPlayer.join(helper, "TCHidden")
+    fun theAcceptCommandIsOnlyAvailableWhileARequestIsOpen(helper: GameTestHelper) {
+        val asker = MessageCapturingPlayer.join(helper, "TCAvailA")
+        val player = MessageCapturingPlayer.join(helper, "TCAvailB")
         try {
-            val dispatcher = helper.level.server.commands.dispatcher
-            helper.assertTrue(
-                dispatcher.root.getChild(CrystalRequests.ACCEPT_COMMAND) == null,
-                "${CrystalRequests.ACCEPT_COMMAND} is registered, so it would tab-complete (deviation 8)",
-            )
-            helper.assertTrue(
-                player.suggestionsFor(CrystalRequests.ACCEPT_COMMAND.dropLast(6)).none {
-                    it.contains(CrystalRequests.ACCEPT_COMMAND)
-                },
-                "the accept command was offered as a completion",
-            )
+            CrystalRequests.clear()
+            val root = helper.level.server.commands.parseDispatcher.root.getChild(CrystalRequests.ACCEPT_COMMAND)
+            helper.assertTrue(root != null, "${CrystalRequests.ACCEPT_COMMAND} is not registered")
+            helper.assertTrue(!CrystalRequests.hasOpenRequest(player.uuid), "a request was open before anyone asked")
+            asker.asksToTeleportTo(player)
+            helper.assertTrue(CrystalRequests.hasOpenRequest(player.uuid), "no request open after asking")
+            helper.assertTrue(!CrystalRequests.hasOpenRequest(asker.uuid), "the requester has a request open to them")
             helper.succeed()
         } finally {
+            CrystalRequests.clear()
+            asker.leave()
             player.leave()
+        }
+    }
+
+    @GameTest(maxTicks = 300)
+    fun aBareAcceptTakesEveryOpenRequestButANamedOneTakesOnlyThat(helper: GameTestHelper) {
+        val a = MessageCapturingPlayer.join(helper, "TCAllA")
+        val b = MessageCapturingPlayer.join(helper, "TCAllB")
+        val c = MessageCapturingPlayer.join(helper, "TCAllC")
+        val acceptor = MessageCapturingPlayer.join(helper, "TCAllT")
+        CrystalRequests.clear()
+        for (p in listOf(a, b, c)) {
+            CrystalEnergy.setEnergy(p, 5)
+            p.standAt(helper, 0.0, 1.0, 0.0)
+        }
+        acceptor.standAt(helper, 4.0, 1.0, 4.0)
+        a.asksToTeleportTo(acceptor)
+        b.asksToTeleportTo(acceptor)
+        c.asksToTeleportTo(acceptor)
+
+        // A named accept leaves the others standing.
+        acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} TCAllA")
+        helper.assertTrue(CrystalRequests.hasOpenRequest(acceptor.uuid), "the named accept took everything")
+        // A bare one takes the rest.
+        acceptor.runsHiddenCommand(CrystalRequests.ACCEPT_COMMAND)
+        helper.assertTrue(!CrystalRequests.hasOpenRequest(acceptor.uuid), "the bare accept left requests open")
+
+        helper.runAfterDelay(AFTER_COUNTDOWN) {
+            try {
+                for (p in listOf(a, b, c)) {
+                    helper.assertTrue(
+                        p.position().distanceTo(acceptor.position()) < 1.0,
+                        "${p.gameProfile.name} is at ${p.position()}, not at ${acceptor.position()}",
+                    )
+                    helper.assertValueEqual(CrystalEnergy.energyOf(p), 4, "${p.gameProfile.name}'s energy")
+                }
+                helper.succeed()
+            } finally {
+                a.leave()
+                b.leave()
+                c.leave()
+                acceptor.leave()
+            }
+        }
+    }
+
+    @GameTest(maxTicks = 300)
+    fun theRequesterLandsWhereTheRequestWasAcceptedNotWhereTheAcceptorWentNext(helper: GameTestHelper) {
+        val requester = MessageCapturingPlayer.join(helper, "TCSpotA")
+        val acceptor = MessageCapturingPlayer.join(helper, "TCSpotB")
+        CrystalRequests.clear()
+        CrystalEnergy.setEnergy(requester, 5)
+        requester.standAt(helper, 0.0, 1.0, 0.0)
+        acceptor.standAt(helper, 3.0, 1.0, 3.0)
+        requester.asksToTeleportTo(acceptor)
+        acceptor.runsHiddenCommand("${CrystalRequests.ACCEPT_COMMAND} TCSpotA")
+        val acceptedAt = acceptor.position()
+        // Walks off during the countdown.
+        acceptor.standAt(helper, 6.0, 1.0, 6.0)
+
+        helper.runAfterDelay(AFTER_COUNTDOWN) {
+            try {
+                helper.assertTrue(
+                    requester.position().distanceTo(acceptedAt) < 1.0,
+                    "the requester is at ${requester.position()}, not where it was accepted ($acceptedAt)",
+                )
+                helper.succeed()
+            } finally {
+                requester.leave()
+                acceptor.leave()
+            }
         }
     }
 
@@ -1235,12 +1303,9 @@ private fun MessageCapturingPlayer.usesCrystalOn(
     return gameMode.useItemOn(this, level(), mainHandItem, InteractionHand.MAIN_HAND, hit)
 }
 
-/**
- * Sends the accept command as the invitation's click event does: a raw command
- * packet, since no dispatcher knows this command (deviation 8).
- */
+/** Runs the accept command the way the invitation's click event does. */
 private fun MessageCapturingPlayer.runsHiddenCommand(command: String) {
-    connection.handleChatCommand(ServerboundChatCommandPacket(command))
+    runCommand(command)
 }
 
 /** Drives the whole ask, without going through the menu. */

@@ -1,6 +1,8 @@
 package eu.mctraveler.passport
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.MCTraveler
@@ -11,7 +13,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerPlayer
 
@@ -27,9 +29,9 @@ object PassportCommand {
                         Commands.literal("text")
                             .executes { context -> showText(context, context.source.playerOrException.gameProfile.name) }
                             .then(
-                                Commands.argument("player", StringArgumentType.word())
-                                    .suggests { context, builder ->
-                                        SharedSuggestionProvider.suggest(
+                                Commands.argument("player", StringArgument.word())
+                                    .suggestsOnServer { context, builder ->
+                                        SuggestionContext.suggest(
                                             context.source.server.playerList.players.map { it.gameProfile.name },
                                             builder,
                                         )
@@ -40,9 +42,9 @@ object PassportCommand {
                             ),
                     )
                     .then(
-                        Commands.argument("player", StringArgumentType.word())
-                            .suggests { context, builder ->
-                                SharedSuggestionProvider.suggest(
+                        Commands.argument("player", StringArgument.word())
+                            .suggestsOnServer { context, builder ->
+                                SuggestionContext.suggest(
                                     context.source.server.playerList.players.map { it.gameProfile.name },
                                     builder,
                                 )

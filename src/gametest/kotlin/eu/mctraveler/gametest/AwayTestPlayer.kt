@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import com.mojang.authlib.GameProfile
+import eu.mctraveler.command.parseDispatcher
 import net.minecraft.core.UUIDUtil
 import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.network.Connection
@@ -38,7 +39,7 @@ class AwayTestPlayer private constructor(
     /** Runs a command exactly as if this player had typed it (the mod's command seam). */
     fun runCommand(command: String) {
         val commands = level().server.commands
-        commands.performCommand(commands.dispatcher.parse(command, createCommandSourceStack()), command)
+        commands.performPrefixedCommand(createCommandSourceStack(), command)
     }
 
     /** Leaves the server through the real path, firing the same events a client quit would. */
@@ -55,14 +56,14 @@ class AwayTestPlayer private constructor(
             level.server.playerList.placeNewPlayer(
                 HeadlessConnection(),
                 player,
-                CommonListenerCookie(profile, 0, player.clientInformation(), false),
+                CommonListenerCookie.createInitial(profile, false),
             )
             return player
         }
     }
 
     /** A connection with no netty channel: packets queue harmlessly, nothing is transmitted. */
-    private class HeadlessConnection : Connection(PacketFlow.SERVERBOUND) {
+    private class HeadlessConnection : TestConnection() {
         // The vanilla implementation reconfigures the (nonexistent) channel's pipeline.
         override fun <T : PacketListener> setupInboundProtocol(protocolInfo: ProtocolInfo<T>, packetListener: T) {}
     }

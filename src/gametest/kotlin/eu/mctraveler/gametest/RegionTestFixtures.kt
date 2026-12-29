@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.region.Region
+import eu.mctraveler.command.parseDispatcher
 import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
@@ -67,7 +68,5 @@ fun MessageCapturingPlayer.wasRefusedBy(title: String): Boolean =
  * (no leading slash), with the cursor at the end of what they have typed.
  */
 fun MessageCapturingPlayer.suggestionsFor(command: String): List<String> {
-    val dispatcher = level().server.commands.dispatcher
-    val parsed = dispatcher.parse(command, createCommandSourceStack())
-    return dispatcher.getCompletionSuggestions(parsed).join().list.map { it.text }
+    return suggestionsOf(this, command)
 }

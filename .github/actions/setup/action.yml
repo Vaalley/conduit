@@ -8,8 +8,8 @@ runs:
       id: mcaselector
       uses: actions/cache@v4
       with:
-        path: .tools/mcaselector-2.8-mctraveler1.jar
-        key: mcaselector-2.8-${{ hashFiles('gradle/mcaselector/2.8-mctraveler1.patch') }}
+        path: .tools/mcaselector-2.8-mctraveler2.jar
+        key: mcaselector-2.8-${{ hashFiles('gradle/mcaselector/2.8-mctraveler2.patch') }}
 
     - name: Set up JDK 21 (MCA Selector build)
       if: steps.mcaselector.outputs.cache-hit != 'true'
@@ -23,7 +23,7 @@ runs:
       shell: bash
       run: |
         git clone --depth 1 --branch 2.8 https://github.com/Querz/mcaselector.git "$RUNNER_TEMP/mcaselector"
-        git -C "$RUNNER_TEMP/mcaselector" apply "$GITHUB_WORKSPACE/gradle/mcaselector/2.8-mctraveler1.patch"
+        git -C "$RUNNER_TEMP/mcaselector" apply "$GITHUB_WORKSPACE/gradle/mcaselector/2.8-mctraveler2.patch"
         "$RUNNER_TEMP/mcaselector/gradlew" -p "$RUNNER_TEMP/mcaselector" --no-daemon shadowJar
         mkdir -p "$(dirname "$MCA_SELECTOR_JAR")"
         cp "$RUNNER_TEMP/mcaselector/build/libs/mcaselector-2.8-all.jar" "$MCA_SELECTOR_JAR"

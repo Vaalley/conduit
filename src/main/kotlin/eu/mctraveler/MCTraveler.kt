@@ -54,7 +54,10 @@ object MCTraveler : ModInitializer {
         ChatBridge.register()
         AwayFeature.register()
         eu.mctraveler.rank.RankFeature.register()
+        eu.mctraveler.admin.AdminFeature.register()
+        eu.mctraveler.crystal.SetSpawnCommand.register()
         NoRain.register()
+        eu.mctraveler.seen.SeenCommand.register()
         eu.mctraveler.text.SignNames.register()
 
 
@@ -91,6 +94,7 @@ object MCTraveler : ModInitializer {
         StoreFeature.register()
         eu.mctraveler.rtp.RtpFeature.register()
         eu.mctraveler.dragonfight.DragonFightFeature.register()
+        eu.mctraveler.discord.DiscordLink.register()
         HttpApi.register()
         eu.mctraveler.help.HelpCommand.register()
         MapCommand.register()

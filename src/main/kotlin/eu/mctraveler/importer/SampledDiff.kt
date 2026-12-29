@@ -468,7 +468,8 @@ class SampledDiff(
     private fun compounds(list: ListTag): List<CompoundTag> =
         (0 until list.size).map(list::getCompoundOrEmpty)
 
-    private fun status(chunk: CompoundTag): String = fieldsOf(chunk).of.getStringOr(STATUS, "")
+    /** A chunk's generation status: `status` since 26.4, `Status` in a chunk saved before it. */
+    private fun status(chunk: CompoundTag): String = fieldsOf(chunk).of.let { it.getStringOr(STATUS, it.getStringOr(LEGACY_STATUS, "")) }
 
     /**
      * Where a chunk keeps its own fields, and what it calls two of them.
@@ -557,7 +558,8 @@ class SampledDiff(
         const val ENTITY_POSITION = "Pos"
         const val CHUNK_X = "xPos"
         const val CHUNK_Z = "zPos"
-        const val STATUS = "Status"
+        const val STATUS = "status"
+        const val LEGACY_STATUS = "Status"
         const val ID = "id"
         const val UNNAMED = "an entity with no id"
         const val VANILLA_NAMESPACE = "minecraft:"

@@ -21,9 +21,9 @@ import net.minecraft.server.network.ServerLoginPacketListenerImpl
 
 /**
  * The two aliased identities at the real login seam (spec User Story 42): the
- * vanilla login listener's `startClientVerification` is the single funnel every
- * login path (Mojang auth thread, offline, singleplayer) passes through, and the
- * profile it stores is the identity all downstream state keys to — the
+ * vanilla login listener stores the login profile in `applyConnectionEncryption`
+ * (Mojang auth thread) or `startOfflineClientVerification` (offline,
+ * singleplayer), and the profile it stores is the identity all downstream state keys to — the
  * ServerPlayer, its playerdata file, the tab list, and the mod's name cache.
  *
  * The login tests drive a fresh listener through `handleHello` on the live
@@ -66,7 +66,7 @@ class IdentityRemapGameTest {
      * The skin half of ticket 21. The Mojang-signed `textures` property is what
      * makes an aliased player render as themselves, and it only survives if the
      * login swap carries the authenticated profile's property map across. This
-     * drives `startClientVerification` — the swap's own hook point — with a
+     * drives `applyConnectionEncryption` — the swap's online hook point — with a
      * property-bearing profile, exactly as the Mojang auth thread does.
      */
     @GameTest
@@ -192,7 +192,7 @@ class IdentityRemapGameTest {
     /**
      * Runs a fresh vanilla login listener through the hello handshake for
      * [username] and returns the profile it will verify the client as — the
-     * `authenticatedProfile` field, read reflectively because vanilla exposes
+     * `resolvedUserProfile` field, read reflectively because vanilla exposes
      * no accessor before the ServerPlayer exists (runtime names are Mojang
      * mappings under the no-remap toolchain, so the name is stable).
      */
@@ -205,7 +205,7 @@ class IdentityRemapGameTest {
     }
 
     /**
-     * Runs a fresh login listener's `startClientVerification` on [authenticated]
+     * Runs a fresh login listener's `applyConnectionEncryption` on [authenticated]
      * — the call the Mojang auth thread makes with the profile it got back from
      * the session server, properties and all — and returns the profile the
      * listener will verify the client as. Private in vanilla, so invoked
@@ -214,10 +214,13 @@ class IdentityRemapGameTest {
      */
     private fun verifiedProfileFor(helper: GameTestHelper, authenticated: GameProfile): GameProfile {
         val listener = newLoginListener(helper)
-        val method = ServerLoginPacketListenerImpl::class.java
-            .getDeclaredMethod("startClientVerification", GameProfile::class.java)
+        val method = ServerLoginPacketListenerImpl::class.java.getDeclaredMethod(
+            "applyConnectionEncryption",
+            GameProfile::class.java,
+            net.minecraft.util.crypto.SessionKeys::class.java,
+        )
         method.isAccessible = true
-        method.invoke(listener, authenticated)
+        method.invoke(listener, authenticated, null)
         return verifiedProfileOf(listener) {
             "client verification did not start for ${authenticated.name()}"
         }
@@ -230,7 +233,7 @@ class IdentityRemapGameTest {
     )
 
     /**
-     * The listener's `authenticatedProfile` field, read reflectively because
+     * The listener's `resolvedUserProfile` field, read reflectively because
      * vanilla exposes no accessor before the ServerPlayer exists (runtime names
      * are Mojang mappings under the no-remap toolchain, so the name is stable).
      */
@@ -238,7 +241,7 @@ class IdentityRemapGameTest {
         listener: ServerLoginPacketListenerImpl,
         missing: () -> String,
     ): GameProfile {
-        val field = ServerLoginPacketListenerImpl::class.java.getDeclaredField("authenticatedProfile")
+        val field = ServerLoginPacketListenerImpl::class.java.getDeclaredField("resolvedUserProfile")
         field.isAccessible = true
         return checkNotNull(field.get(listener) as GameProfile?, missing)
     }

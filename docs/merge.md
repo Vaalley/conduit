@@ -94,7 +94,7 @@ production, so it sees every Region including the imported Embassies.
 The merge does not move chunks itself — MCA Selector does, and its per-version relocation chain
 is what copes with Secondary's chunks being a mixture of DataVersions, because vanilla only
 upgrades a chunk when something loads it. **It is not a released MCA Selector.** It is a local
-build of the 2.8 tag with `gradle/mcaselector/2.8-mctraveler1.patch` applied, pinned by path and
+build of the 2.8 tag with `gradle/mcaselector/2.8-mctraveler2.patch` applied, pinned by path and
 sha256 in `gradle/merge-worlds.gradle.kts`, and run headless as a subprocess.
 
 **Why it is patched.** Released 2.8 has defects that make it unusable here, all found by this
@@ -122,7 +122,7 @@ correct instruction is:
 and follow what it says. For reference that is: clone the 2.8 tag to
 `~/.mctraveler/src/mcaselector`, `git apply` the patch, `./gradlew shadowJar`, and copy
 `build/libs/mcaselector-2.8-all.jar` to
-`~/.mctraveler/tools/mcaselector-2.8-mctraveler1.jar`. It needs a JDK 21 and it downloads JavaFX,
+`~/.mctraveler/tools/mcaselector-2.8-mctraveler2.jar`. It needs a JDK 21 and it downloads JavaFX,
 which its build needs even though the merge only ever runs it headless. Pass
 `-PmcaSelectorJar=<path>` if you keep it somewhere else.
 
@@ -522,7 +522,7 @@ What to do about it, in order:
 1. **Nothing, during the window.** The run is good. Do not stop it, and do not try to widen the
    patch at 2am.
 2. **Afterwards, record the field names.** They are the whole value of the section: each names a
-   field to add to `gradle/mcaselector/2.8-mctraveler1.patch`, keyed by NBT name rather than by
+   field to add to `gradle/mcaselector/2.8-mctraveler2.patch`, keyed by NBT name rather than by
    entity id.
 3. **Expect it to be non-zero on the first real run.** The tool's *block entity* switch was
    deliberately left unfixed, so that the completion pass was proved against a defect that is

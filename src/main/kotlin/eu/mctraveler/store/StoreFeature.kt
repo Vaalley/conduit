@@ -1,6 +1,9 @@
 package eu.mctraveler.store
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.playerGate
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -122,7 +125,7 @@ object StoreFeature {
                 .then(
                     Commands.literal("create")
                         .then(
-                            Commands.argument("price", StringArgumentType.word())
+                            Commands.argument("price", StringArgument.word())
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
@@ -135,7 +138,7 @@ object StoreFeature {
                 .then(
                     Commands.literal("buy")
                         .then(
-                            Commands.argument("price", StringArgumentType.word())
+                            Commands.argument("price", StringArgument.word())
                                 .executes { context ->
                                     reply(context) {
                                         val value = price(context)
@@ -144,7 +147,7 @@ object StoreFeature {
                                     }
                                 }
                                 .then(
-                                    Commands.argument("max", IntegerArgumentType.integer(1))
+                                    Commands.argument("max", IntegerArgument.integer(1))
                                         .executes { context ->
                                             reply(context) {
                                                 create(
@@ -171,7 +174,7 @@ object StoreFeature {
                     // Hidden from the command tree for non-admins — same shape as
                     // /vanish: a stranger never even sees it in tab-completion.
                     Commands.literal("admin")
-                        .requires { source -> source.player?.let(RegionsFeature::isAdmin) ?: true }
+                        .requires(playerGate(RegionsFeature::isAdmin))
                         .executes { context -> reply(context) { toggleAdminMode(it) } },
                 )
                 .then(

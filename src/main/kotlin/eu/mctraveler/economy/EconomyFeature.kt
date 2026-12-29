@@ -1,6 +1,10 @@
 package eu.mctraveler.economy
 
 import eu.mctraveler.command.Audience
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import net.minecraft.commands.suggestions.SuggestionContext
 import com.mojang.authlib.GameProfile
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.CommandDispatcher
@@ -49,7 +53,7 @@ import net.minecraft.world.item.component.ResolvableProfile
  */
 object EconomyFeature {
     private val players = SuggestionProvider<CommandSourceStack> { context, builder ->
-        net.minecraft.commands.SharedSuggestionProvider.suggest(
+        SuggestionContext.suggest(
             context.source.server.playerList.players.map { it.gameProfile.name },
             builder,
         )
@@ -81,7 +85,7 @@ object EconomyFeature {
                     Commands.literal("history")
                         .executes { ctx -> history(ctx, null, 1) }
                         .then(
-                            Commands.argument("page", IntegerArgumentType.integer(1))
+                            Commands.argument("page", IntegerArgument.integer(1))
                                 .executes { ctx ->
                                     history(
                                         ctx,
@@ -92,10 +96,10 @@ object EconomyFeature {
                         )
                         .then(
                             Commands.argument("player", GameProfileArgument.gameProfile())
-                                .suggests(players)
+                                .suggestsOnServer(players)
                                 .executes { ctx -> history(ctx, profile(ctx), 1) }
                                 .then(
-                                    Commands.argument("page", IntegerArgumentType.integer(1))
+                                    Commands.argument("page", IntegerArgument.integer(1))
                                         .executes { ctx ->
                                             history(
                                                 ctx,
@@ -108,10 +112,10 @@ object EconomyFeature {
                 )
                 .then(
                     Commands.argument("player", GameProfileArgument.gameProfile())
-                        .suggests(players)
+                        .suggestsOnServer(players)
                         .executes { ctx ->
                             reply(ctx) { sender ->
-                                RegionsFeature.adminGate(sender)?.let { return@reply it }
+                                RegionsFeature.fullAdminGate(sender)?.let { return@reply it }
                                 val target = profile(ctx) ?: return@reply Paint.error("Player not found")
                                 Paint.balance(target.name(), " has ", Economy.format(economy().balanceOf(target.id())))
                             }
@@ -128,10 +132,10 @@ object EconomyFeature {
         dispatcher.register(
             Commands.literal("pay")
                 .then(
-                    Commands.argument("player", StringArgumentType.word())
-                        .suggests(players)
+                    Commands.argument("player", StringArgument.word())
+                        .suggestsOnServer(players)
                         .then(
-                            Commands.argument("amount", StringArgumentType.word())
+                            Commands.argument("amount", StringArgument.word())
                                 .executes { ctx ->
                                     reply(ctx) {
                                         val value = amount(ctx, 1)
@@ -156,13 +160,13 @@ object EconomyFeature {
         mutation: (UUID, Long, ServerPlayer) -> Unit,
     ) = Commands.literal(literal).then(
         Commands.argument("player", GameProfileArgument.gameProfile())
-            .suggests(players)
+            .suggestsOnServer(players)
             .then(
-                Commands.argument("amount", StringArgumentType.word())
+                Commands.argument("amount", StringArgument.word())
                     .executes { ctx ->
                         reply(ctx) { sender ->
                             val target = profile(ctx) ?: return@reply Paint.error("Player not found")
-                            RegionsFeature.adminGate(sender)?.let { return@reply it }
+                            RegionsFeature.fullAdminGate(sender)?.let { return@reply it }
                             val value = amount(ctx, minimum)
                                 ?: return@reply Paint.error("Amount must be a number like 12.50")
                             mutation(target.id(), value, sender)
@@ -176,7 +180,8 @@ object EconomyFeature {
             ),
     )
 
-    private fun drainJoins(server: MinecraftServer) {
+    /** Public for tests: pays out any join bonus still queued, so a test can set balances afterwards. */
+    fun drainJoins(server: MinecraftServer) {
         while (true) {
             val pending = pendingJoins.removeFirstOrNull() ?: break
             val uuid = pending.uuid
@@ -228,7 +233,7 @@ object EconomyFeature {
         val sender = context.source.playerOrException
         val actual = target ?: NameAndId(sender.uuid, sender.gameProfile.name)
         if (actual.id() != sender.uuid) {
-            RegionsFeature.adminGate(sender)?.let {
+            RegionsFeature.fullAdminGate(sender)?.let {
                 sender.sendSystemMessage(it)
                 return Command.SINGLE_SUCCESS
             }
@@ -262,7 +267,7 @@ object EconomyFeature {
     }
 
     private fun stats(player: ServerPlayer): Int {
-        RegionsFeature.adminGate(player)?.let {
+        RegionsFeature.fullAdminGate(player)?.let {
             player.sendSystemMessage(it)
             return Command.SINGLE_SUCCESS
         }

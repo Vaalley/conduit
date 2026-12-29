@@ -125,7 +125,7 @@ object RegionProtection {
      * outside the region is still refused (the Portal captured the feet region
      * and so had this gap).
      */
-    private val pendingContainerRegion = HashMap<UUID, Pair<Region, Long>>()
+    private val pendingContainerRegion = HashMap<UUID, Pair<Region?, Long>>()
 
     /**
      * Last refusal-message tick per player and live region identity. Identity
@@ -208,15 +208,19 @@ object RegionProtection {
         !stack.isEmpty && itemExemptions.any { it(stack) }
 
     /**
-     * Whether [player] may change what is inside [region] — a resident, or
-     * anyone at all when the region is `PUBLIC`. A null region is unprotected
+     * Whether [player] may change what is inside [region] — a resident, anyone at all
+     * when the region is `PUBLIC`, or only staff in admin mode when it is an `ADMIN` region. A null region is unprotected
      * ground.
      *
      * Admins are deliberately absent: operator status bypasses region
      * *management* (see [RegionsFeature.isAdmin]) and never protection itself.
      */
-    fun canModifyRegion(player: ServerPlayer, region: Region?): Boolean =
-        region == null || region.isResident(player.uuid) || PUBLIC in region.flags
+    fun canModifyRegion(player: ServerPlayer, region: Region?): Boolean = when {
+        region == null -> true
+        // An admin region belongs to nobody: its members do not count, only staff in admin mode.
+        RegionFlags.ADMIN_REGION in region.flags -> RegionsFeature.isAdmin(player)
+        else -> region.isResident(player.uuid) || PUBLIC in region.flags
+    }
 
     fun register() {
         // ---- digging ----
@@ -280,7 +284,7 @@ object RegionProtection {
                 // A container that opens from this click is judged by the
                 // clicked block's region, wherever the player is standing. One
                 // lookup serves both that bookkeeping and the verdict.
-                val region = RegionsFeature.regionAt(level, hit.blockPos)
+                val region = RegionsFeature.regionAt(level, hit.blockPos, player)
                 rememberContainerBlock(player, region)
                 if (!allowsBlockInteract(
                         player,
@@ -359,7 +363,7 @@ object RegionProtection {
      */
     @JvmStatic
     fun allowsBlockChange(player: ServerPlayer, level: Level, pos: BlockPos): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val region = RegionsFeature.regionAt(level, pos, player) ?: return true
         return canModifyRegion(player, region) || refuse(player, region)
     }
 
@@ -402,6 +406,19 @@ object RegionProtection {
         }
     }
 
+    /**
+     * Whether [pusher] may shove [boat]. A chest boat inside a region does not move for a
+     * player who is not a member, which is what keeps it from being pushed out of the
+     * region; anything else (mobs, other boats, members, other boat kinds) is untouched.
+     */
+    @JvmStatic
+    fun allowsBoatPush(boat: AbstractBoat, pusher: Entity): Boolean {
+        if (boat !is AbstractChestBoat) return true
+        val player = pusher as? ServerPlayer ?: return true
+        val region = RegionsFeature.regionAt(boat.level(), boat.blockPosition(), player) ?: return true
+        return canModifyRegion(player, region)
+    }
+
     /** Releases the captured region: the container session is over. */
     @JvmStatic
     fun containerClosed(player: ServerPlayer) {
@@ -434,11 +451,10 @@ object RegionProtection {
 
     /** Records the region under the block [player] just right-clicked. */
     private fun rememberContainerBlock(player: ServerPlayer, region: Region?) {
-        if (region == null) {
-            pendingContainerRegion.remove(player.uuid)
-        } else {
-            pendingContainerRegion[player.uuid] = region to player.level().server.tickCount.toLong()
-        }
+        // A null region is remembered too: it says the clicked block is outside every
+        // region, so a container opened from it must not be judged by the region the
+        // player happens to be standing in.
+        pendingContainerRegion[player.uuid] = region to player.level().server.tickCount.toLong()
     }
 
     /**
@@ -549,11 +565,13 @@ object RegionProtection {
         pos: BlockPos,
         entity: Entity,
     ): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val player = entity as? ServerPlayer
+        val region = (if (player != null) RegionsFeature.regionAt(level, pos, player) else RegionsFeature.regionAt(level, pos))
+            ?: return true
         if (state.block is WeightedPressurePlateBlock) {
             return WEIGHTED_PRESSURE_PLATES in region.flags
         }
-        val player = entity as? ServerPlayer ?: return true
+        if (player == null) return true
         return canModifyRegion(player, region) || PUBLIC_REDSTONE in region.flags
     }
 
@@ -612,7 +630,7 @@ object RegionProtection {
 
     /** Whether [player] may place a minecart on the rail at [pos], gated by [flag] (`MINECARTS`). */
     private fun allowsVehiclePlacement(player: ServerPlayer, level: Level, pos: BlockPos, flag: String): Boolean {
-        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        val region = RegionsFeature.regionAt(level, pos, player) ?: return true
         return canModifyRegion(player, region) || flag in region.flags || refuse(player, region)
     }
 
@@ -648,7 +666,7 @@ object RegionProtection {
         if (entity is ServerPlayer) return allowsPvp(p, entity)
         // One lookup serves the vehicle flag, the always-protected kinds and
         // the ordinary animal-protection rule below.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), p)
         vehicleFlagFor(entity)?.let { flag -> return allowsVehicleUse(p, region, flag) }
         if (isAlwaysProtected(entity) && region != null) {
             return canModifyRegion(p, region) || refuse(p, region)
@@ -696,7 +714,7 @@ object RegionProtection {
         // One lookup serves the vehicle flag, the always-protected kinds and
         // the ordinary animal-protection rule below — and the early-outs above
         // keep mob-versus-mob damage from paying for it at all.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), player)
         vehicleFlagFor(entity)?.let { flag -> return allowsVehicleUse(player, region, flag) }
         if (isAlwaysProtected(entity) && region != null) {
             return canModifyRegion(player, region) || refuse(player, region)
@@ -756,8 +774,9 @@ object RegionProtection {
 
     private fun allowsDecorationDamage(entity: Entity, source: DamageSource): Boolean {
         val pos = (entity as? BlockAttachedEntity)?.getPos() ?: entity.blockPosition()
-        val region = RegionsFeature.regionAt(entity.level(), pos) ?: return true
         val by = playerResponsibleFor(source)
+        val region = (if (by != null) RegionsFeature.regionAt(entity.level(), pos, by) else RegionsFeature.regionAt(entity.level(), pos))
+            ?: return true
         return by != null && canModifyRegion(by, region)
     }
 
@@ -792,7 +811,7 @@ object RegionProtection {
 
         // One lookup serves the villager and chest-boat rules and the ordinary
         // animal-protection rule below.
-        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition())
+        val region = RegionsFeature.regionAt(entity.level(), entity.blockPosition(), p)
 
         // Villagers and chest boats are protected regardless of ANIMAL_PROTECTION
         // (which entityProtectedBy honours), so they are handled before it.

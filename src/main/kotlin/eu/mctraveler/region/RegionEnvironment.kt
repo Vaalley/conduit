@@ -8,11 +8,9 @@ import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.monster.Creeper
 import net.minecraft.world.entity.monster.Enemy
-import net.minecraft.world.entity.npc.villager.Villager
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.entity.projectile.Projectile
 import net.minecraft.world.entity.vehicle.VehicleEntity
-import net.minecraft.world.level.block.CropBlock
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelReader
 
@@ -40,6 +38,8 @@ import net.minecraft.world.level.LevelReader
 object RegionEnvironment {
 
     private const val EXPLOSIONS = "EXPLOSIONS"
+    private const val MOB_GRIEFING = "MOB_GRIEFING"
+    private const val MOB_SPAWNING = "MOB_SPAWNING"
     private const val FIRE_DAMAGE = "FIRE_DAMAGE"
     private const val WIND_CHARGES = "WIND_CHARGES"
     private const val PUBLIC = "PUBLIC"
@@ -67,7 +67,7 @@ object RegionEnvironment {
      * still answers through [allowsExplosionDamage] (a chunk-index probe each).
      */
     @JvmStatic
-    fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>) {
+    fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity? = null) {
         if (exploded.isEmpty()) return
         var minX = Int.MAX_VALUE
         var maxX = Int.MIN_VALUE
@@ -80,7 +80,9 @@ object RegionEnvironment {
             if (pos.z > maxZ) maxZ = pos.z
         }
         if (!RegionsFeature.anyRegionIntersecting(level, minX, maxX, minZ, maxZ)) return
-        exploded.removeIf { !allowsExplosionDamage(level, it) }
+        // A hostile mob's blast (creeper, wither, ghast) answers to MOB_GRIEFING; every other blast to EXPLOSIONS.
+        val flag = if (isHostileMobSource(source)) MOB_GRIEFING else EXPLOSIONS
+        exploded.removeIf { !optedIn(level, it, flag) }
     }
 
     /**
@@ -207,6 +209,8 @@ object RegionEnvironment {
      */
     @JvmStatic
     fun allowsFluidSpread(level: Level, from: BlockPos, to: BlockPos): Boolean {
+        // A wilderness portal is water that stays in its box.
+        if (eu.mctraveler.rtp.WildernessPortals.blocksSpread(level, from, to)) return false
         val target = RegionsFeature.regionAt(level, to) ?: return true
         return RegionsFeature.regionAt(level, from) === target
     }
@@ -281,13 +285,13 @@ object RegionEnvironment {
     }
 
     /**
-     * Whether [creature] may change the block at [pos] — false for anything
-     * alive that is not a player, anywhere inside a region. Villagers may harvest
-     * crops, but no other creature block change is admitted.
+     * Whether [creature] may change the block at [pos] — a hostile mob may only inside
+     * a region with `MOB_GRIEFING` on (default off). Friendly mobs (a farmer villager,
+     * a rabbit) are never held back.
      *
-     * This is the mob-griefing rule: a creeper, a ravager, a wither, a zombie
-     * at a door, or an enderman helping itself. Farmer villagers may harvest
-     * crops; there is no flag for any other mob griefing.
+     * This is the mob-griefing rule: a ravager, a wither, a zombie at a door, or an
+     * enderman helping itself. Creepers and the like arrive by way of their blast
+     * ([removeExplosionBlockedBlocks]).
      *
      * Two things are deliberately *not* creatures here. A player is judged by
      * [RegionProtection] instead, which knows about membership and answers with
@@ -302,8 +306,34 @@ object RegionEnvironment {
     fun allowsCreatureBlockChange(level: Level, pos: BlockPos, creature: Entity?): Boolean {
         val responsible = if (creature is Projectile) creature.owner else creature
         if (responsible == null || responsible is Player) return true
-        if (RegionsFeature.regionAt(level, pos) == null) return true
-        return responsible is Villager && level.getBlockState(pos).block is CropBlock
+        // Only hostile mobs are held back; the friendly ones (a farmer villager, a rabbit) may still grief.
+        if (responsible !is Enemy) return true
+        val region = RegionsFeature.regionAt(level, pos) ?: return true
+        return MOB_GRIEFING in region.flags
+    }
+
+    /**
+     * Whether a mob of this type may spawn at [pos] for [reason] — only natural and spawner
+     * spawns are ever refused, and only inside a region whose `MOB_SPAWNING` is off. Spawn
+     * eggs, breeding, commands, structures and the rest stay as they are.
+     */
+    @JvmStatic
+    fun allowsMobSpawn(level: LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean {
+        if (reason != net.minecraft.world.entity.EntitySpawnReason.NATURAL &&
+            reason != net.minecraft.world.entity.EntitySpawnReason.SPAWNER &&
+            reason != net.minecraft.world.entity.EntitySpawnReason.TRIAL_SPAWNER
+        ) {
+            return true
+        }
+        val world = level as? Level ?: (level as? net.minecraft.world.level.ServerLevelAccessor)?.level ?: return true
+        val region = RegionsFeature.regionAt(world, pos) ?: return true
+        return MOB_SPAWNING in region.flags
+    }
+
+    /** Whether [source] is a hostile mob (or was fired by one): what the mob-griefing flag judges instead of `EXPLOSIONS`. */
+    private fun isHostileMobSource(source: Entity?): Boolean {
+        val responsible = if (source is Projectile) source.owner else source
+        return responsible is Enemy && responsible !is Player
     }
 
     /**

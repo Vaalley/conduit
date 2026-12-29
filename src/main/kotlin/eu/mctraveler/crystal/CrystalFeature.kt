@@ -36,6 +36,7 @@ object CrystalFeature {
         ServerTickEvents.END_SERVER_TICK.register(::onEndServerTick)
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
             CrystalCommands.register(dispatcher)
+            CrystalRequests.registerCommand(dispatcher)
         }
 
         // A crystal works standing anywhere, on anyone's land (spec story 26,
@@ -54,7 +55,7 @@ object CrystalFeature {
         // The recipes are always in the recipe book, whether or not anything else unlocked them.
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> CrystalRecipes.award(handler.player) }
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
-            CrystalRequests.forget(handler.player.uuid)
+            CrystalRequests.forget(handler.player.uuid, handler.player.level().server)
         }
         ServerLifecycleEvents.SERVER_STOPPED.register { CrystalRequests.clear() }
     }

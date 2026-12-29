@@ -49,7 +49,7 @@ object TestPlayers {
             )
             player.setServerLevel(server.getLevel(dimension) ?: server.overworld())
         }
-        val connection = Connection(PacketFlow.SERVERBOUND)
+        val connection = TestConnection()
         EmbeddedChannel(connection)
         server.playerList.placeNewPlayer(connection, player, cookie)
         // Terrain is incidental to these tests (players get teleported into
@@ -100,7 +100,7 @@ data class TextRun(val text: String, val color: String?, val bold: Boolean = fal
 /** The message flattened to its player-visible [TextRun]s, styles inherited as rendered. */
 fun Component.textRuns(): List<TextRun> {
     val runs = mutableListOf<TextRun>()
-    visit(
+    visitUnbounded(
         FormattedText.StyledContentConsumer<Unit> { style, text ->
             if (text.isNotEmpty()) {
                 runs += TextRun(text, style.color?.serialize(), style.isBold)

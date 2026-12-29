@@ -64,6 +64,7 @@ object Motd {
             status.version(),
             status.favicon(),
             status.enforcesSecureChat(),
+            status.contact(),
         )
 
     private fun roster(server: MinecraftServer): List<NameAndId> =

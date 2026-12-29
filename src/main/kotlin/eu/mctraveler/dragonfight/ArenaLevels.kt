@@ -13,7 +13,6 @@ import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.dimension.LevelStem
-import net.minecraft.world.level.biome.BiomeManager
 import net.minecraft.world.level.storage.DerivedLevelData
 
 /**
@@ -52,8 +51,6 @@ object ArenaLevels {
             DerivedLevelData(server.worldData, server.worldData.overworldData()),
             key(owner),
             LevelStem(endStem.type(), endStem.generator()),
-            server.worldData.isDebugWorld,
-            BiomeManager.obfuscateSeed(server.getWorldGenSettings().options().seed()),
             emptyList(),
             false,
         )

@@ -1,6 +1,10 @@
 package eu.mctraveler.region
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import eu.mctraveler.command.onlinePlayerNames
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -14,7 +18,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.suggestions.SuggestionContext
 import net.minecraft.core.Direction
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
@@ -47,6 +51,9 @@ object RegionCommands {
     const val LOCATE_HINT = "Click to put the teleport command in your chat bar"
 
     private const val MAX_MEMBERS = 99
+
+    /** The admin-only argument that lets `/rg end` and `/rg extend` overlap other regions. */
+    private const val FORCE = "-force"
     private const val MIN_Y = -64
     private const val MAX_Y = 320
     private const val MIN_Y_SPAN = 16
@@ -68,7 +75,7 @@ object RegionCommands {
 
     /** Tab-completes online player names, like the Portal's onlinePlayer parser. */
     private val onlinePlayerNames = SuggestionProvider<CommandSourceStack> { context, builder ->
-        SharedSuggestionProvider.suggest(context.source.onlinePlayerNames, builder)
+        SuggestionContext.suggest(context.source.onlinePlayerNames, builder)
     }
 
     /**
@@ -104,7 +111,7 @@ object RegionCommands {
                 Commands.literal("rename")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias rename <name>") } }
                     .then(
-                        Commands.argument("name", StringArgumentType.greedyString())
+                        Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { rename(it, StringArgumentType.getString(ctx, "name")) } },
                     ),
             )
@@ -112,8 +119,8 @@ object RegionCommands {
                 Commands.literal("add")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias add <player>") } }
                     .then(
-                        Commands.argument("player", StringArgumentType.word())
-                            .suggests(onlinePlayerNames)
+                        Commands.argument("player", StringArgument.word())
+                            .suggestsOnServer(onlinePlayerNames)
                             .executes { ctx -> reply(ctx) { addMember(it, StringArgumentType.getString(ctx, "player")) } },
                     ),
             )
@@ -121,22 +128,32 @@ object RegionCommands {
                 Commands.literal("remove")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias remove <player>") } }
                     .then(
-                        Commands.argument("player", StringArgumentType.word())
-                            .suggests(regionMemberNames)
+                        Commands.argument("player", StringArgument.word())
+                            .suggestsOnServer(regionMemberNames)
                             .executes { ctx -> reply(ctx) { removeMember(it, StringArgumentType.getString(ctx, "player")) } },
                     ),
             )
             .then(Commands.literal("delete").executes { ctx -> reply(ctx) { delete(it) } })
             .then(Commands.literal("start").executes { ctx -> reply(ctx) { start(it) } })
-            .then(Commands.literal("end").executes { ctx -> reply(ctx) { end(it) } })
+            .then(
+                Commands.literal("end")
+                    .executes { ctx -> reply(ctx) { end(it, force = false) } }
+                    // Admins only: anyone else gets the ordinary overlap refusal.
+                    .then(Commands.literal(FORCE).executes { ctx -> reply(ctx) { end(it, force = true) } }),
+            )
             .then(
                 Commands.literal("extend")
                     .executes { ctx -> reply(ctx) { size(it) } }
                     .then(
-                        Commands.argument("distance", IntegerArgumentType.integer())
+                        Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
-                                reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance")) }
-                            },
+                                reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance"), force = false) }
+                            }
+                            .then(
+                                Commands.literal(FORCE).executes { ctx ->
+                                    reply(ctx) { extend(it, IntegerArgumentType.getInteger(ctx, "distance"), force = true) }
+                                },
+                            ),
                     ),
             )
             .then(Commands.literal("size").executes { ctx -> reply(ctx) { size(it) } })
@@ -144,30 +161,49 @@ object RegionCommands {
                 Commands.literal("shrink")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias shrink <distance>") } }
                     .then(
-                        Commands.argument("distance", IntegerArgumentType.integer())
+                        Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
-                                reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance")) }
-                            },
+                                reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance"), force = false) }
+                            }
+                            .then(
+                                Commands.literal(FORCE).executes { ctx ->
+                                    reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance"), force = true) }
+                                },
+                            ),
                     ),
             )
             .then(Commands.literal("flags").executes { ctx -> reply(ctx) { openFlagsGui(it) } })
+            .then(Commands.literal("borders").executes { ctx -> reply(ctx) { RegionBorders.toggle(it) } })
             .then(
                 Commands.literal("bounds")
                     .executes { ctx -> reply(ctx) { showBounds(it) } }
                     .then(
-                        Commands.argument("min-y", IntegerArgumentType.integer())
+                        Commands.argument("min-y", IntegerArgument.integer())
                             .executes { ctx -> reply(ctx) { Paint.usage("/$alias bounds <min-y> <max-y>") } }
                             .then(
-                                Commands.argument("max-y", IntegerArgumentType.integer())
+                                Commands.argument("max-y", IntegerArgument.integer())
                                     .executes { ctx ->
                                         reply(ctx) {
                                             setBounds(
                                                 it,
                                                 IntegerArgumentType.getInteger(ctx, "min-y"),
                                                 IntegerArgumentType.getInteger(ctx, "max-y"),
+                                                force = false,
                                             )
                                         }
-                                    },
+                                    }
+                                    .then(
+                                        Commands.literal(FORCE).executes { ctx ->
+                                            reply(ctx) {
+                                                setBounds(
+                                                    it,
+                                                    IntegerArgumentType.getInteger(ctx, "min-y"),
+                                                    IntegerArgumentType.getInteger(ctx, "max-y"),
+                                                    force = true,
+                                                )
+                                            }
+                                        },
+                                    ),
                             ),
                     ),
             )
@@ -175,7 +211,7 @@ object RegionCommands {
                 Commands.literal("locate")
                     .executes { ctx -> reply(ctx) { Paint.usage("/$alias locate <name>") } }
                     .then(
-                        Commands.argument("name", StringArgumentType.greedyString())
+                        Commands.argument("name", StringArgument.greedyString())
                             .executes { ctx -> reply(ctx) { locate(it, StringArgumentType.getString(ctx, "name")) } },
                     ),
             )
@@ -213,7 +249,12 @@ object RegionCommands {
         )
     }
 
-    private fun end(player: ServerPlayer): Component {
+    /**
+     * [force] is `-force`: an admin may create a region that overlaps others, or one smaller
+     * than the minimum (down to a single block). For anyone else it is ignored.
+     */
+    private fun end(player: ServerPlayer, force: Boolean): Component {
+        val forced = force && RegionsFeature.isAdmin(player)
         val service = RegionsFeature.requireService()
         val start = startMarkers[player.uuid]
             ?: return Paint.error("You must start first. Use /rg start")
@@ -234,10 +275,10 @@ object RegionCommands {
         val area = (abs(start.x - end.x) + 1) * (abs(start.z - end.z) + 1)
         // The Portal's exact comparison (`area <= 9` on the raw double), not a
         // rounded-up minimum: a fractional area like 9.5 is not "too small".
-        if (area <= 9) {
+        if (area <= 9 && !forced) {
             return Paint.error("Region too small")
         }
-        val areaCap = eu.mctraveler.rank.RankFeature.rankOf(player).regionAreaCap
+        val areaCap = eu.mctraveler.rank.RankFeature.regionCap(player)
         if (area > areaCap && !RegionsFeature.isAdmin(player)) {
             return Paint.error(
                 "Region too large (${floor(area).toInt()} blocks). " +
@@ -258,21 +299,26 @@ object RegionCommands {
         val maxX = maxOf(floorInt(start.x), floorInt(end.x))
         val minZ = minOf(floorInt(start.z), floorInt(end.z))
         val maxZ = maxOf(floorInt(start.z), floorInt(end.z))
-        service.firstIntersecting(world, minX, maxX, minZ, maxZ, excluding = parent)?.let {
-            return Paint.error("Overlapping region ", Paint.red(it.title), "!")
+        val overlapped = service.allIntersecting(world, minX, maxX, minZ, maxZ, excluding = parent)
+        if (overlapped.isNotEmpty() && !forced) {
+            return Paint.error("Overlapping region ", Paint.red(overlapped.first().title), "!")
         }
 
         if (parent != null) {
             if (Region.EMBASSY_FLAG in parent.flags) {
                 return Paint.error("You cannot create a region inside an embassy")
             }
-            if ("ADMIN" in parent.flags) {
-                return Paint.error("You cannot create a region inside a region with admin flag")
+            // Admin and public regions are not for claiming inside; only admins may.
+            if (RegionFlags.PUBLIC in parent.flags && !RegionsFeature.isAdmin(player)) {
+                return Paint.error("You cannot create a region inside a public region")
             }
-            if (!parent.isResident(player.uuid)) {
+            if (RegionFlags.ADMIN_REGION in parent.flags && !RegionsFeature.isAdmin(player)) {
+                return Paint.error("You cannot create a region inside an admin region")
+            }
+            if (RegionFlags.ADMIN_REGION !in parent.flags && RegionFlags.PUBLIC !in parent.flags && !parent.isResident(player.uuid)) {
                 return Paint.error("You are not a member of the parent region")
             }
-        } else if (startRegion != null || endRegion != null) {
+        } else if ((startRegion != null || endRegion != null) && !forced) {
             // One corner inside an existing region (or the corners in two
             // different ones): unreachable now that the full-intersection scan
             // above catches every crossing, but kept as the Portal's fallback.
@@ -297,6 +343,12 @@ object RegionCommands {
         // than on the next tick's sweep.
         RegionTracker.refresh(player)
 
+        if (overlapped.isNotEmpty()) {
+            return Paint.success(
+                "Region ", Paint.green(title),
+                " created!", overlapNote(overlapped), "\n\nYou can now rename the region:\n", Paint.green("/rg rename <name>"),
+            )
+        }
         return Paint.success(
             "Region ", Paint.green(title),
             " created!\n\nYou can now rename the region:\n", Paint.green("/rg rename <name>"),
@@ -307,14 +359,20 @@ object RegionCommands {
      * Grows the region the player stands in outward by [distance] blocks along
      * the edge they are facing (their cardinal facing — N/S/E/W). Residents and
      * admins may; the new footprint must stay within the player's rank's area
-     * cap ([eu.mctraveler.rank.Rank.regionAreaCap], admins excepted), inside
+     * cap ([eu.mctraveler.rank.RankFeature.regionCap], admins excepted), inside
      * the parent region if this is a sub-region, and clear of every other
      * region.
      */
-    private fun extend(player: ServerPlayer, distance: Int): Component {
+    /** What an admin's `-force` tells them it overlaps, or nothing if it overlaps nothing. */
+    private fun overlapNote(overlapped: List<Region>): Component {
+        val names = overlapped.map { it.title }.distinct()
+        return Paint.gray(" It now overlaps: ", Paint.red(names.joinToString(", ")), ".")
+    }
+
+    private fun extend(player: ServerPlayer, distance: Int, force: Boolean = false): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to extend")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (distance < 1) {
@@ -338,7 +396,7 @@ object RegionCommands {
         }
 
         val area = (maxX - minX + 1).toLong() * (maxZ - minZ + 1).toLong()
-        val areaCap = eu.mctraveler.rank.RankFeature.rankOf(player).regionAreaCap
+        val areaCap = eu.mctraveler.rank.RankFeature.regionCap(player)
         if (area > areaCap && !RegionsFeature.isAdmin(player)) {
             return Paint.error(
                 "Region too large ($area blocks). Limit is $areaCap blocks. Ask an admin to extend it further.",
@@ -353,8 +411,10 @@ object RegionCommands {
         }
 
         val service = RegionsFeature.requireService()
-        service.firstOverlappingExtension(region, minX, maxX, minZ, maxZ)?.let {
-            return Paint.error("Overlapping region ", Paint.red(it.title), "!")
+        val overlapped = service.allOverlappingExtension(region, minX, maxX, minZ, maxZ)
+        val forced = force && RegionsFeature.isAdmin(player)
+        if (overlapped.isNotEmpty() && !forced) {
+            return Paint.error("Overlapping region ", Paint.red(overlapped.first().title), "!")
         }
 
         region.startX = minX
@@ -364,6 +424,13 @@ object RegionCommands {
         service.save()
         RegionTracker.afterBoundsChange(player.level().server)
 
+        if (overlapped.isNotEmpty()) {
+            return Paint.success(
+                "Extended ", Paint.green(region.title),
+                " ", Paint.white(distance), " blocks ", Paint.white(facing.getName()),
+                overlapNote(overlapped),
+            )
+        }
         return Paint.success(
             "Extended ", Paint.green(region.title),
             " ", Paint.white(distance), " blocks ", Paint.white(facing.getName()),
@@ -373,7 +440,7 @@ object RegionCommands {
     private fun size(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to view size for")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         val width = region.maxX - region.minX + 1
@@ -382,15 +449,15 @@ object RegionCommands {
         return if (RegionsFeature.isAdmin(player)) {
             Paint("${region.title} is ${width}x${depth} = ${area} blocks (no limit for admins)")
         } else {
-            val cap = RankFeature.rankOf(player).regionAreaCap
+            val cap = RankFeature.regionCap(player)
             Paint("${region.title} is ${width}x${depth} = ${area} blocks (limit ${cap} blocks)")
         }
     }
 
-    private fun shrink(player: ServerPlayer, distance: Int): Component {
+    private fun shrink(player: ServerPlayer, distance: Int, force: Boolean): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to shrink")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (distance < 1) return Paint.usage("/rg shrink <distance>")
@@ -412,7 +479,8 @@ object RegionCommands {
         }
         if (maxX < minX || maxZ < minZ) return Paint.error("Region too small")
         val area = (maxX - minX + 1).toLong() * (maxZ - minZ + 1).toLong()
-        if (area <= 9L) return Paint.error("Region too small")
+        // An admin's `-force` goes below the minimum, but never below one block each way (checked above).
+        if (area <= 9L && !(force && RegionsFeature.isAdmin(player))) return Paint.error("Region too small")
         region.subRegions.firstOrNull {
             it.minX < minX || it.maxX > maxX || it.minZ < minZ || it.maxZ > maxZ
         }?.let {
@@ -435,7 +503,7 @@ object RegionCommands {
     private fun rename(player: ServerPlayer, name: String): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to rename")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (!name.matches(NAME_REGEX)) {
@@ -451,7 +519,7 @@ object RegionCommands {
     private fun delete(player: ServerPlayer): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to delete")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         if (Region.EMBASSY_FLAG in region.flags) {
@@ -478,6 +546,9 @@ object RegionCommands {
             ?: return Paint.gray("Player ", Paint.red(targetName), " not found or is offline")
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to add a resident to")
+        if (RegionFlags.ADMIN_REGION in region.flags) {
+            return Paint.error("An admin region has no residents")
+        }
         if (region.members.size >= MAX_MEMBERS) {
             return Paint.error("Regions may only have $MAX_MEMBERS members")
         }
@@ -502,8 +573,11 @@ object RegionCommands {
     private fun removeMember(player: ServerPlayer, targetName: String): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to remove a resident from")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
+        }
+        if (RegionFlags.ADMIN_REGION in region.flags) {
+            return Paint.error("An admin region has no residents")
         }
         // Members are named, not picked from the online players: the target is
         // whichever member's name matches what was typed, in any casing.
@@ -529,34 +603,34 @@ object RegionCommands {
     private fun openFlagsGui(player: ServerPlayer): Component? {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to view flags for")
-        if (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player)) {
+        if (!RegionsFeature.canManage(player, region)) {
             return Paint.error("You are not a member of this region")
         }
         RegionFlagsMenu.openMain(player, region)
         return null
     }
 
-    // ---- admin commands (and /rg bounds, which Donators share) ----
+    // ---- admin commands (and /rg bounds, which Travelers share) ----
 
     /**
-     * `/rg bounds` is for admins and Donators, checked in the body so a malformed line still
-     * gets its usage. What a Donator may point it at is [boundsRefusal].
+     * `/rg bounds` is for admins and anyone who is not a Newbie, checked in the body so a
+     * malformed line still gets its usage. What a Traveler may point it at is [boundsRefusal].
      */
     private fun boundsGate(player: ServerPlayer): Component? {
         if (RegionsFeature.isAdmin(player)) return null
-        val donator = runCatching { RankFeature.rankOf(player) == eu.mctraveler.rank.Rank.DONATOR }.getOrDefault(false)
-        return if (donator) null else Paint.error("You must be a Donator or an admin to use this command")
+        val traveler = runCatching { RankFeature.rankOf(player) != eu.mctraveler.rank.Rank.NEWBIE }.getOrDefault(false)
+        return if (traveler) null else Paint.error("You must be a Traveler or an admin to use this command")
     }
 
-    /** An admin may read and set any region's Y bounds; a Donator only those of a region they belong to. */
+    /** An admin may read and set any region's Y bounds; anyone else only those of a region they belong to. */
     private fun boundsRefusal(player: ServerPlayer, region: Region): Component? =
-        if (RegionsFeature.isAdmin(player) || region.isResident(player.uuid)) {
+        if (RegionsFeature.canManage(player, region)) {
             null
         } else {
             Paint.error("You are not a member of this region")
         }
 
-    private fun setBounds(player: ServerPlayer, rawMinY: Int, rawMaxY: Int): Component {
+    private fun setBounds(player: ServerPlayer, rawMinY: Int, rawMaxY: Int, force: Boolean): Component {
         boundsGate(player)?.let { return it }
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to set bounds for")
@@ -566,7 +640,8 @@ object RegionCommands {
         if (minY < MIN_Y || maxY > MAX_Y) {
             return Paint.error("Y bounds must be between $MIN_Y and $MAX_Y")
         }
-        if (maxY - minY < MIN_Y_SPAN) {
+        // With an admin's `-force` the two may be the same: a region one block tall.
+        if (maxY - minY < MIN_Y_SPAN && !(force && RegionsFeature.isAdmin(player))) {
             return Paint.error("Y bounds must be at least $MIN_Y_SPAN blocks tall")
         }
         region.startY = maxY

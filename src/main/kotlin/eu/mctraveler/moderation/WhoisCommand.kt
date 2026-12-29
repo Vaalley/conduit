@@ -1,6 +1,8 @@
 package eu.mctraveler.moderation
 
 import com.mojang.brigadier.arguments.StringArgumentType
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.crystal.CrystalEnergy
 import eu.mctraveler.passport.Passport
@@ -20,17 +22,11 @@ import net.minecraft.server.level.ServerPlayer
 object WhoisCommand {
     private val dateFormat = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
-    fun register(dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>, gate: (CommandSourceStack) -> Boolean) {
+    fun register(dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>, gate: java.util.function.Predicate<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("whois").requires(gate)
-                .then(Commands.argument("player", StringArgumentType.word()).suggests(ModerationFeature.playerSuggestions).executes { context ->
+                .then(Commands.argument("player", StringArgument.word()).suggestsOnServer(ModerationFeature.playerSuggestions).executes { context ->
                     show(context.source, StringArgumentType.getString(context, "player"))
-                }),
-        )
-        dispatcher.register(
-            Commands.literal("seen").requires(gate)
-                .then(Commands.argument("player", StringArgumentType.word()).suggests(ModerationFeature.playerSuggestions).executes { context ->
-                    seen(context.source, StringArgumentType.getString(context, "player"))
                 }),
         )
     }
@@ -69,29 +65,6 @@ object WhoisCommand {
         return 1
     }
 
-    private fun seen(source: CommandSourceStack, name: String): Int {
-        if (!ModerationFeature.authorized(source)) return 0
-        val resolved = resolve(source, name) ?: return 0
-        val (uuid, displayName) = resolved
-        val online = source.server.playerList.getPlayer(uuid)
-        if (online != null) {
-            source.sendSystemMessage(
-                Paint("$displayName is online for ${relative(MCTraveler.persistence?.players?.lastLoginAt(uuid))} in ${RegionWorlds.legacyName(online.level().dimension())} at ${blockPosition(online.blockPosition())}"),
-            )
-            return 1
-        }
-        val players = MCTraveler.persistence?.players ?: return 0
-        val logout = players.lastLogoutAt(uuid)
-        if (logout == null) {
-            source.sendFailure(Paint.error("Player ", Paint.red(displayName), " has never joined"))
-            return 0
-        }
-        source.sendSystemMessage(
-            Paint("$displayName was last seen ${relative(logout)} (${dateTime(logout)}) in ${players.lastLocationWorld(uuid) ?: "unknown"} at ${position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid))}"),
-        )
-        return 1
-    }
-
     private fun resolve(source: CommandSourceStack, name: String): Pair<java.util.UUID, String>? {
         val persistence = MCTraveler.persistence ?: return null
         val online = source.server.playerList.getPlayerByName(name)
@@ -126,7 +99,6 @@ object WhoisCommand {
         "${position.x} ${position.y} ${position.z}"
 
     private fun date(value: Long): String = dateFormat.format(Instant.ofEpochMilli(value))
-    private fun dateTime(value: Long): String = Instant.ofEpochMilli(value).toString()
 
     private fun relative(value: Long?): String {
         val millis = (System.currentTimeMillis() - (value ?: System.currentTimeMillis())).coerceAtLeast(0)

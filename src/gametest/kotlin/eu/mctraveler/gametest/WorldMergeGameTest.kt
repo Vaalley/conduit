@@ -329,7 +329,7 @@ class WorldMergeGameTest {
         // actually does the work — and the half a relocation could lose while
         // moving every block correctly.
         helper.assertTrue(
-            nether.poiManager.existsAtPosition(PoiTypes.NETHER_PORTAL, twin),
+            nether.poiManager.existsAtPosition(PoiTypes.NETHER_PORTAL.unwrapKey().orElseThrow(), twin),
             "the relocated twin at $twin has no point-of-interest record, so nothing vanilla looks " +
                 "for when it links a portal pair arrived with it",
         )

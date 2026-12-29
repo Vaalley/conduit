@@ -163,6 +163,7 @@ class WorldMergeRegionsTest {
             """
             {
               "flags-migrated": true,
+              "mob-spawning-seeded": true,
               "regions": {
                 "0": {
                   "title": "Spawn Commons",
@@ -186,7 +187,8 @@ class WorldMergeRegionsTest {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ]
                 },
                 "1": {
@@ -213,7 +215,8 @@ class WorldMergeRegionsTest {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ],
                   "sub-regions": {
                     "0": {
@@ -238,7 +241,8 @@ class WorldMergeRegionsTest {
                         "PVP",
                         "MINECARTS",
                         "BOATS",
-                        "RIDEABLE"
+                        "RIDEABLE",
+                        "MOB_SPAWNING"
                       ]
                     }
                   }
@@ -263,7 +267,8 @@ class WorldMergeRegionsTest {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ]
                 },
                 "3": {
@@ -289,7 +294,8 @@ class WorldMergeRegionsTest {
                     "PVP",
                     "MINECARTS",
                     "BOATS",
-                    "RIDEABLE"
+                    "RIDEABLE",
+                    "MOB_SPAWNING"
                   ],
                   "metadata": {
                     "embassy-destination": {
@@ -322,6 +328,7 @@ class WorldMergeRegionsTest {
                 """
                 {
                   "flags-migrated": true,
+                  "mob-spawning-seeded": true,
                   "regions": {
                     "0": {
                       "title": "Spawn Commons",
@@ -345,7 +352,8 @@ class WorldMergeRegionsTest {
                         "PVP",
                         "MINECARTS",
                         "BOATS",
-                        "RIDEABLE"
+                        "RIDEABLE",
+                        "MOB_SPAWNING"
                       ]
                     },
                 """.trimIndent(),
@@ -467,6 +475,7 @@ class WorldMergeRegionsTest {
                 "MINECARTS",
                 "BOATS",
                 "RIDEABLE",
+                "MOB_SPAWNING",
             ),
             region("Ambassador Plot").flags,
         )

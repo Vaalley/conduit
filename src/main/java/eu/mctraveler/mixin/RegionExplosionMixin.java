@@ -4,6 +4,7 @@ import eu.mctraveler.hooks.Hooks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ServerExplosion;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,8 +34,12 @@ public abstract class RegionExplosionMixin {
     @Final
     private ServerLevel level;
 
+    @Shadow
+    @Final
+    private Entity source;
+
     @Inject(method = "calculateExplodedPositions", at = @At("RETURN"))
     private void mctraveler$spareRegionBlocks(CallbackInfoReturnable<List<BlockPos>> cir) {
-        Hooks.removeExplosionBlockedBlocks(this.level, cir.getReturnValue());
+        Hooks.removeExplosionBlockedBlocks(this.level, cir.getReturnValue(), this.source);
     }
 }

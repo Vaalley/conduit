@@ -1,6 +1,8 @@
 package eu.mctraveler.moderation
 
 import com.mojang.brigadier.arguments.StringArgumentType
+import eu.mctraveler.command.suggestsOnServer
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionWorlds
@@ -145,7 +147,7 @@ object ActionRecorder {
 
     fun registerCommands(
         dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>,
-        gate: (CommandSourceStack) -> Boolean,
+        gate: java.util.function.Predicate<CommandSourceStack>,
     ) {
         dispatcher.register(
             Commands.literal("inspect").requires(gate).executes { context ->
@@ -163,8 +165,8 @@ object ActionRecorder {
         dispatcher.register(
             Commands.literal("lookup").requires(gate)
                 .then(
-                    Commands.argument("tail", StringArgumentType.greedyString())
-                        .suggests(lookupTargetSuggestions)
+                    Commands.argument("tail", StringArgument.greedyString())
+                        .suggestsOnServer(lookupTargetSuggestions)
                         .executes { context ->
                             lookupTail(context.source, StringArgumentType.getString(context, "tail"))
                         },

@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import net.minecraft.network.chat.Component
+import eu.mctraveler.text.toFlatList
 
 /**
  * One rendered run of styled text — what a player visually sees — with the style fields

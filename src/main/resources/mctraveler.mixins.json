@@ -37,12 +37,17 @@
     "RegionFluidSpreadMixin",
     "RegionPistonMixin",
     "RegionMobGriefingMixin",
+    "RegionMobSpawnMixin",
+    "RegionPhantomSpawnMixin",
     "RegionEndermanTakeMixin",
     "RegionEndermanPlaceMixin",
     "RegionPressurePlateMixin",
     "SleepRequirementMixin",
     "RegionFarmlandMixin",
     "TrapdoorSupportMixin",
+    "RegionBoatPushMixin",
+    "StaffPermissionsMixin",
+    "StaffCommandNodeMixin",
     "RegionBucketMixin",
     "RespawnAnchorPlacementMixin",
     "StrawBedSleepTrackingMixin",
@@ -50,12 +55,13 @@
     "EmbassyOriginMixin",
     "CrystalCraftingGuardMixin",
     "CrystalBundleWeightMixin",
-    "CrystalAcceptCommandMixin",
     "MinecraftServerAccessor",
     "AbstractHorseOwnerAccessor",
     "EnderDragonFightAccessor",
     "ArenaEndPortalMixin",
-    "ArenaEndGatewayMixin"
+    "ArenaEndGatewayMixin",
+    "CommandBoxAccessor",
+    "PlayerPermissionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

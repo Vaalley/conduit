@@ -32,13 +32,21 @@ object RegionsFeature {
         checkNotNull(service) { "the Region service is not started" }
 
     /**
-     * Admin means vanilla operator status (spec User Story 41): the vanilla
-     * ops list is the single source of truth, managed by vanilla `/op` and
-     * `/deop`. Checked against the list itself rather than a permission
-     * level so the answer can never disagree with `ops.json`.
+     * Staff with admin mode on: an operator (vanilla `ops.json`, managed by `/op` and
+     * `/deop`) or a Moderator who has run `/admin`. Off, they are ordinary players,
+     * so every admin power in the mod — regions, vanish, chat, the store — follows
+     * the switch. For the powers only operators have, see
+     * [eu.mctraveler.admin.StaffAccess.isFullAdmin].
      */
     fun isAdmin(player: ServerPlayer): Boolean =
-        player.level().server.playerList.isOp(player.nameAndId())
+        eu.mctraveler.admin.StaffAccess.isActive(player)
+
+    /**
+     * Whether [player] may manage [region] (rename, extend, flags, ...): a resident, or an admin.
+     * An `ADMIN` region has no residents as far as this goes, so only an admin may.
+     */
+    fun canManage(player: ServerPlayer, region: Region): Boolean =
+        isAdmin(player) || (RegionFlags.ADMIN_REGION !in region.flags && region.isResident(player.uuid))
 
     /**
      * The refusal every admin-only command gives a player who is not one, or
@@ -48,6 +56,11 @@ object RegionsFeature {
      */
     fun adminGate(player: ServerPlayer): Component? =
         if (isAdmin(player)) null
+        else Paint.error("You must be an admin to use this command")
+
+    /** [adminGate] for the powers moderators do not get: an operator with admin mode on. */
+    fun fullAdminGate(player: ServerPlayer): Component? =
+        if (eu.mctraveler.admin.StaffAccess.isFullAdmin(player)) null
         else Paint.error("You must be an admin to use this command")
 
     /**
@@ -87,6 +100,25 @@ object RegionsFeature {
      */
     fun regionAt(level: Level, pos: BlockPos): Region? =
         regionAt(RegionWorlds.legacyName(level.dimension()), pos.x, pos.y, pos.z)
+
+    /**
+     * [regionAt] for a player: where regions overlap, the part they share belongs to the
+     * region they may change, so someone who belongs to one of them is not turned away from
+     * the shared blocks. Everything outside the overlap is still only its own region's.
+     */
+    fun regionAt(level: Level, pos: BlockPos, player: net.minecraft.server.level.ServerPlayer): Region? =
+        regionAt(RegionWorlds.legacyName(level.dimension()), pos.x, pos.y, pos.z, player)
+
+    fun regionAt(world: String, x: Int, y: Int, z: Int, player: net.minecraft.server.level.ServerPlayer): Region? {
+        val all = service?.regionsAt(world, x, y, z).orEmpty()
+        var found = if (all.size > 1) {
+            all.firstOrNull { RegionProtection.canModifyRegion(player, it) } ?: all.first()
+        } else {
+            all.firstOrNull()
+        }
+        for (guard in lookupGuards) found = guard(world, x, y, z, found)
+        return found
+    }
 
     /**
      * The one region lookup, in the Portal's legacy world strings: the live
@@ -134,6 +166,7 @@ object RegionsFeature {
             RegionCommands.register(dispatcher)
         }
         RegionTracker.register()
+        RegionBorders.register()
         RegionProtection.register()
         // The region-flags GUI is the mod's own menu (deviation 16, same as
         // the Teleportation Crystal's).

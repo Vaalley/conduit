@@ -11,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
  * The two aliased identities' login-time GameProfile swap (spec User Story 42),
  * the Fabric equivalent of the Portal's TravelPatchFeature remap.
  *
- * <p>{@code startClientVerification} is the one funnel every login path passes
- * through — the Mojang auth thread calls it with the authenticated profile
- * (i.e. after Mojang auth), and the offline and singleplayer paths call it
- * directly from {@code handleHello}. Swapping the profile argument here means
- * the stored {@code authenticatedProfile}, and with it everything built from it
+ * <p>Since 26.4 two methods store the login profile: {@code applyConnectionEncryption},
+ * which the Mojang auth thread calls with the authenticated profile (i.e. after
+ * Mojang auth), and {@code startOfflineClientVerification}, which the offline and
+ * singleplayer paths call directly from {@code handleHello}. Swapping the profile
+ * argument of both means the stored {@code resolvedUserProfile}, and with it everything built from it
  * downstream — the ServerPlayer, its playerdata file, tab-list entry, region
  * membership checks, and the mod's name cache — sees only the remapped
  * identity. The swap itself (table, case-sensitive match, log line) lives in
@@ -26,9 +26,13 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class ServerLoginPacketListenerImplMixin {
 
     @ModifyVariable(
-        method = "startClientVerification(Lcom/mojang/authlib/GameProfile;)V",
+        method = {
+            "startOfflineClientVerification(Lcom/mojang/authlib/GameProfile;)V",
+            "applyConnectionEncryption(Lcom/mojang/authlib/GameProfile;Lnet/minecraft/util/crypto/SessionKeys;)V"
+        },
         at = @At("HEAD"),
-        argsOnly = true
+        argsOnly = true,
+        require = 2
     )
     private GameProfile mctraveler$remapAliasedIdentities(GameProfile profile) {
         return Hooks.remapProfile(profile);

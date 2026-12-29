@@ -1,6 +1,8 @@
 package eu.mctraveler.gametest
 
 import com.google.gson.JsonParser
+import eu.mctraveler.command.parseDispatcher
+import net.minecraft.commands.ParseContext
 import net.minecraft.network.chat.Component
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.economy.Economy
@@ -35,6 +37,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val economy = checkNotNull(MCTraveler.persistence).economy
                 economy.set(player.uuid, 0, "test")
@@ -63,6 +66,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val persistence = checkNotNull(MCTraveler.persistence)
                 persistence.economy.set(player.uuid, Economy.dollars(25), "test")
@@ -94,6 +98,7 @@ class StoreGameTest {
         val frame = ItemFrame(helper.level, helper.absolutePos(BlockPos(2, 2, 2)), Direction.SOUTH)
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val persistence = checkNotNull(MCTraveler.persistence)
                 persistence.economy.set(player.uuid, Economy.dollars(20), "test")
@@ -130,6 +135,7 @@ class StoreGameTest {
         // runs (observed on CI: an extra, unexplained $100 on top of the
         // expected balance) — five ticks is comfortably past it either way.
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val persistence = checkNotNull(MCTraveler.persistence)
                 persistence.economy.set(owner.uuid, Economy.dollars(100), "test")
@@ -188,6 +194,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 checkNotNull(MCTraveler.persistence).economy.set(player.uuid, Economy.dollars(25), "test")
                 skipFirstStorePrompt(player.uuid)
@@ -218,6 +225,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 checkNotNull(MCTraveler.persistence).economy.set(player.uuid, Economy.dollars(25), "test")
                 skipFirstStorePrompt(player.uuid)
@@ -275,6 +283,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val persistence = checkNotNull(MCTraveler.persistence)
                 persistence.economy.set(player.uuid, Economy.dollars(25), "test")
@@ -313,6 +322,7 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         helper.runAfterDelay(5) {
+            eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
                 val persistence = checkNotNull(MCTraveler.persistence)
                 persistence.economy.set(player.uuid, Economy.dollars(25), "test")
@@ -358,6 +368,7 @@ class StoreGameTest {
             // this runs (observed on CI: an extra, unexplained $100 on the
             // buyer's balance) — five ticks is comfortably past it either way.
             helper.runAfterDelay(5) {
+                eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
                 try {
                     val persistence = checkNotNull(MCTraveler.persistence)
                     persistence.economy.set(buyer.uuid, Economy.dollars(100), "test")
@@ -532,14 +543,14 @@ class StoreGameTest {
         val admin = MessageCapturingPlayer.join(helper, "StoreAdminTreeB")
         admin.makeAdmin()
         try {
-            val node = server.commands.dispatcher.root.getChild("store")?.getChild("admin")
+            val node = server.commands.parseDispatcher.root.getChild("store")?.getChild("admin")
                 ?: throw helper.assertionException("the /store admin command is not registered at all")
             helper.assertFalse(
-                node.requirement.test(stranger.createCommandSourceStack()),
+                node.requirement.test(ParseContext.of(stranger.createCommandSourceStack())),
                 "/store admin is visible to a non-admin's command tree",
             )
             helper.assertTrue(
-                node.requirement.test(admin.createCommandSourceStack()),
+                node.requirement.test(ParseContext.of(admin.createCommandSourceStack())),
                 "/store admin is hidden from an admin's command tree",
             )
             helper.succeed()

@@ -74,7 +74,7 @@ class FakePlayer private constructor(
         fun join(server: MinecraftServer, name: String, uuid: UUID = UUID.randomUUID()): FakePlayer {
             val cookie = CommonListenerCookie.createInitial(GameProfile(uuid, name), false)
             val player = ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation())
-            val connection = Connection(PacketFlow.SERVERBOUND)
+            val connection = TestConnection()
             val channel = EmbeddedChannel(connection)
             server.playerList.placeNewPlayer(connection, player, cookie)
             return FakePlayer(server, player, connection, channel)

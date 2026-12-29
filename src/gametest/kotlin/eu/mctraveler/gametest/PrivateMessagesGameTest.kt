@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import java.util.UUID
+import eu.mctraveler.command.parseDispatcher
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.gametest.framework.GameTestHelper
 
@@ -236,10 +237,7 @@ class PrivateMessagesGameTest {
     @GameTest
     fun msgAndItsAliasesTabCompleteOnlinePlayerNames(helper: GameTestHelper) {
         helper.withFakePlayers("SuggSam", "SuggSue") { (sam, _) ->
-            val dispatcher = helper.level.server.commands.dispatcher
-            val source = sam.player.createCommandSourceStack()
-            fun completions(input: String): List<String> =
-                dispatcher.getCompletionSuggestions(dispatcher.parse(input, source)).join().list.map { it.text }
+            fun completions(input: String): List<String> = suggestionsOf(sam.player, input)
 
             helper.assertValueEqual(completions("msg Sugg"), listOf("SuggSam", "SuggSue"), "completions for 'msg Sugg'")
             helper.assertValueEqual(completions("tell Sugg"), listOf("SuggSam", "SuggSue"), "completions for 'tell Sugg'")

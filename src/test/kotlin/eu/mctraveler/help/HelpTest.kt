@@ -1,6 +1,7 @@
 package eu.mctraveler.help
 
 import com.mojang.brigadier.CommandDispatcher
+import eu.mctraveler.text.toFlatList
 import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
@@ -388,10 +389,13 @@ class HelpTest {
         }
         assertFalse(Audience.TRAVELER.permits(admin = false, rank = Rank.NEWBIE))
         assertTrue(Audience.TRAVELER.permits(admin = false, rank = Rank.TRAVELER))
-        assertTrue(Audience.TRAVELER.permits(admin = false, rank = Rank.DONATOR))
+        assertTrue(Audience.TRAVELER.permits(admin = false, rank = Rank.MODERATOR))
+        // Donator is an extra any rank can hold, not a rank of its own.
         assertFalse(Audience.DONATOR.permits(admin = false, rank = Rank.NEWBIE))
         assertFalse(Audience.DONATOR.permits(admin = false, rank = Rank.TRAVELER))
-        assertTrue(Audience.DONATOR.permits(admin = false, rank = Rank.DONATOR))
+        assertFalse(Audience.DONATOR.permits(admin = false, rank = Rank.MODERATOR))
+        assertTrue(Audience.DONATOR.permits(admin = false, rank = Rank.TRAVELER, donator = true))
+        assertTrue(Audience.DONATOR.permits(admin = false, rank = Rank.NEWBIE, donator = true))
     }
 
     @Test

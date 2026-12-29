@@ -254,4 +254,57 @@ class RegionFlagsTest {
 
         assertEquals(fresh.flags, legacy.flags)
     }
+
+    // ---- admin and public regions ----
+
+    @Test
+    fun `turning public on resets to the wilderness and off restores the defaults`() {
+        val region = region()
+        RegionFlags.seedDefaults(region)
+        region.flags.add(Region.EMBASSY_FLAG)
+
+        assertTrue(RegionFlags.toggle(region, RegionFlags.PUBLIC))
+        assertTrue("EXPLOSIONS" in region.flags)
+        assertTrue("MOB_GRIEFING" in region.flags)
+        assertFalse("ANIMAL_PROTECTION" in region.flags)
+        assertFalse(RegionFlags.ADMIN_REGION in region.flags)
+        assertTrue(Region.EMBASSY_FLAG in region.flags, "the embassy marker must survive a reset")
+
+        assertFalse(RegionFlags.toggle(region, RegionFlags.PUBLIC))
+        val expected = region()
+        RegionFlags.seedDefaults(expected)
+        expected.flags.add(Region.EMBASSY_FLAG)
+        assertEquals(expected.flags, region.flags)
+    }
+
+    @Test
+    fun `admin and public are opposites`() {
+        val region = region()
+        RegionFlags.seedDefaults(region)
+        RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+        RegionFlags.toggle(region, RegionFlags.PUBLIC)
+        assertFalse(RegionFlags.ADMIN_REGION in region.flags)
+        RegionFlags.toggle(region, RegionFlags.ADMIN_REGION)
+        assertFalse(RegionFlags.PUBLIC in region.flags)
+        assertTrue(RegionFlags.ADMIN_REGION in region.flags)
+        assertFalse("EXPLOSIONS" in region.flags, "going admin from public starts from the defaults")
+    }
+
+    @Test
+    fun `the new flags start where the issue asks`() {
+        assertFalse(RegionFlags.byId(RegionFlags.MOB_GRIEFING)!!.defaultAllowed)
+        assertTrue(RegionFlags.byId(RegionFlags.MOB_SPAWNING)!!.defaultAllowed)
+        assertTrue(RegionFlags.byId(RegionFlags.MOB_SPAWNING)!!.adminOnly)
+        assertEquals(RegionFlags.MOB_GRIEFING, RegionFlags.MAIN.first().id)
+        assertEquals(RegionFlags.StatusStyle.TRUE_FALSE, RegionFlags.byId(RegionFlags.ADMIN_REGION)!!.statusStyle)
+    }
+
+    @Test
+    fun `a file from before mob spawning gets it once and a later file keeps a deliberate off`() {
+        val old = """{"flags-migrated": true, "regions": {"0": {"title": "A", "start-x": 0, "start-z": 0, "end-x": 5, "end-z": 5, "world": "world", "members": [], "flags": ["GATES"]}}}"""
+        assertTrue(RegionFlags.MOB_SPAWNING in RegionStore.parse(old).single().flags)
+
+        val saved = RegionStore.serialize(RegionStore.parse(old).also { it.single().flags.remove(RegionFlags.MOB_SPAWNING) })
+        assertFalse(RegionFlags.MOB_SPAWNING in RegionStore.parse(saved).single().flags)
+    }
 }

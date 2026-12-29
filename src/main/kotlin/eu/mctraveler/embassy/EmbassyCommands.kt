@@ -1,6 +1,7 @@
 package eu.mctraveler.embassy
 
 import eu.mctraveler.command.Audience
+import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -31,7 +32,7 @@ object EmbassyCommands {
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("embassy")
-                .requires(Audience.ADMIN.gate)
+                .requires(Audience.STAFF.gate)
                 .executes { ctx ->
                     // Nucleus sent two plain lines, with no prefix at all, to
                     // any sender — the console included.
@@ -44,7 +45,7 @@ object EmbassyCommands {
                     Commands.literal("delete")
                         .executes { ctx -> reply(ctx) { delete(it, "") } }
                         .then(
-                            Commands.argument("title", StringArgumentType.greedyString())
+                            Commands.argument("title", StringArgument.greedyString())
                                 .executes { ctx ->
                                     reply(ctx) { delete(it, StringArgumentType.getString(ctx, "title")) }
                                 },

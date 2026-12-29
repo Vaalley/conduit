@@ -5,7 +5,6 @@ import eu.mctraveler.away.AwayFeature
 import eu.mctraveler.hooks.MixinHooks
 import eu.mctraveler.crystal.CrystalCrafting
 import eu.mctraveler.crystal.CrystalDamageDisplay
-import eu.mctraveler.crystal.CrystalRequests
 import eu.mctraveler.embassy.EmbassyAnchors
 import eu.mctraveler.embassy.EmbassyOrigins
 import eu.mctraveler.identity.IdentityRemaps
@@ -61,6 +60,21 @@ object MixinHooksImpl : MixinHooks {
 
     override fun isAway(player: ServerPlayer): Boolean = AwayFeature.isAway(player)
 
+    override fun profilePermissions(
+        server: MinecraftServer,
+        id: NameAndId,
+        vanilla: net.minecraft.server.permissions.LevelBasedPermissionSet,
+    ) = eu.mctraveler.admin.StaffAccess.profilePermissions(server, id, vanilla)
+
+    override fun hidesCommand(node: com.mojang.brigadier.tree.CommandNode<*>, source: Any): Boolean =
+        source is net.minecraft.server.permissions.PermissionSetSupplier &&
+            eu.mctraveler.admin.StaffAccess.hidesCommand(node, source)
+
+    override fun beforeCommand(player: ServerPlayer, command: String) =
+        eu.mctraveler.admin.AdminFeature.beforeCommand(player, command)
+
+    override fun afterCommand(player: ServerPlayer) = eu.mctraveler.admin.AdminFeature.afterCommand(player)
+
     override fun decorateStatus(status: ServerStatus, server: MinecraftServer): ServerStatus =
         Motd.decorate(status, server)
 
@@ -85,6 +99,11 @@ object MixinHooksImpl : MixinHooks {
         is ClientboundSetCursorItemPacket, is ClientboundSetPlayerInventoryPacket,
         -> CrystalDamageDisplay.forViewer(viewer, packet)
         is ClientboundGameEventPacket -> NoRain.forViewer(viewer, packet)
+        is net.minecraft.network.protocol.game.ClientboundOpenSignEditorPacket -> {
+            // The editor opens on a sign that shows the colour codes the player typed.
+            eu.mctraveler.text.SignEditCodes.beforeEditorOpens(viewer, packet, markdownLineFor(viewer, "") != null)
+            packet
+        }
         is ClientboundBlockEntityDataPacket, is ClientboundLevelChunkWithLightPacket ->
             eu.mctraveler.text.SignNames.personalizeSignsForViewer(viewer, packet)
         else -> packet
@@ -94,7 +113,7 @@ object MixinHooksImpl : MixinHooks {
         eu.mctraveler.vanish.VanishFeature.isHiddenFrom(target, viewer)
 
     override fun markdownLineFor(editor: ServerPlayer, raw: String): Component? =
-        if (eu.mctraveler.rank.RankFeature.rankOf(editor) == eu.mctraveler.rank.Rank.DONATOR ||
+        if (eu.mctraveler.rank.RankFeature.hasDonatorPerks(editor) ||
             eu.mctraveler.region.RegionsFeature.isAdmin(editor)
         ) {
             eu.mctraveler.text.Markdown.parse(raw)
@@ -107,6 +126,19 @@ object MixinHooksImpl : MixinHooks {
         pos: BlockPos,
         sign: net.minecraft.world.level.block.entity.SignBlockEntity,
     ) = eu.mctraveler.text.SignNames.onSignLoadedOrChanged(level, pos, sign)
+
+    override fun onSignEdited(editor: ServerPlayer, sign: net.minecraft.world.level.block.entity.SignBlockEntity) {
+        // A "<wilderness>" sign becomes a wilderness sign when staff in admin mode write it.
+        val level = sign.level ?: return
+        if (!eu.mctraveler.region.RegionsFeature.isAdmin(editor)) return
+        try {
+            if (eu.mctraveler.rtp.RtpSigns.convertToken(level, sign)) {
+                eu.mctraveler.text.SignNames.onSignLoadedOrChanged(level, sign.blockPos, sign)
+            }
+        } catch (failure: Exception) {
+            MCTraveler.LOGGER.warn("Could not turn the sign at {} into a wilderness sign", sign.blockPos, failure)
+        }
+    }
 
     override fun onSignRemoved(level: Level, pos: BlockPos) =
         eu.mctraveler.text.SignNames.onSignRemoved(level, pos)
@@ -122,10 +154,6 @@ object MixinHooksImpl : MixinHooks {
 
     override fun arenaGatewayBlocked(level: ServerLevel, entity: Entity) =
         eu.mctraveler.dragonfight.DragonFightFeature.arenaGatewayBlocked(level, entity)
-
-    override fun isCrystalAcceptCommand(command: String): Boolean = CrystalRequests.isAcceptCommand(command)
-
-    override fun crystalAccept(acceptor: ServerPlayer, command: String) = CrystalRequests.accept(acceptor, command)
 
     override fun crystalCraftingGuard(
         menu: AbstractContainerMenu,
@@ -179,11 +207,17 @@ object MixinHooksImpl : MixinHooks {
     override fun trapdoorKeepsSupporting(level: LevelReader, pos: BlockPos): Boolean =
         RegionEnvironment.trapdoorKeepsSupporting(level, pos)
 
+    override fun allowsBoatPush(boat: net.minecraft.world.entity.vehicle.boat.AbstractBoat, pusher: Entity): Boolean =
+        RegionProtection.allowsBoatPush(boat, pusher)
+
     override fun allowsExplosionDamage(level: Level, pos: BlockPos): Boolean =
         RegionEnvironment.allowsExplosionDamage(level, pos)
 
-    override fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>) =
-        RegionEnvironment.removeExplosionBlockedBlocks(level, exploded)
+    override fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity?) =
+        RegionEnvironment.removeExplosionBlockedBlocks(level, exploded, source)
+
+    override fun allowsMobSpawn(level: net.minecraft.world.level.LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean =
+        RegionEnvironment.allowsMobSpawn(level, pos, reason)
 
     override fun allowsFireDamage(level: Level, pos: BlockPos): Boolean =
         RegionEnvironment.allowsFireDamage(level, pos)
