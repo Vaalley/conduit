@@ -8,9 +8,6 @@ import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.minecraft.commands.Commands
 import net.minecraft.commands.suggestions.SuggestionContext
@@ -18,7 +15,6 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.server.level.ServerPlayer
 
 object PassportCommand {
-    private val dateFormat = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
     fun register() {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
@@ -95,7 +91,7 @@ object PassportCommand {
                     "Passport of ",
                     Paint.green(name),
                     " — traveler since ",
-                    Paint.green(dateFormat.format(Instant.ofEpochMilli(passport.firstJoin))),
+                    Paint.green(PassportFormatting.joined(passport)),
                 )
             },
             false,

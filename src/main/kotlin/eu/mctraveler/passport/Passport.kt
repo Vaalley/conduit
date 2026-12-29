@@ -19,6 +19,8 @@ data class Passport(
     var blocksMined: Int = 0,
     val stamps: LinkedHashMap<String, Long> = LinkedHashMap(),
     var bountiesPaid: Boolean = false,
+    /** [firstJoin] is only known to the year. */
+    var firstJoinYearOnly: Boolean = false,
 ) {
     constructor() : this(0L)
 }
@@ -59,6 +61,14 @@ data class Distance(
 }
 
 object PassportFormatting {
+    private val MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.ENGLISH)
+        .withZone(java.time.ZoneOffset.UTC)
+    private val YEAR = java.time.format.DateTimeFormatter.ofPattern("yyyy").withZone(java.time.ZoneOffset.UTC)
+
+    /** When a traveler first joined, never more precise than the month: "Aug 2018", or "2011". */
+    fun joined(passport: Passport): String =
+        (if (passport.firstJoinYearOnly) YEAR else MONTH_YEAR).format(java.time.Instant.ofEpochMilli(passport.firstJoin))
+
     fun formatDistance(blocks: Double): String =
         if (blocks < 1000.0) "${blocks.roundToNearestInt()} m"
         else "%.1f km".format(java.util.Locale.ROOT, blocks / 1000.0)

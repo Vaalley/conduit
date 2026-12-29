@@ -5,6 +5,7 @@ import eu.mctraveler.command.suggestsOnServer
 import net.minecraft.commands.arguments.StringArgument
 import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.passport.PassportFormatting
 import eu.mctraveler.chat.ChatFeature
 import eu.mctraveler.economy.Economy
 import eu.mctraveler.geo.GeoIpFeature
@@ -61,9 +62,10 @@ object SeenCommand {
                 " was last seen ${SeenFormat.elapsed(System.currentTimeMillis() - lastOff!!)} ago.",
             )
         }
-        val firstJoin = players.firstJoin(uuid) ?: persistence.passports.get(uuid)?.firstJoin
+        val firstJoin = players.firstJoin(uuid)?.let(SeenFormat::date)
+            ?: persistence.passports.get(uuid)?.let(PassportFormatting::joined)
         source.sendSystemMessage(headline)
-        source.sendSystemMessage(line("First joined on", firstJoin?.let(SeenFormat::date) ?: "Unknown"))
+        source.sendSystemMessage(line("First joined on", firstJoin ?: "Unknown"))
         source.sendSystemMessage(line("Last joined from", countryOf(players.lastIp(uuid)) ?: "Unknown"))
         source.sendSystemMessage(line("Balance", Economy.format(persistence.economy.balanceOf(uuid))))
         return 1
