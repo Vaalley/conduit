@@ -114,6 +114,8 @@ object StaffAccess {
         val name = node.literal
         // /trigger is for scoreboard triggers and has no use for anyone below a full admin.
         if (name == "trigger") return isRoot(node, server) && !isFullAdmin(player)
+        // No player stops the server: they have /restart. The console, not a player, keeps /stop.
+        if (name == "stop") return isRoot(node, server)
         if (player.uuid !in active || !isActiveModeratorOnly(player)) return false
         if (name in MODERATOR_VANILLA_COMMANDS || !isRoot(node, server)) return false
         if (probing.get() == true) return false

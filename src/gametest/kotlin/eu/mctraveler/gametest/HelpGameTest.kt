@@ -86,7 +86,7 @@ class HelpGameTest {
             for (name in listOf(
                 "gamemode", "give", "time", "teleport", "tp", "list", "kill", "effect", "experience", "xp",
                 "fill", "clone", "gamerule", "weather", "difficulty", "op", "deop", "whitelist", "say", "team",
-                "tag", "locate", "reload", "stop", "save-all", "data", "function", "item", "recipe",
+                "tag", "locate", "reload", "save-all", "data", "function", "item", "recipe",
             )) {
                 val reply = helpMessage(admin, "help $name", op = true).string
                 helper.assertTrue(!reply.startsWith("ERROR"), "/help $name failed: $reply")
@@ -297,7 +297,7 @@ class HelpGameTest {
             val mod = adminRoots + listOf(
                 "away", "chat", "shrug", "tableflip", "msg", "reply", "balance", "pay", "store",
                 "map", "notepad", "passport", "postcard", "discord", "wilderness", "dragonfight", "norain", "region",
-                "spawn1", "spawn2",
+                "spawn1", "spawn2", "restart",
             )
             for (name in mod) {
                 val reply = helpMessage(admin, "help $name").string
