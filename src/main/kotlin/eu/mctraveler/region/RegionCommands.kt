@@ -163,8 +163,13 @@ object RegionCommands {
                     .then(
                         Commands.argument("distance", IntegerArgument.integer())
                             .executes { ctx ->
-                                reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance")) }
-                            },
+                                reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance"), force = false) }
+                            }
+                            .then(
+                                Commands.literal(FORCE).executes { ctx ->
+                                    reply(ctx) { shrink(it, IntegerArgumentType.getInteger(ctx, "distance"), force = true) }
+                                },
+                            ),
                     ),
             )
             .then(Commands.literal("flags").executes { ctx -> reply(ctx) { openFlagsGui(it) } })
@@ -183,9 +188,22 @@ object RegionCommands {
                                                 it,
                                                 IntegerArgumentType.getInteger(ctx, "min-y"),
                                                 IntegerArgumentType.getInteger(ctx, "max-y"),
+                                                force = false,
                                             )
                                         }
-                                    },
+                                    }
+                                    .then(
+                                        Commands.literal(FORCE).executes { ctx ->
+                                            reply(ctx) {
+                                                setBounds(
+                                                    it,
+                                                    IntegerArgumentType.getInteger(ctx, "min-y"),
+                                                    IntegerArgumentType.getInteger(ctx, "max-y"),
+                                                    force = true,
+                                                )
+                                            }
+                                        },
+                                    ),
                             ),
                     ),
             )
@@ -232,8 +250,8 @@ object RegionCommands {
     }
 
     /**
-     * [force] is `-force`: an admin may create a region that overlaps others. For anyone else
-     * it is ignored and the usual overlap refusal applies.
+     * [force] is `-force`: an admin may create a region that overlaps others, or one smaller
+     * than the minimum (down to a single block). For anyone else it is ignored.
      */
     private fun end(player: ServerPlayer, force: Boolean): Component {
         val forced = force && RegionsFeature.isAdmin(player)
@@ -257,7 +275,7 @@ object RegionCommands {
         val area = (abs(start.x - end.x) + 1) * (abs(start.z - end.z) + 1)
         // The Portal's exact comparison (`area <= 9` on the raw double), not a
         // rounded-up minimum: a fractional area like 9.5 is not "too small".
-        if (area <= 9) {
+        if (area <= 9 && !forced) {
             return Paint.error("Region too small")
         }
         val areaCap = eu.mctraveler.rank.RankFeature.regionCap(player)
@@ -436,7 +454,7 @@ object RegionCommands {
         }
     }
 
-    private fun shrink(player: ServerPlayer, distance: Int): Component {
+    private fun shrink(player: ServerPlayer, distance: Int, force: Boolean): Component {
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to shrink")
         if (!RegionsFeature.canManage(player, region)) {
@@ -461,7 +479,8 @@ object RegionCommands {
         }
         if (maxX < minX || maxZ < minZ) return Paint.error("Region too small")
         val area = (maxX - minX + 1).toLong() * (maxZ - minZ + 1).toLong()
-        if (area <= 9L) return Paint.error("Region too small")
+        // An admin's `-force` goes below the minimum, but never below one block each way (checked above).
+        if (area <= 9L && !(force && RegionsFeature.isAdmin(player))) return Paint.error("Region too small")
         region.subRegions.firstOrNull {
             it.minX < minX || it.maxX > maxX || it.minZ < minZ || it.maxZ > maxZ
         }?.let {
@@ -611,7 +630,7 @@ object RegionCommands {
             Paint.error("You are not a member of this region")
         }
 
-    private fun setBounds(player: ServerPlayer, rawMinY: Int, rawMaxY: Int): Component {
+    private fun setBounds(player: ServerPlayer, rawMinY: Int, rawMaxY: Int, force: Boolean): Component {
         boundsGate(player)?.let { return it }
         val region = RegionTracker.regionOf(player)
             ?: return Paint.error("You must stand in the region you want to set bounds for")
@@ -621,7 +640,8 @@ object RegionCommands {
         if (minY < MIN_Y || maxY > MAX_Y) {
             return Paint.error("Y bounds must be between $MIN_Y and $MAX_Y")
         }
-        if (maxY - minY < MIN_Y_SPAN) {
+        // With an admin's `-force` the two may be the same: a region one block tall.
+        if (maxY - minY < MIN_Y_SPAN && !(force && RegionsFeature.isAdmin(player))) {
             return Paint.error("Y bounds must be at least $MIN_Y_SPAN blocks tall")
         }
         region.startY = maxY

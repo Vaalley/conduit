@@ -34,7 +34,7 @@ object DiscordRelay {
             )("ᴅɪѕᴄᴏʀᴅ"),
             "]",
         )
-        val line = Paint(tag, " ", (if (donator) Paint.gold else Paint.green)(sender), ": ", content)
+        val line = Paint(tag, " ", (if (donator) Paint.gold else Paint.green)(sender), " ", content)
         val link = messageUrl(url)
         labels.forEachIndexed { index, label ->
             val text = if (link == null) {

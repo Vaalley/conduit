@@ -1,9 +1,11 @@
 package eu.mctraveler.gametest
 
+import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionEnvironment
 import eu.mctraveler.region.RegionFlags
 import eu.mctraveler.region.RegionFlagsMenu
 import eu.mctraveler.region.RegionProtection
+import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Paint
 import net.fabricmc.fabric.api.gametest.v1.GameTest
@@ -13,6 +15,11 @@ import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.SpawnPlacements
+import net.minecraft.world.entity.monster.Phantom
+import net.minecraft.world.level.gamerules.GameRules
+import net.minecraft.world.level.levelgen.PhantomSpawner
+import net.minecraft.world.phys.AABB
+import net.minecraft.stats.Stats
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
@@ -272,6 +279,110 @@ class RegionAdminPublicGameTest {
     }
 
     // ---- mob spawning ----
+
+    /**
+     * Phantoms through the game's own spawner. The Nether has no sky light, so the spawner works
+     * there without touching the time of day that other tests share.
+     */
+    @GameTest(maxTicks = 600)
+    fun phantomsDoNotSpawnWhereMobSpawningIsOff(helper: GameTestHelper) {
+        val server = helper.level.server
+        val nether = server.getLevel(Level.NETHER)!!
+        val player = TestPlayer.join(server, "T117Phantom")
+        player.moveTo(nether, 4000.5, 200.0, 4000.5)
+        val service = RegionsFeature.requireService()
+        val region = Region("Phantom test", RegionWorlds.legacyName(nether.dimension()), 3950, 3950, 4050, 4050)
+        fun phantoms() = nether.getEntitiesOfClass(Phantom::class.java, AABB(3900.0, 0.0, 3900.0, 4100.0, 320.0, 4100.0))
+
+        // The phantoms appear within ten blocks of the player sideways; an entity in a chunk that is not
+        // ready yet cannot be found, which would read as "none spawned".
+        val corners = listOf(-11 to -11, -11 to 11, 11 to -11, 11 to 11).map { (dx, dz) -> BlockPos(4000 + dx, 200, 4000 + dz) }
+        // A test player's own ticket does not make them ready, so the chunks are held loaded for the test.
+        val chunks = (248..251).flatMap { x -> (248..251).map { z -> x to z } }
+        chunks.forEach { (x, z) -> nether.setChunkForced(x, z, true) }
+        helper.startSequence().thenWaitUntil {
+            helper.assertTrue(corners.all(nether::isPositionEntityTicking), "the Nether chunks are not ready yet")
+        }.thenExecute {
+            val rule = nether.gameRules.get(GameRules.SPAWN_PHANTOMS)
+            nether.gameRules.set(GameRules.SPAWN_PHANTOMS, true, server)
+            player.player.stats.setValue(player.player, Stats.CUSTOM.get(Stats.TIME_SINCE_REST), 1_000_000)
+            // A fresh spawner tries at once; each try is a matter of chance, so make plenty.
+            fun spawned(): Int {
+                repeat(100) { PhantomSpawner().tick(nether, true) }
+                return phantoms().size.also { phantoms().forEach { it.discard() } }
+            }
+            try {
+                service.add(region, null)
+                region.flags.add(RegionFlags.MOB_SPAWNING)
+                helper.assertTrue(spawned() > 0, "precondition: no phantom spawned with spawning on")
+
+                region.flags.remove(RegionFlags.MOB_SPAWNING)
+                val inside = spawned()
+                helper.assertTrue(inside == 0, "$inside phantoms spawned in a region with spawning off")
+
+                // A low region: the player is inside it, the sky the phantoms would appear in is not.
+                region.startY = 210
+                region.endY = 190
+                val above = spawned()
+                helper.assertTrue(above == 0, "$above phantoms spawned over a player in a low region")
+            } finally {
+                service.remove(region)
+                chunks.forEach { (x, z) -> nether.setChunkForced(x, z, false) }
+                nether.gameRules.set(GameRules.SPAWN_PHANTOMS, rule, server)
+                player.disconnect()
+            }
+        }.thenSucceed()
+    }
+
+    // ---- -force below the minimum sizes ----
+
+    @GameTest
+    fun forceAllowsRegionsDownToOneBlock(helper: GameTestHelper) {
+        val admin = MessageCapturingPlayer.join(helper, "T117Tiny")
+        val member = MessageCapturingPlayer.join(helper, "T117TinyMember")
+        try {
+            admin.makeAdmin()
+            val region = createRegion(helper, admin, 0.0 to 0.0, 4.0 to 4.0)
+            region.members.add(member.uuid)
+            val height = region.maxY - region.minY
+
+            admin.runCommand("rg bounds 100 100")
+            helper.assertTrue(region.maxY - region.minY == height, "a one-block height was taken without -force")
+            member.runCommand("rg bounds 100 100 -force")
+            helper.assertTrue(region.maxY - region.minY == height, "-force worked for someone who is not an admin")
+            admin.runCommand("rg bounds 100 100 -force")
+            helper.assertTrue(region.minY == 100 && region.maxY == 100, "bounds are ${region.minY}..${region.maxY}")
+
+            // Shrink: from 5 wide to 1, which is 5 blocks in all and below the minimum.
+            region.startY = Region.DEFAULT_START_Y
+            region.endY = Region.DEFAULT_END_Y
+            val size = { (region.maxX - region.minX + 1) to (region.maxZ - region.minZ + 1) }
+            val before = size()
+            admin.runCommand("rg shrink 4")
+            helper.assertTrue(size() == before, "shrunk below the minimum without -force: ${size()}")
+            admin.runCommand("rg shrink 5 -force")
+            helper.assertTrue(size() == before, "-force shrank a region to nothing: ${size()}")
+            admin.runCommand("rg shrink 4 -force")
+            helper.assertTrue(minOf(size().first, size().second) == 1, "forced shrink left ${size()}")
+
+            // End: both corners on one block.
+            val service = RegionsFeature.requireService()
+            service.remove(region)
+            val here = { RegionsFeature.regionAt(helper.level, admin.blockPosition()) }
+            val previous = here()
+            admin.runCommand("rg start")
+            admin.runCommand("rg end")
+            helper.assertTrue(here() === previous, "a one-block region was made without -force")
+            admin.runCommand("rg end -force")
+            val tiny = here()!!
+            helper.assertTrue(tiny !== previous && tiny.minX == tiny.maxX && tiny.minZ == tiny.maxZ, "forced end made $tiny")
+            service.remove(tiny)
+            helper.succeed()
+        } finally {
+            admin.leave()
+            member.leave()
+        }
+    }
 
     @GameTest
     fun mobSpawningCanBeSwitchedOffPerRegion(helper: GameTestHelper) {

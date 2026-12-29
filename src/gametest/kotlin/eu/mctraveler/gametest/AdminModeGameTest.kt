@@ -131,7 +131,7 @@ class AdminModeGameTest {
                 "tp", "teleport", "kill", "weather", "time", "whitelist", "recipe",
                 "ban", "unban", "pardon", "banlist", "kick", "warn", "warnings", "unwarn", "history", "note",
                 "whois", "inspect", "lookup", "invsee", "vanish", "embassy", "set-teleportation-crystal-energy",
-                "rank", "back", "region", "store",
+                "rank", "back", "region", "store", "restart",
             )
             allowed.forEach { name -> helper.assertTrue(usable(server, moderator, name), "/$name should be usable by a moderator") }
             val denied = listOf("gamemode", "give", "op", "deop", "stop", "execute", "setblock", "fill", "mute", "unmute", "economy", "trigger")

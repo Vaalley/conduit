@@ -38,6 +38,7 @@
     "RegionPistonMixin",
     "RegionMobGriefingMixin",
     "RegionMobSpawnMixin",
+    "RegionPhantomSpawnMixin",
     "RegionEndermanTakeMixin",
     "RegionEndermanPlaceMixin",
     "RegionPressurePlateMixin",

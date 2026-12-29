@@ -190,6 +190,9 @@ class HelpCatalog(
                 "back" to CommandHelp(
                     "Returns you to where you stood before your last /teleport. Crystal teleports do not count.",
                 ),
+                "restart" to CommandHelp(
+                    "Restarts the server: it saves the world, shuts down, and the start script brings it back up.",
+                ),
                 "vanish" to CommandHelp(
                     "Hides you from everyone who is not staff, and puts you in spectator mode. Run it again to " +
                         "come back.",

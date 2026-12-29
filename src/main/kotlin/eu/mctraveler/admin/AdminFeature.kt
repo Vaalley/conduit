@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
+import net.minecraft.network.chat.Component
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.resources.ResourceKey
@@ -72,6 +73,17 @@ object AdminFeature {
                 .executes { context ->
                     val player = context.source.playerOrException
                     toggle(player)
+                    Command.SINGLE_SUCCESS
+                },
+        )
+        // `/stop` by the name of what it does here: the server's start script brings it back up.
+        // `/stop` itself is left to the console (StaffAccess.hidesCommand).
+        dispatcher.register(
+            Commands.literal("restart")
+                .requires(Audience.STAFF.gate)
+                .executes { context ->
+                    context.source.sendSuccess({ Component.translatable("commands.stop.stopping") }, true)
+                    context.source.server.halt(false)
                     Command.SINGLE_SUCCESS
                 },
         )
