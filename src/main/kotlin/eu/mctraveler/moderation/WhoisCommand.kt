@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.command.suggestsOnServer
 import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.passport.PassportFormatting
 import eu.mctraveler.crystal.CrystalEnergy
 import eu.mctraveler.passport.Passport
 import eu.mctraveler.rank.RankFeature
@@ -12,15 +13,11 @@ import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Lang
 import eu.mctraveler.vanish.VanishFeature
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.server.level.ServerPlayer
 
 object WhoisCommand {
-    private val dateFormat = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
 
     fun register(dispatcher: com.mojang.brigadier.CommandDispatcher<CommandSourceStack>, gate: java.util.function.Predicate<CommandSourceStack>) {
         dispatcher.register(
@@ -51,7 +48,7 @@ object WhoisCommand {
             line(source, "world", players.lastLocationWorld(uuid) ?: unavailable())
             line(source, "position", position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid)))
         }
-        line(source, "first-join", MCTraveler.persistence?.passports?.get(uuid)?.firstJoin?.let(::date) ?: unavailable())
+        line(source, "first-join", MCTraveler.persistence?.passports?.get(uuid)?.let(PassportFormatting::joined) ?: unavailable())
         line(source, "ip", players.lastIp(uuid) ?: unavailable())
         line(source, "energy", CrystalEnergy.energyOf(players, uuid))
         val regions = residentRegions(uuid)
@@ -124,8 +121,6 @@ object WhoisCommand {
 
     private fun blockPosition(position: net.minecraft.core.BlockPos): String =
         "${position.x} ${position.y} ${position.z}"
-
-    private fun date(value: Long): String = dateFormat.format(Instant.ofEpochMilli(value))
 
     private fun relative(value: Long?): String {
         val millis = (System.currentTimeMillis() - (value ?: System.currentTimeMillis())).coerceAtLeast(0)

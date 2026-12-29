@@ -107,7 +107,7 @@ object PassportMenu {
         return ItemStack(Items.PLAYER_HEAD).apply {
             set(DataComponents.CUSTOM_NAME, nameComponent(name))
             set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
-            set(DataComponents.LORE, lore(listOf(Lang.text("passport.since", "date" to dateFormat.format(Instant.ofEpochMilli(passport.firstJoin))))))
+            set(DataComponents.LORE, lore(listOf(Lang.text("passport.since", "date" to PassportFormatting.joined(passport)))))
             hideProfileTooltip(this)
         }
     }
