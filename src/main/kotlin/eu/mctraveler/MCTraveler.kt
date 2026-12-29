@@ -94,6 +94,7 @@ object MCTraveler : ModInitializer {
         StoreFeature.register()
         eu.mctraveler.rtp.RtpFeature.register()
         eu.mctraveler.dragonfight.DragonFightFeature.register()
+        eu.mctraveler.discord.DiscordLink.register()
         HttpApi.register()
         eu.mctraveler.help.HelpCommand.register()
         MapCommand.register()

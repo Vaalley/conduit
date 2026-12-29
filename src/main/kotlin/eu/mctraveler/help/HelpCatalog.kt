@@ -121,6 +121,12 @@ class HelpCatalog(
                         "/passport <player> opens someone else's passport, and /passport text prints a passport in " +
                         "chat instead.",
                 ),
+                "discord" to CommandHelp(
+                    "Gives you a personal invite link to the MCTraveler Discord server. Joining through it gives you " +
+                        "the Traveler role and sets your Discord nickname to your Minecraft name.\n" +
+                        "The link works once and expires after 10 minutes. Run /discord again before then to get the same " +
+                        "link back.",
+                ),
                 "postcard" to CommandHelp(
                     "Sends a postcard from where you are standing and adds it to your passport. You can add a " +
                         "caption, for example /postcard What a view!\n" +

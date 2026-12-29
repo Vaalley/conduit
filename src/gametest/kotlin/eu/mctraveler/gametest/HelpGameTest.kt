@@ -296,7 +296,7 @@ class HelpGameTest {
         try {
             val mod = adminRoots + listOf(
                 "away", "chat", "shrug", "tableflip", "msg", "reply", "balance", "pay", "store",
-                "map", "notepad", "passport", "postcard", "wilderness", "dragonfight", "norain", "region",
+                "map", "notepad", "passport", "postcard", "discord", "wilderness", "dragonfight", "norain", "region",
                 "spawn1", "spawn2",
             )
             for (name in mod) {
