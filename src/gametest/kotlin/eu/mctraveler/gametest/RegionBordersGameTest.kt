@@ -61,7 +61,7 @@ class RegionBordersGameTest {
 
     @GameTest
     fun aWallIsABlockDisplayWithItsBlockAndSize(helper: GameTestHelper) {
-        val wall = RegionBorders.Wall(1.0, 2.0, 3.0, 0.1f, 8f, 5f, "minecraft:glass")
+        val wall = RegionBorders.Wall(1.0, 2.0, 3.0, 0.1f, 8f, 5f, "minecraft:glass", 1.05, 6.0, 5.5)
         val display = RegionBorders.displayOf(helper.level, wall)
         val values = display.entityData.nonDefaultValues!!.map { it.value() }
         helper.assertTrue(
@@ -72,9 +72,15 @@ class RegionBordersGameTest {
             values.any { it is org.joml.Vector3fc && it.x() == 0.1f && it.y() == 8f && it.z() == 5f },
             "the display's scale is not the wall's size: $values",
         )
-        // A culling box as big as the wall, or the client hides it whenever its origin is underground.
-        helper.assertTrue(values.any { it == 5f }, "no culling width of the wall's longest side: $values")
-        helper.assertTrue(values.any { it == 8f }, "no culling height of the wall: $values")
+        // The entity sits at the origin beside the admin, the model is shifted back to the wall's corner,
+        // and the culling box reaches the wall's far end and its top.
+        helper.assertTrue(values.any { it == 5f }, "no culling width covering the wall: $values")
+        helper.assertTrue(values.any { it == 4f }, "no culling height up to the wall's top: $values")
+        helper.assertTrue(
+            values.any { it is org.joml.Vector3fc && it.x() < 0f && it.y() < 0f && it.z() < 0f },
+            "the model is not shifted back from the origin: $values",
+        )
+        helper.assertTrue(display.position().distanceTo(net.minecraft.world.phys.Vec3(1.05, 6.0, 5.5)) < 1e-6, "the entity is not at the origin")
         helper.succeed()
     }
 }

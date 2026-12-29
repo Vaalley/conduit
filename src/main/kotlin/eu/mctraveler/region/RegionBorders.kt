@@ -71,6 +71,15 @@ object RegionBorders {
         val sy: Float,
         val sz: Float,
         val block: String,
+        /**
+         * Where the entity itself sits. The client only draws a display entity if the section
+         * its origin is in has been built, and sections deep underground never are — so a
+         * wall whose own corner is below ground would vanish. The origin is instead placed
+         * beside the admin, in a section they can see, and the model is shifted from there.
+         */
+        val ox: Double = x,
+        val oy: Double = y,
+        val oz: Double = z,
     )
 
     private class Shown(var world: String, val walls: IdentityHashMap<Region, MutableMap<Side, Pair<Wall, Int>>> = IdentityHashMap())
@@ -211,13 +220,19 @@ object RegionBorders {
         val height = (y1 - y0).toFloat()
         val walls = LinkedHashMap<Side, Wall>()
         val half = THICKNESS / 2.0
+        // The centre of the admin's grid cell, pulled onto each wall: near them, so in view.
+        val cx = Math.floorDiv(px, GRID) * GRID + GRID / 2.0
+        val cy = Math.floorDiv(py, GRID) * GRID + GRID / 2.0
+        val cz = Math.floorDiv(pz, GRID) * GRID + GRID / 2.0
+        fun wall(x: Double, y: Double, z: Double, sx: Float, sy: Float, sz: Float) =
+            Wall(x, y, z, sx, sy, sz, block, cx.coerceIn(x, x + sx), cy.coerceIn(y, y + sy), cz.coerceIn(z, z + sz))
         if (zTo > zFrom) {
-            if (west in x0..x1) walls[Side.WEST] = Wall(west - half, y0.toDouble(), zFrom.toDouble(), THICKNESS, height, (zTo - zFrom).toFloat(), block)
-            if (east in x0..x1) walls[Side.EAST] = Wall(east - half, y0.toDouble(), zFrom.toDouble(), THICKNESS, height, (zTo - zFrom).toFloat(), block)
+            if (west in x0..x1) walls[Side.WEST] = wall(west - half, y0.toDouble(), zFrom.toDouble(), THICKNESS, height, (zTo - zFrom).toFloat())
+            if (east in x0..x1) walls[Side.EAST] = wall(east - half, y0.toDouble(), zFrom.toDouble(), THICKNESS, height, (zTo - zFrom).toFloat())
         }
         if (xTo > xFrom) {
-            if (north in z0..z1) walls[Side.NORTH] = Wall(xFrom.toDouble(), y0.toDouble(), north - half, (xTo - xFrom).toFloat(), height, THICKNESS, block)
-            if (south in z0..z1) walls[Side.SOUTH] = Wall(xFrom.toDouble(), y0.toDouble(), south - half, (xTo - xFrom).toFloat(), height, THICKNESS, block)
+            if (north in z0..z1) walls[Side.NORTH] = wall(xFrom.toDouble(), y0.toDouble(), north - half, (xTo - xFrom).toFloat(), height, THICKNESS)
+            if (south in z0..z1) walls[Side.SOUTH] = wall(xFrom.toDouble(), y0.toDouble(), south - half, (xTo - xFrom).toFloat(), height, THICKNESS)
         }
         return walls
     }
@@ -235,8 +250,8 @@ object RegionBorders {
         tag.put(
             "transformation",
             CompoundTag().also {
-                // The entity sits at the wall's centre (see the culling note below), so shift the model back.
-                it.put("translation", floats(-wall.sx / 2f, 0f, -wall.sz / 2f))
+                // The model starts at the wall's own corner, wherever the entity itself sits.
+                it.put("translation", floats((wall.x - wall.ox).toFloat(), (wall.y - wall.oy).toFloat(), (wall.z - wall.oz).toFloat()))
                 it.put("left_rotation", floats(0f, 0f, 0f, 1f))
                 it.put("scale", floats(wall.sx, wall.sy, wall.sz))
                 it.put("right_rotation", floats(0f, 0f, 0f, 1f))
@@ -245,14 +260,13 @@ object RegionBorders {
         // Full brightness, and visible from further away than the default.
         tag.put("brightness", CompoundTag().also { it.putInt("block", 15); it.putInt("sky", 15) })
         tag.putFloat("view_range", 4f)
-        // Culling box. Without one the client only knows the entity's origin, and when that is
-        // underground (a wall reaches well below the admin) the section it is in is culled as
-        // hidden and the whole wall vanishes. A box covering the wall keeps it drawn while any
-        // part of it is in view.
-        tag.putFloat("width", maxOf(wall.sx, wall.sz))
-        tag.putFloat("height", wall.sy)
+        // Culling box, centred on the origin and reaching up from it: wide enough to cover the
+        // wall's furthest end, and up to its top.
+        val reach = maxOf(wall.ox - wall.x, wall.x + wall.sx - wall.ox, wall.oz - wall.z, wall.z + wall.sz - wall.oz)
+        tag.putFloat("width", (2 * reach).toFloat())
+        tag.putFloat("height", maxOf(1.0, wall.y + wall.sy - wall.oy).toFloat())
         entity.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag))
-        entity.setPos(wall.x + wall.sx / 2.0, wall.y, wall.z + wall.sz / 2.0)
+        entity.setPos(wall.ox, wall.oy, wall.oz)
         return entity
     }
 
