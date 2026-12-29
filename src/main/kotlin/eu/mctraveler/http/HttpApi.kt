@@ -9,6 +9,7 @@ import eu.mctraveler.MCTraveler
 import eu.mctraveler.chat.ChatBridge
 import eu.mctraveler.chat.ChatMessage
 import eu.mctraveler.discord.DiscordLink
+import eu.mctraveler.discord.DiscordRelay
 import eu.mctraveler.passport.Passport
 import eu.mctraveler.passport.PassportEvents
 import eu.mctraveler.passport.PassportFeature
@@ -224,7 +225,7 @@ object HttpApi {
             return
         }
 
-        if (request?.content.isNullOrBlank()) {
+        if (request == null || (request.content.isNullOrBlank() && request.attachments.isNullOrEmpty())) {
             sendResponse(exchange, 400, "Missing or empty 'content'")
             return
         }
@@ -269,17 +270,17 @@ object HttpApi {
     }
 
     private fun broadcastMessage(request: BroadcastRequest): Component {
-        val content = Sanitize.line(checkNotNull(request.content), MAX_BROADCAST_LENGTH)
+        val content = Sanitize.line(request.content.orEmpty(), MAX_BROADCAST_LENGTH)
         val sender = request.sender?.let { Sanitize.line(it, MAX_SENDER_LENGTH) }?.takeIf(String::isNotBlank)
+        // Gson can put a null into the list, whatever the Kotlin type says.
+        val labels = request.attachments.orEmpty()
+            .filterNotNull()
+            .take(DiscordRelay.MAX_ATTACHMENTS)
+            .map { DiscordRelay.label(it.kind, it.extension) }
         if (sender == null) {
-            return Component.literal(content)
+            return Component.literal((listOf(content) + labels.map { "[$it]" }).filter(String::isNotEmpty).joinToString(" "))
         }
-        return Paint.gray(
-            "[Discord] ",
-            Paint.green(sender),
-            ": ",
-            Paint.white(content),
-        )
+        return DiscordRelay.message(sender, content, request.donator == true, request.messageUrl, labels)
     }
 
     private fun authenticate(exchange: HttpExchange, token: String): Boolean {
@@ -608,7 +609,12 @@ object HttpApi {
     private data class BroadcastRequest(
         val sender: String?,
         val content: String?,
+        val donator: Boolean?,
+        val messageUrl: String?,
+        val attachments: List<BroadcastAttachment?>?,
     )
+
+    private data class BroadcastAttachment(val kind: String?, val extension: String?)
 
     private data class DiscordRequestEntry(val uuid: String, val name: String)
 
