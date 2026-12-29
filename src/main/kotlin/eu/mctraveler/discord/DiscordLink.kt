@@ -138,15 +138,9 @@ object DiscordLink {
         }
     }
 
-    private fun inviteMessage(invite: Invite, again: Boolean): Component {
-        val minutes = maxOf(1L, (invite.expiresAt - System.currentTimeMillis() + 59_999L) / 60_000L)
-        return Paint.success(
+    private fun inviteMessage(invite: Invite, again: Boolean): Component =
+        Paint.success(
             if (again) "Your Discord invite is still valid: " else "Your Discord invite is ready: ",
             Paint.aqua.underline.opensUrl(invite.url).hover(Paint.gray("Opens ${invite.url}"))(invite.url),
-            Paint.gray(
-                "\nIt works once and expires in $minutes ${if (minutes == 1L) "minute" else "minutes"}. " +
-                    "Joining gives you the Traveler role and sets your nickname to your Minecraft name.",
-            ),
         )
-    }
 }
