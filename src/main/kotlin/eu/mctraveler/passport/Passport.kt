@@ -61,13 +61,26 @@ data class Distance(
 }
 
 object PassportFormatting {
-    private val MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.ENGLISH)
-        .withZone(java.time.ZoneOffset.UTC)
-    private val YEAR = java.time.format.DateTimeFormatter.ofPattern("yyyy").withZone(java.time.ZoneOffset.UTC)
+    private val UTC = java.time.ZoneOffset.UTC
+    private val FULL = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
+    private val MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
+    private val YEAR = java.time.format.DateTimeFormatter.ofPattern("yyyy").withZone(UTC)
 
-    /** When a traveler first joined, never more precise than the month: "Aug 2018", or "2011". */
-    fun joined(passport: Passport): String =
-        (if (passport.firstJoinYearOnly) YEAR else MONTH_YEAR).format(java.time.Instant.ofEpochMilli(passport.firstJoin))
+    /**
+     * When a traveler first joined: "12 March 2026". A backfilled date is only known to the month
+     * ("August 2018") or the year ("2011"). Those are stored as exactly noon UTC on the 1st, which
+     * a recorded join practically never is.
+     */
+    fun joined(passport: Passport): String {
+        val at = java.time.Instant.ofEpochMilli(passport.firstJoin)
+        val utc = at.atZone(UTC)
+        val monthOnly = utc.dayOfMonth == 1 && utc.toLocalTime() == java.time.LocalTime.NOON
+        return when {
+            passport.firstJoinYearOnly -> YEAR
+            monthOnly -> MONTH_YEAR
+            else -> FULL
+        }.format(at)
+    }
 
     fun formatDistance(blocks: Double): String =
         if (blocks < 1000.0) "${blocks.roundToNearestInt()} m"
