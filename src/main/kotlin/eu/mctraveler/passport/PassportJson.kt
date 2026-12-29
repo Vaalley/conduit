@@ -9,6 +9,7 @@ object PassportJson {
     data class Summary(
         val name: String,
         val firstJoin: Long,
+        val firstJoinYearOnly: Boolean,
         val biomes: List<String>,
         val biomeCount: Int,
         val biomeTotal: Int,
@@ -86,6 +87,7 @@ object PassportJson {
         return Summary(
             name = name,
             firstJoin = passport.firstJoin,
+            firstJoinYearOnly = passport.firstJoinYearOnly,
             biomes = passport.biomes.keys.toList(),
             biomeCount = passport.biomes.size,
             biomeTotal = biomeTotal,

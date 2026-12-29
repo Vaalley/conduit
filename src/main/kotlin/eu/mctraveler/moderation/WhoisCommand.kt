@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.command.suggestsOnServer
 import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.passport.PassportFormatting
 import eu.mctraveler.crystal.CrystalEnergy
 import eu.mctraveler.passport.Passport
 import eu.mctraveler.rank.RankFeature
@@ -51,7 +52,7 @@ object WhoisCommand {
             line(source, "World", players.lastLocationWorld(uuid) ?: "N/A")
             line(source, "Position", position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid)))
         }
-        line(source, "First join", MCTraveler.persistence?.passports?.get(uuid)?.firstJoin?.let(::date) ?: "N/A")
+        line(source, "First join", MCTraveler.persistence?.passports?.get(uuid)?.let(PassportFormatting::joined) ?: "N/A")
         line(source, "IP", players.lastIp(uuid) ?: "N/A")
         line(source, "Crystal energy", CrystalEnergy.energyOf(players, uuid))
         val regions = residentRegions(uuid)

@@ -19,6 +19,8 @@ data class Passport(
     var blocksMined: Int = 0,
     val stamps: LinkedHashMap<String, Long> = LinkedHashMap(),
     var bountiesPaid: Boolean = false,
+    /** [firstJoin] is only known to the year. */
+    var firstJoinYearOnly: Boolean = false,
 ) {
     constructor() : this(0L)
 }
@@ -59,6 +61,27 @@ data class Distance(
 }
 
 object PassportFormatting {
+    private val UTC = java.time.ZoneOffset.UTC
+    private val FULL = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
+    private val MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
+    private val YEAR = java.time.format.DateTimeFormatter.ofPattern("yyyy").withZone(UTC)
+
+    /**
+     * When a traveler first joined: "12 March 2026". A backfilled date is only known to the month
+     * ("August 2018") or the year ("2011"). Those are stored as exactly noon UTC on the 1st, which
+     * a recorded join practically never is.
+     */
+    fun joined(passport: Passport): String {
+        val at = java.time.Instant.ofEpochMilli(passport.firstJoin)
+        val utc = at.atZone(UTC)
+        val monthOnly = utc.dayOfMonth == 1 && utc.toLocalTime() == java.time.LocalTime.NOON
+        return when {
+            passport.firstJoinYearOnly -> YEAR
+            monthOnly -> MONTH_YEAR
+            else -> FULL
+        }.format(at)
+    }
+
     fun formatDistance(blocks: Double): String =
         if (blocks < 1000.0) "${blocks.roundToNearestInt()} m"
         else "%.1f km".format(java.util.Locale.ROOT, blocks / 1000.0)
