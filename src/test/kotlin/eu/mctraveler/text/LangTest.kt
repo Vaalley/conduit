@@ -65,6 +65,16 @@ class LangTest {
     }
 
     @Test
+    fun `keys built at run time are in the file`() {
+        val keys = (1..12).map { "date.month-$it" } +
+            listOf("south", "west", "north", "east").map { "crystal.facing-$it" } +
+            listOf("image", "audio", "video", "file").map { "discord.kind-$it" } +
+            listOf("portal.corner-first", "portal.corner-second") +
+            listOf("ban", "mute", "kick", "warn", "note").flatMap { listOf("moderation.type.$it", "moderation.type-lower.$it") }
+        assertEquals(emptyList<String>(), keys.filter { Lang.find(it) == null })
+    }
+
+    @Test
     fun `every message key written in the code is in the file`() {
         val call = Regex("Lang\\.(?:text|plain)\\(\\s*\"([a-z0-9_.-]+)\"")
         val keys = Files.walk(Path.of("src/main/kotlin")).use { files ->

@@ -1,0 +1,83 @@
+# Strings in the code that no player reads as wording: log lines, web API replies, command
+# syntax, stored names, and the rank names. See NoWordingInCodeTest.
+java/eu/mctraveler/mixin/AliasedPlayerSecureChatMixin.java: Lnet/minecraft/server/MinecraftServer;enforceSecureProfile()Z
+java/eu/mctraveler/mixin/RegionBucketMixin.java: Lnet/minecraft/world/level/block/BucketPickup;pickupBlock(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Lnet/minecraft/world/item/ItemStack;
+java/eu/mctraveler/mixin/RegionContainerSessionMixin.java: Lnet/minecraft/network/protocol/game/ClientboundOpenScreenPacket;<init>(ILnet/minecraft/world/inventory/MenuType;Lnet/minecraft/network/chat/Component;)V
+java/eu/mctraveler/mixin/RegionEndermanTakeMixin.java: Lnet/minecraft/world/level/Level;getBlockState(Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/level/block/state/BlockState;
+java/eu/mctraveler/mixin/RegionExplosionEntityMixin.java: Lnet/minecraft/server/level/ServerLevel;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+java/eu/mctraveler/mixin/RegionFarmlandMixin.java: Lnet/minecraft/world/level/block/FarmlandBlock;turnToBaseBlock(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V
+java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/NaturalSpawner;isValidEmptySpawnBlock(
+java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;
+java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/block/state/BlockState;
+java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/material/FluidState;
+java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/entity/EntityType;)Z
+java/eu/mctraveler/mixin/RegionPotionCloudMixin.java: Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+java/eu/mctraveler/mixin/RegionPotionSplashMixin.java: Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not save ${player.gameProfile.name}'s inventory; admin mode stays off
+kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not restore ${player.gameProfile.name}'s inventory
+kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not restore ${player.gameProfile.name}'s inventory on join
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Head
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Chest
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Legs
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Feet
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Offhand
+kotlin/eu/mctraveler/admin/AdminInventory.kt: Inventory
+kotlin/eu/mctraveler/cosmetic/LocatorColor.kt: #%06x
+kotlin/eu/mctraveler/crystal/CrystalItem.kt: PublicBukkitValues
+kotlin/eu/mctraveler/dragonfight/DragonFightService.kt: /dragonfight confirm
+kotlin/eu/mctraveler/economy/EconomyFeature.kt: yyyy-MM-dd HH:mm
+kotlin/eu/mctraveler/embassy/EmbassyAnchors.kt: /execute in ${player.level().dimension().identifier()} run tp @s 
+kotlin/eu/mctraveler/embassy/EmbassyCommands.kt: /embassy create
+kotlin/eu/mctraveler/embassy/EmbassyCommands.kt: /embassy delete
+kotlin/eu/mctraveler/embassy/EmbassyCommands.kt: the embassies dimension is not loaded
+kotlin/eu/mctraveler/embassy/EmbassyCommands.kt: /embassy delete ${region.title}
+kotlin/eu/mctraveler/geo/DbIpCountry.kt: DB-IP country data loaded: ${ipv4.size} IPv4 ranges, 
+kotlin/eu/mctraveler/geo/DbIpCountry.kt: ${ipv6.size} IPv6 ranges, $malformedRows malformed rows skipped
+kotlin/eu/mctraveler/geo/GeoIpFeature.kt: No DB-IP country data found under $directory; country join announcements disabled
+kotlin/eu/mctraveler/geo/GeoIpFeature.kt: Failed to load DB-IP country data from $source; trying $fallback
+kotlin/eu/mctraveler/geo/GeoIpFeature.kt: Failed to load DB-IP country data; keeping any existing data
+kotlin/eu/mctraveler/geo/GeoIpFeature.kt: DB-IP country download for {} returned HTTP {}
+kotlin/eu/mctraveler/geo/GeoIpFeature.kt: Failed to download DB-IP country data for $month
+kotlin/eu/mctraveler/hooks/MixinHooks.kt: Packet rewrite failed for {}, sending it unmodified: {}
+kotlin/eu/mctraveler/http/HttpApi.kt: Method not allowed
+kotlin/eu/mctraveler/http/HttpApi.kt: Unauthorized
+kotlin/eu/mctraveler/http/HttpApi.kt: Server not ready
+kotlin/eu/mctraveler/http/HttpApi.kt: Server did not respond in time
+kotlin/eu/mctraveler/http/HttpApi.kt: Internal server error
+kotlin/eu/mctraveler/http/HttpApi.kt: Request body too large
+kotlin/eu/mctraveler/http/HttpApi.kt: Invalid JSON body
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing or empty 'content'
+kotlin/eu/mctraveler/http/HttpApi.kt: Authorization
+kotlin/eu/mctraveler/http/HttpApi.kt: Bearer 
+kotlin/eu/mctraveler/http/HttpApi.kt: Content-Type
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing name
+kotlin/eu/mctraveler/http/HttpApi.kt: HTTP /passport failed
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing 'by'
+kotlin/eu/mctraveler/http/HttpApi.kt: Bad 'by'
+kotlin/eu/mctraveler/http/HttpApi.kt: HTTP /passports/top failed
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing or invalid 'uuid'
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing or invalid 'url' or 'expiresAt'
+kotlin/eu/mctraveler/http/HttpApi.kt: 'status' must be 'invite' or 'refused'
+kotlin/eu/mctraveler/http/HttpApi.kt: No such request
+kotlin/eu/mctraveler/http/HttpApi.kt: Missing 'uuids'
+kotlin/eu/mctraveler/http/HttpApi.kt: HTTP /names failed
+kotlin/eu/mctraveler/http/HttpApi.kt: Unknown player
+kotlin/eu/mctraveler/persistence/PortalJson.kt: duplicate key \"$key\" — refusing to guess which value to keep
+kotlin/eu/mctraveler/persistence/PortalJson.kt: expected a JSON string
+kotlin/eu/mctraveler/persistence/PortalJson.kt: \\u%04x
+kotlin/eu/mctraveler/rank/Rank.kt: Newbie
+kotlin/eu/mctraveler/rank/Rank.kt: Traveler
+kotlin/eu/mctraveler/rank/Rank.kt: Moderator
+kotlin/eu/mctraveler/rank/RankFeature.kt: /region start
+kotlin/eu/mctraveler/region/RegionCommands.kt: /rg extend <distance>
+kotlin/eu/mctraveler/region/RegionCommands.kt: /rg shrink <distance>
+kotlin/eu/mctraveler/region/RegionCommands.kt: /embassy delete
+kotlin/eu/mctraveler/region/RegionCommands.kt: /rg locate $searchQuery $target
+kotlin/eu/mctraveler/region/RegionCommands.kt: /rg locate $searchQuery ${page - 1}
+kotlin/eu/mctraveler/region/RegionCommands.kt: /rg locate $searchQuery ${page + 1}
+kotlin/eu/mctraveler/region/RegionCommands.kt: /execute in $dimension run tp @s ${centerX(region)} ~ ${centerZ(region)}
+kotlin/eu/mctraveler/rtp/PortalSelector.kt: /wilderness portal accept ${selection.token}
+kotlin/eu/mctraveler/rtp/PortalSelector.kt: /wilderness portal cancel ${selection.token}
+kotlin/eu/mctraveler/store/StoreFeature.kt: /store confirm
+kotlin/eu/mctraveler/store/StoreFeature.kt: /store deny
+kotlin/eu/mctraveler/worlds/BankedPositions.kt: a banked position is missing \"$key\

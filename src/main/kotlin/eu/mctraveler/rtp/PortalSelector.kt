@@ -95,7 +95,7 @@ object PortalSelector {
         val selection = selections[player.uuid]?.takeIf { it.dimension == dimension }
             ?: Selection(dimension).also { selections[player.uuid] = it }
         if (first) selection.first = pos else selection.second = pos
-        val label = if (first) "First" else "Second"
+        val label = Lang.plain(if (first) "portal.corner-first" else "portal.corner-second")
         val a = selection.first
         val b = selection.second
         val size = if (a != null && b != null) PortalBox.of(a, b) else null

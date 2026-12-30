@@ -48,7 +48,7 @@ object PostcardCommand {
         if (remaining > 0L) {
             val seconds = (remaining + 999L) / 1000L
             context.source.sendFailure(
-                Lang.text("postcard.cooldown", "time" to "${seconds / 60}m ${seconds % 60}s"),
+                Lang.text("postcard.cooldown", "time" to Lang.plain("unit.minutes-seconds", "minutes" to seconds / 60, "seconds" to seconds % 60)),
             )
             return 0
         }

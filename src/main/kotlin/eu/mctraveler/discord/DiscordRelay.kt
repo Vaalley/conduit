@@ -19,7 +19,7 @@ object DiscordRelay {
 
     /** `image.png`: the kind of file (`file` if unknown) and its extension, when it has a usable one. */
     fun label(kind: String?, extension: String?): String {
-        val known = kind?.takeIf { it in KINDS } ?: "file"
+        val known = Lang.plain("discord.kind-${kind?.takeIf { it in KINDS } ?: "file"}")
         val suffix = extension?.takeIf(EXTENSION::matches) ?: return known
         return "$known.${suffix.lowercase()}"
     }

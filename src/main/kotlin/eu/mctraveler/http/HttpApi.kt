@@ -487,7 +487,7 @@ object HttpApi {
             "refused" -> DiscordLink.Answer.Refused(
                 when (request.reason) {
                     DiscordLink.REFUSED_ALREADY_JOINED -> DiscordLink.ALREADY_JOINED_MESSAGE
-                    else -> Sanitize.line(request.reason ?: "Observer could not create an invite.", MAX_BROADCAST_LENGTH)
+                    else -> Sanitize.line(request.reason ?: eu.mctraveler.text.Lang.plain("discord.invite-failed"), MAX_BROADCAST_LENGTH)
                 },
             )
             else -> {

@@ -727,3 +727,76 @@ wilderness.end-wrong-world = {ERROR} /{command} end only works from the overworl
 help.page-missing = {ERROR} Page %c{page}%r does not exist. {choice}
 help.only-one-page = There is only 1 page.
 help.choose-page = Choose a page between 1 and {pages}.
+
+# ---- Dates, times and distances ----
+
+date.full = {day} {month} {year}
+date.month-year = {month} {year}
+date.month-1 = January
+date.month-2 = February
+date.month-3 = March
+date.month-4 = April
+date.month-5 = May
+date.month-6 = June
+date.month-7 = July
+date.month-8 = August
+date.month-9 = September
+date.month-10 = October
+date.month-11 = November
+date.month-12 = December
+unit.seconds = {count}s
+unit.minutes = {count}m
+unit.minutes-seconds = {minutes}m {seconds}s
+unit.hours = {count}h
+unit.days = {count}d
+unit.weeks = {count}w
+unit.metres = {distance} m
+unit.kilometres = {distance} km
+
+# ---- Single words placed into other messages ----
+
+whois.true = true
+whois.false = false
+whois.world-name.world = world
+whois.world-name.world_nether = world_nether
+whois.world-name.world_the_end = world_the_end
+whois.world-name.embassies = embassies
+moderation.console = Console
+moderation.type.ban = BAN
+moderation.type.mute = MUTE
+moderation.type.kick = KICK
+moderation.type.warn = WARN
+moderation.type.note = NOTE
+moderation.type-lower.ban = ban
+moderation.type-lower.mute = mute
+moderation.type-lower.kick = kick
+moderation.type-lower.warn = warn
+moderation.type-lower.note = note
+crystal.facing-south = south
+crystal.facing-west = west
+crystal.facing-north = north
+crystal.facing-east = east
+crystal.spawn-or = \sor\s
+region.world-overworld = overworld
+region.world-nether = nether
+region.world-end = end
+region.world-embassies = embassies
+discord.kind-image = image
+discord.kind-audio = audio
+discord.kind-video = video
+discord.kind-file = file
+discord.invite-failed = Observer could not create an invite.
+
+# ---- Wilderness signs and the web map ----
+
+wilderness.portal-title = %a%l[Wilderness]
+wilderness.portal-end = %a%l[The End]
+wilderness.portal-line2 = %3Press right-click
+wilderness.portal-line3 = %3to teleport!
+# The web map only picks these up when it redraws the regions.
+map.web-layer = Regions
+map.web-members = Members:
+map.web-more = and {count} more
+
+portal.corner-first = First
+portal.corner-second = Second

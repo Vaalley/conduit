@@ -3,15 +3,12 @@ package eu.mctraveler.seen
 import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 object SeenFormat {
     private const val MINUTES_PER_HOUR = 60L
     private const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
     private const val MINUTES_PER_MONTH = 30 * MINUTES_PER_DAY
 
-    private val dateFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH).withZone(ZoneOffset.UTC)
 
     /**
      * [millis] as "2 months, 3 days, 4 hours, 5 minutes": a month is 30 days,
@@ -31,5 +28,5 @@ object SeenFormat {
     }
 
     /** [epochMillis] as a UTC calendar date, like "12 March 2026". */
-    fun date(epochMillis: Long): String = dateFormat.format(Instant.ofEpochMilli(epochMillis))
+    fun date(epochMillis: Long): String = eu.mctraveler.text.Dates.full(Instant.ofEpochMilli(epochMillis).atZone(ZoneOffset.UTC))
 }

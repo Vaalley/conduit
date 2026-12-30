@@ -40,12 +40,12 @@ object WhoisCommand {
         line(source, "rank", online?.let { RankFeature.rankOf(it) } ?: players.rank(uuid) ?: unavailable())
         line(source, "online", online != null)
         if (online != null) {
-            line(source, "world", RegionWorlds.legacyName(online.level().dimension()))
+            line(source, "world", worldName(RegionWorlds.legacyName(online.level().dimension())))
             line(source, "position", blockPosition(online.blockPosition()))
             line(source, "vanished", VanishFeature.isVanished(online))
         } else {
             line(source, "last-seen", players.lastLogoutAt(uuid)?.let(::relative) ?: unavailable())
-            line(source, "world", players.lastLocationWorld(uuid) ?: unavailable())
+            line(source, "world", players.lastLocationWorld(uuid)?.let(::worldName))
             line(source, "position", position(players.lastX(uuid), players.lastY(uuid), players.lastZ(uuid)))
         }
         line(source, "first-join", MCTraveler.persistence?.passports?.get(uuid)?.let(PassportFormatting::joined) ?: unavailable())
@@ -109,10 +109,17 @@ object WhoisCommand {
     }
 
     private fun line(source: CommandSourceStack, label: String, value: Any?) {
-        source.sendSystemMessage(
-            Lang.text("whois.line", "label" to Lang.plain("whois.$label"), "value" to (value ?: unavailable())),
-        )
+        val shown = when (value) {
+            null -> unavailable()
+            true -> Lang.plain("whois.true")
+            false -> Lang.plain("whois.false")
+            else -> value
+        }
+        source.sendSystemMessage(Lang.text("whois.line", "label" to Lang.plain("whois.$label"), "value" to shown))
     }
+
+    /** A world's name as staff read it: the file can rename it, the stored name is left alone. */
+    private fun worldName(world: String): String = Lang.find("whois.world-name.$world") ?: world
 
     private fun unavailable(): String = Lang.plain("whois.unavailable")
 
@@ -126,10 +133,10 @@ object WhoisCommand {
         val millis = (System.currentTimeMillis() - (value ?: System.currentTimeMillis())).coerceAtLeast(0)
         val seconds = millis / 1_000
         return when {
-            seconds < 60 -> "${seconds}s"
-            seconds < 3_600 -> "${seconds / 60}m"
-            seconds < 86_400 -> "${seconds / 3_600}h"
-            else -> "${seconds / 86_400}d"
+            seconds < 60 -> Lang.plain("unit.seconds", "count" to seconds)
+            seconds < 3_600 -> Lang.plain("unit.minutes", "count" to seconds / 60)
+            seconds < 86_400 -> Lang.plain("unit.hours", "count" to seconds / 3_600)
+            else -> Lang.plain("unit.days", "count" to seconds / 86_400)
         }
     }
 }

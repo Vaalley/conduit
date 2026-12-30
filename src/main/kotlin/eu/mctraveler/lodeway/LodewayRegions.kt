@@ -120,7 +120,7 @@ object LodewayRegions {
         memberName: (UUID) -> String?,
         previous: Set<String>,
     ): Set<String> {
-        val layer = map.layer(LAYER_ID).label("Regions").priority(20)
+        val layer = map.layer(LAYER_ID).label(eu.mctraveler.text.Lang.plain("map.web-layer")).priority(20)
         val live = LinkedHashSet<String>()
         draw(layer, roots, prefix = "", worldName, memberName, live)
         for (stale in previous) {
@@ -182,11 +182,11 @@ object LodewayRegions {
         // how `/rg locate` and the sidebar treat one.
         val members = region.members.mapNotNull(memberName)
         if (members.isNotEmpty()) {
-            lines += "Members:"
+            lines += eu.mctraveler.text.Lang.plain("map.web-members")
             lines += members.take(MAX_MEMBERS_SHOWN)
             // A region may hold 99 members, and a card that listed all of them
             // would be taller than the map it sits on.
-            if (members.size > MAX_MEMBERS_SHOWN) lines += "and ${members.size - MAX_MEMBERS_SHOWN} more"
+            if (members.size > MAX_MEMBERS_SHOWN) lines += eu.mctraveler.text.Lang.plain("map.web-more", "count" to members.size - MAX_MEMBERS_SHOWN)
         }
         return lines.joinToString("\n")
     }

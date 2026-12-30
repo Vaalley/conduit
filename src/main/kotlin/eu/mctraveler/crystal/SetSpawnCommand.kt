@@ -62,7 +62,7 @@ object SetSpawnCommand {
         val names = CrystalSpawns.definitions().indices.map(CrystalSpawns::commandName)
         val index = names.indexOf(name.lowercase())
         if (index < 0) {
-            return Lang.text("crystal.unknown-spawn", "spawn" to name, "spawns" to names.joinToString(" or "))
+            return Lang.text("crystal.unknown-spawn", "spawn" to name, "spawns" to names.joinToString(Lang.plain("crystal.spawn-or")))
         }
         val server = player.level().server
         val overworld = server.getLevel(Level.OVERWORLD) ?: server.overworld()

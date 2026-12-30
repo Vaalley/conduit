@@ -29,11 +29,13 @@ object RtpSigns {
 
     /** The lines a `<wilderness>` sign is given: bright green bold title, then the dark aqua instructions. */
     fun wildernessLines(inEnd: Boolean): List<Component> = listOf(
-        Markdown.parse(if (inEnd) "%a%l[The End]" else "%a%l[Wilderness]"),
-        Markdown.parse("%3Press right-click"),
-        Markdown.parse("%3to teleport!"),
+        styled(if (inEnd) "wilderness.portal-end" else "wilderness.portal-title"),
+        styled("wilderness.portal-line2"),
+        styled("wilderness.portal-line3"),
         Component.empty(),
     )
+
+    private fun styled(key: String): Component = Markdown.parse(Lang.find(key) ?: key)
 
     /**
      * Turns a sign whose first line says [TOKEN] into a wilderness sign (the End kind when it

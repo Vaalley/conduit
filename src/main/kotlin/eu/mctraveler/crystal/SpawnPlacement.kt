@@ -16,9 +16,9 @@ object SpawnPlacement {
     }
 
     fun facingName(yaw: Float): String = when (snapYaw(yaw).toInt()) {
-        0 -> "south"
-        90 -> "west"
-        180 -> "north"
-        else -> "east"
+        0 -> eu.mctraveler.text.Lang.plain("crystal.facing-south")
+        90 -> eu.mctraveler.text.Lang.plain("crystal.facing-west")
+        180 -> eu.mctraveler.text.Lang.plain("crystal.facing-north")
+        else -> eu.mctraveler.text.Lang.plain("crystal.facing-east")
     }
 }

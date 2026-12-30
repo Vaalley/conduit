@@ -78,11 +78,11 @@ object RegionWorlds {
      * so it is simply itself.
      */
     fun locateInfo(world: String): String {
-        if (world == EMBASSIES) return EMBASSIES
+        if (world == EMBASSIES) return eu.mctraveler.text.Lang.plain("region.world-embassies")
         return when {
-            world.contains("nether") -> "nether"
-            world.contains("end") -> "end"
-            else -> "overworld"
+            world.contains("nether") -> eu.mctraveler.text.Lang.plain("region.world-nether")
+            world.contains("end") -> eu.mctraveler.text.Lang.plain("region.world-end")
+            else -> eu.mctraveler.text.Lang.plain("region.world-overworld")
         }
     }
 }

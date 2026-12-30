@@ -214,7 +214,7 @@ object ModerationFeature {
     }
 
     private fun staff(source: CommandSourceStack): Pair<java.util.UUID?, String> =
-        source.player?.let { it.uuid to it.gameProfile.name } ?: (null to "Console")
+        source.player?.let { it.uuid to it.gameProfile.name } ?: (null to Lang.plain("moderation.console"))
 
     private fun ban(source: CommandSourceStack, name: String, rawTail: String?): Int {
         if (!authorized(source)) return 0
@@ -254,10 +254,10 @@ object ModerationFeature {
         val resolved = resolve(source, name) ?: return 0
         val lifted = store().lift(type, resolved.first, staff(source).second)
             ?: run {
-                source.sendFailure(Lang.text("moderation.nothing-to-lift", "type" to type.name.lowercase(), "player" to resolved.second))
+                source.sendFailure(Lang.text("moderation.nothing-to-lift", "type" to Lang.plain("moderation.type-lower.${type.name.lowercase()}"), "player" to resolved.second))
                 return 0
             }
-        source.sendSystemMessage(Lang.text("moderation.lifted", "type" to type.name, "player" to lifted.targetName))
+        source.sendSystemMessage(Lang.text("moderation.lifted", "type" to typeName(type), "player" to lifted.targetName))
         return 1
     }
 
@@ -335,7 +335,7 @@ object ModerationFeature {
                 Lang.text(
                     "moderation.history-line",
                     "id" to punishment.id,
-                    "type" to punishment.type.name,
+                    "type" to typeName(punishment.type),
                     "date" to dateFormat.format(Instant.ofEpochMilli(punishment.createdAt)),
                     "staff" to punishment.staffName,
                     "reason" to punishment.reason,
@@ -411,13 +411,15 @@ object ModerationFeature {
     private fun formatDuration(millis: Long): String {
         val seconds = millis / 1_000
         return when {
-            seconds % 604_800 == 0L -> "${seconds / 604_800}w"
-            seconds % 86_400 == 0L -> "${seconds / 86_400}d"
-            seconds % 3_600 == 0L -> "${seconds / 3_600}h"
-            seconds % 60 == 0L -> "${seconds / 60}m"
-            else -> "${seconds}s"
+            seconds % 604_800 == 0L -> Lang.plain("unit.weeks", "count" to seconds / 604_800)
+            seconds % 86_400 == 0L -> Lang.plain("unit.days", "count" to seconds / 86_400)
+            seconds % 3_600 == 0L -> Lang.plain("unit.hours", "count" to seconds / 3_600)
+            seconds % 60 == 0L -> Lang.plain("unit.minutes", "count" to seconds / 60)
+            else -> Lang.plain("unit.seconds", "count" to seconds)
         }
     }
+
+    private fun typeName(type: PunishmentType): String = Lang.plain("moderation.type.${type.name.lowercase()}")
 
     private fun status(punishment: Punishment): String =
         when {

@@ -36,9 +36,9 @@ object RtpCooldown {
         val minutes = seconds / 60
         val rest = seconds % 60
         return when {
-            minutes == 0 -> "${rest}s"
-            rest == 0 -> "${minutes}m"
-            else -> "${minutes}m ${rest}s"
+            minutes == 0 -> eu.mctraveler.text.Lang.plain("unit.seconds", "count" to rest)
+            rest == 0 -> eu.mctraveler.text.Lang.plain("unit.minutes", "count" to minutes)
+            else -> eu.mctraveler.text.Lang.plain("unit.minutes-seconds", "minutes" to minutes, "seconds" to rest)
         }
     }
 }
