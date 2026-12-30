@@ -11,7 +11,8 @@ data class Passport(
     val biomes: LinkedHashMap<String, Long> = LinkedHashMap(),
     val dimensions: LinkedHashMap<String, Long> = LinkedHashMap(),
     val regions: LinkedHashMap<String, Long> = LinkedHashMap(),
-    val distance: Distance = Distance(),
+    /** Like [deaths] and [blocksMined], copied from vanilla statistics by [PassportStats]. */
+    var distance: Distance = Distance(),
     var crystalTrips: Int = 0,
     var rtpUses: Int = 0,
     var deaths: Int = 0,
@@ -21,6 +22,8 @@ data class Passport(
     var bountiesPaid: Boolean = false,
     /** [firstJoin] is only known to the year. */
     var firstJoinYearOnly: Boolean = false,
+    /** Whether the counted fields have been read from vanilla statistics at least once. */
+    var countedFromStats: Boolean = false,
 ) {
     constructor() : this(0L)
 }
@@ -32,32 +35,6 @@ data class Distance(
     var swim: Double = 0.0,
 ) {
     val total: Double get() = walk + ride + fly + swim
-
-    fun add(bucket: Bucket, amount: Double) {
-        when (bucket) {
-            Bucket.WALK -> walk += amount
-            Bucket.RIDE -> ride += amount
-            Bucket.FLY -> fly += amount
-            Bucket.SWIM -> swim += amount
-        }
-    }
-
-    enum class Bucket {
-        WALK,
-        RIDE,
-        FLY,
-        SWIM,
-    }
-
-    companion object {
-        fun bucketFor(flying: Boolean, riding: Boolean, swimming: Boolean): Bucket =
-            when {
-                flying -> Bucket.FLY
-                riding -> Bucket.RIDE
-                swimming -> Bucket.SWIM
-                else -> Bucket.WALK
-            }
-    }
 }
 
 object PassportFormatting {

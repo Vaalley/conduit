@@ -2,12 +2,11 @@ package eu.mctraveler.gametest
 
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.passport.PassportEvents
-import eu.mctraveler.passport.PassportFeature
+import eu.mctraveler.passport.PassportStats
 import eu.mctraveler.passport.PostcardEvent
 import eu.mctraveler.passport.StampEvent
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionsFeature
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.fabricmc.fabric.api.gametest.v1.GameTest
 import net.minecraft.core.BlockPos
 import net.minecraft.gametest.framework.GameTestHelper
@@ -15,6 +14,11 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.core.component.DataComponents
 import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket
+import net.minecraft.stats.ServerStatsCounter
+import net.minecraft.stats.Stats
+import net.minecraft.world.level.GameType
+import net.minecraft.world.level.storage.LevelResource
+import java.util.UUID
 
 class PassportGameTest {
     @GameTest(maxTicks = 80)
@@ -59,12 +63,7 @@ class PassportGameTest {
     fun walkingUnlocksStamp(helper: GameTestHelper) {
         PassportEvents.clear()
         val player = MessageCapturingPlayer.join(helper, "PassportStamp")
-        val passport = checkNotNull(MCTraveler.persistence?.passports?.get(player.uuid))
-        passport.distance.walk = 1000.0
-        player.standAt(helper, 0.0, 1.0, 0.0)
-        helper.runAfterDelay(2) {
-            player.standAt(helper, 1.0, 1.0, 0.0)
-        }
+        player.awardStat(Stats.CUSTOM.get(Stats.WALK_ONE_CM), 100_000)
         helper.runAfterDelay(25) {
             val updated = checkNotNull(MCTraveler.persistence?.passports?.get(player.uuid))
             helper.assertTrue(updated.stamps["first_steps"] != null, "first_steps was not unlocked")
@@ -79,19 +78,12 @@ class PassportGameTest {
     }
 
     @GameTest(maxTicks = 120)
-    fun walkingAccumulatesDistance(helper: GameTestHelper) {
+    fun walkingDistanceComesFromStatistics(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "PassportWalk")
-        player.standAt(helper, 0.0, 1.0, 0.0)
-        helper.runAfterDelay(2) {
-            repeat(6) { step ->
-                helper.runAfterDelay((step + 1).toLong()) {
-                    player.standAt(helper, (step + 1) * 5.0, 1.0, 0.0)
-                }
-            }
-        }
-        helper.runAfterDelay(20) {
+        player.awardStat(Stats.CUSTOM.get(Stats.WALK_ONE_CM), 3_000)
+        helper.runAfterDelay(25) {
             val distance = checkNotNull(MCTraveler.persistence?.passports?.get(player.uuid)).distance.walk
-            helper.assertTrue(distance in 29.0..31.0, "walked distance was $distance")
+            helper.assertTrue(distance == 30.0, "walked distance was $distance")
             player.leave()
             helper.succeed()
         }
@@ -101,18 +93,14 @@ class PassportGameTest {
     fun miningCountsBlocksAndUnlocksStamps(helper: GameTestHelper) {
         PassportEvents.clear()
         val player = MessageCapturingPlayer.join(helper, "PassportMiner")
-        val passport = checkNotNull(MCTraveler.persistence?.passports?.get(player.uuid))
-        passport.blocksMined = 999
-        val pos = helper.absolutePos(BlockPos(1, 1, 1))
-        helper.setBlock(pos, Blocks.STONE)
+        player.awardStat(Stats.BLOCK_MINED.get(Blocks.STONE), 999)
+        val relative = BlockPos(1, 1, 1)
+        helper.setBlock(relative, Blocks.DIRT)
         helper.runAfterDelay(2) {
-            PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(
-                player.level(),
-                player,
-                pos,
-                Blocks.STONE.defaultBlockState(),
-                null,
-            )
+            player.setGameMode(GameType.SURVIVAL)
+            helper.assertTrue(player.gameMode.destroyBlock(helper.absolutePos(relative)), "dirt was not broken")
+        }
+        helper.runAfterDelay(30) {
             val updated = checkNotNull(MCTraveler.persistence?.passports?.get(player.uuid))
             helper.assertTrue(updated.blocksMined == 1000, "blocksMined was ${updated.blocksMined}")
             helper.assertTrue(updated.stamps["digger"] != null, "digger stamp was not unlocked")
@@ -124,6 +112,27 @@ class PassportGameTest {
             player.leave()
             helper.succeed()
         }
+    }
+
+    @GameTest(maxTicks = 80)
+    fun olderPassportsAreFilledFromStatisticsFiles(helper: GameTestHelper) {
+        val persistence = checkNotNull(MCTraveler.persistence)
+        val server = helper.level.server
+        val player = MessageCapturingPlayer.join(helper, "PassportBackfill")
+        val uuid = UUID.randomUUID()
+        val file = server.getWorldPath(LevelResource.PLAYER_STATS_DIR).resolve("$uuid.json")
+        val stats = ServerStatsCounter(server, file)
+        stats.setValue(player, Stats.CUSTOM.get(Stats.AVIATE_ONE_CM), 12_300)
+        stats.setValue(player, Stats.CUSTOM.get(Stats.DEATHS), 4)
+        stats.save()
+        val passport = persistence.passports.getOrCreate(uuid) { 0L }
+
+        PassportStats.backfill(server, persistence.passports)
+
+        helper.assertTrue(passport.distance.fly == 123.0, "flown was ${passport.distance.fly}")
+        helper.assertTrue(passport.deaths == 4, "deaths were ${passport.deaths}")
+        player.leave()
+        helper.succeed()
     }
 
     @GameTest(maxTicks = 100)
