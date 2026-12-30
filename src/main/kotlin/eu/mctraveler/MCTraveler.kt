@@ -47,6 +47,8 @@ object MCTraveler : ModInitializer {
 
     override fun onInitialize() {
         Hooks.impl = MixinHooksImpl
+        // First, so everything below reads the reloaded text if there is one.
+        eu.mctraveler.text.TextReload.register()
         TabListFeature.register()
         PrivateMessages.register()
         ChatFeature.register()

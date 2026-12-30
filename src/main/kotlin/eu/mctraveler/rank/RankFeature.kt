@@ -3,6 +3,7 @@ package eu.mctraveler.rank
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.geo.GeoIpFeature
 import eu.mctraveler.persistence.PlayerStore
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -184,18 +185,15 @@ object RankFeature {
     private fun playTimeTicks(player: ServerPlayer): Int = player.stats.getValue(Stats.CUSTOM, Stats.PLAY_TIME)
 
     /** `Welcome <name> from <Country> to MCTraveler!` — country omitted when unknown. */
-    private fun welcomeLine(name: String, country: String?): Component = Paint.gray(
-        "Welcome ",
-        Paint.darkAqua(name),
-        country?.let { Paint.gray(" from ", Paint.green(it)) },
-        " to MCTraveler!",
-    )
+    private fun welcomeLine(name: String, country: String?): Component {
+        val from: Any = country?.let { Lang.text("welcome.from", "country" to it) } ?: ""
+        return Lang.text("welcome.line", "player" to name, "from" to from)
+    }
 
     /** The Newbie → Traveler promotion message, `/region start` click-to-run. */
-    private fun promotionMessage(): Component = Paint.gray(
-        "You can now create ", Paint.green("regions"), " to protect your stuff!",
-        "\n",
-        "Get started using ", Paint.green.underline.runs("/region start")("/region start"),
+    private fun promotionMessage(): Component = Lang.text(
+        "rank.promotion",
+        "command" to Paint.runs("/region start")(Lang.text("rank.promotion-button")),
     )
 
     private fun isPrivateAddress(address: InetAddress): Boolean =

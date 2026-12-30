@@ -8,7 +8,7 @@ import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Sanitize
 import java.util.UUID
 import kotlin.math.round
@@ -48,10 +48,7 @@ object PostcardCommand {
         if (remaining > 0L) {
             val seconds = (remaining + 999L) / 1000L
             context.source.sendFailure(
-                Paint.error(
-                    "You can send another postcard in ",
-                    Paint.red("${seconds / 60}m ${seconds % 60}s"),
-                ),
+                Lang.text("postcard.cooldown", "time" to Lang.plain("unit.minutes-seconds", "minutes" to seconds / 60, "seconds" to seconds % 60)),
             )
             return 0
         }
@@ -86,7 +83,7 @@ object PostcardCommand {
         PassportFeature.unlockStamps(player, passport)
         lastSentAt[player.uuid] = now
         context.source.sendSuccess(
-            { Paint.success("Postcard sent from ", Paint.green(prettyBiomeName(biome)), "!") },
+            { Lang.text("postcard.sent", "biome" to prettyBiomeName(biome)) },
             false,
         )
         return Command.SINGLE_SUCCESS

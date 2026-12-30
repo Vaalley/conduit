@@ -10,6 +10,7 @@ import eu.mctraveler.region.RegionTracker
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.moderation.ModerationFeature
 import eu.mctraveler.text.ChatMarkdown
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import eu.mctraveler.vanish.VanishFeature
 import java.net.InetAddress
@@ -113,14 +114,14 @@ object ChatFeature {
                 .executes { context ->
                     val player = context.source.playerOrException
                     ChatSelector.set(player.uuid, ChatSelector.Mode.DEFAULT)
-                    player.sendSystemMessage(Paint.success("Chat mode: everyone"))
+                    player.sendSystemMessage(Lang.text("chat.mode-everyone"))
                     1
                 }
                 .then(
                     Commands.literal("server").executes { context ->
                         val player = context.source.playerOrException
                         ChatSelector.set(player.uuid, ChatSelector.Mode.SERVER)
-                        player.sendSystemMessage(Paint.success("Chat mode: server only (not mirrored to Discord)"))
+                        player.sendSystemMessage(Lang.text("chat.mode-server"))
                         1
                     },
                 )
@@ -131,11 +132,11 @@ object ChatFeature {
                         if (region == null ||
                             (!region.isResident(player.uuid) && !RegionsFeature.isAdmin(player))
                         ) {
-                            player.sendSystemMessage(Paint.error("You must stand in a region you are a member of"))
+                            player.sendSystemMessage(Lang.text("chat.region-required"))
                             return@executes 1
                         }
                         ChatSelector.set(player.uuid, ChatSelector.Mode.REGION)
-                        player.sendSystemMessage(Paint.success("Chat mode: region ", region.title))
+                        player.sendSystemMessage(Lang.text("chat.mode-region", "region" to region.title))
                         1
                     },
                 )
@@ -154,7 +155,7 @@ object ChatFeature {
                             for (name in names) {
                                 val target = sender.level().server.playerList.getPlayerByName(name)
                                 if (target == null) {
-                                    sender.sendSystemMessage(Paint.gray("Player ", Paint.red(name), " not found or is offline"))
+                                    sender.sendSystemMessage(Lang.text("chat.player-offline", "player" to name))
                                     return@executes 1
                                 }
                                 resolved += target.gameProfile.name to target.uuid
@@ -162,7 +163,7 @@ object ChatFeature {
                             val recipients = resolved.filter { it.second != sender.uuid }
                             ChatSelector.set(sender.uuid, ChatSelector.Mode.PLAYERS(recipients.map { it.second }.toSet()))
                             sender.sendSystemMessage(
-                                Paint.success("Chat mode: private to ", recipients.joinToString(", ") { it.first }),
+                                Lang.text("chat.mode-private", "players" to recipients.joinToString(", ") { it.first }),
                             )
                             1
                         },
@@ -210,14 +211,11 @@ object ChatFeature {
             is ChatSelector.Mode.PLAYERS -> {
                 val recipients = mode.recipients.mapNotNull(sender.level().server.playerList::getPlayer)
                 if (recipients.isEmpty()) {
-                    sender.sendSystemMessage(Paint.error("None of your chat recipients are online"))
+                    sender.sendSystemMessage(Lang.text("chat.no-recipients"))
                     return false
                 }
                 val names = Paint(*recipients.flatMapIndexed { i, r -> listOfNotNull(if (i > 0) ", " else null, nameOf(r)) }.toTypedArray())
-                val line = Paint(
-                    nameOf(sender), " ", Paint.gray("→"), " ",
-                    names, ": ", contentOf(message),
-                )
+                val line = Lang.text("chat.private-line", "sender" to nameOf(sender), "recipients" to names, "message" to contentOf(message))
                 (recipients + sender).distinctBy { it.uuid }.forEach { it.sendSystemMessage(line) }
             }
             ChatSelector.Mode.REGION -> {
@@ -226,17 +224,14 @@ object ChatFeature {
                     (!region.isResident(sender.uuid) && !RegionsFeature.isAdmin(sender))
                 ) {
                     sender.sendSystemMessage(
-                        Paint.error("You are not in a region you are a member of — message not sent"),
+                        Lang.text("chat.not-in-region"),
                     )
                     return false
                 }
                 val recipients = sender.level().server.playerList.players.filter {
                     region.isResident(it.uuid)
                 }
-                val line = Paint(
-                    Paint.darkGray("["), Paint.yellow(region.title), Paint.darkGray("]"), " ",
-                    nameOf(sender), ": ", contentOf(message),
-                )
+                val line = Lang.text("chat.region-line", "region" to region.title, "sender" to nameOf(sender), "message" to contentOf(message))
                 (recipients + sender).distinctBy { it.uuid }.forEach { it.sendSystemMessage(line) }
             }
         }
@@ -298,22 +293,15 @@ object ChatFeature {
     internal fun joinLine(name: String, country: String? = null): Component =
         joinLine(Paint.green(name), country)
 
-    internal fun joinLine(name: Component, country: String? = null): Component = Paint.gray(
-        Paint.darkGray("["),
-        Paint.green("+"),
-        Paint.darkGray("]"),
-        " ",
-        name,
-        " joined",
-        country?.let { Paint.gray(" from ", Paint.green(it)) },
-    )
+    internal fun joinLine(name: Component, country: String? = null): Component {
+        val from: Any = country?.let { Lang.text("chat.join-from", "country" to it) } ?: ""
+        return Lang.text("chat.join", "player" to name, "from" to from)
+    }
 
     /** `[-] <name> left.` — the Portal's exact leave line (note the trailing period). */
     internal fun leaveLine(name: String): Component = leaveLine(Paint.red(name))
 
-    internal fun leaveLine(name: Component): Component = Paint.gray(
-        Paint.darkGray("["), Paint.red("-"), Paint.darkGray("]"), " ", name, " left.",
-    )
+    internal fun leaveLine(name: Component): Component = Lang.text("chat.leave", "player" to name)
 
     /** The leave line for [player]: always a red name, whatever their rank. */
     internal fun leaveLineFor(player: ServerPlayer): Component =

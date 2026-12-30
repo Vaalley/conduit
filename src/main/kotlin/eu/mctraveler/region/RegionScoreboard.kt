@@ -2,6 +2,7 @@ package eu.mctraveler.region
 
 import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.Optional
 import java.util.UUID
@@ -159,12 +160,12 @@ object RegionScoreboard {
         }
         // A public region lists "Public" where the members would be.
         if (RegionFlags.PUBLIC in region.flags) {
-            rows += Row(PUBLIC_ROW, Paint.gray("Public"), 0)
+            rows += Row(PUBLIC_ROW, Lang.text("sidebar.public"), 0)
             rows += Row(SEPARATOR_ROW, Paint.darkGray.strikethrough(SEPARATOR), 1)
             return rows
         }
         val memberCount = region.members.size
-        rows += Row(RESIDENTS_ROW, Paint.bold("Residents"), memberCount)
+        rows += Row(RESIDENTS_ROW, Lang.text("sidebar.residents"), memberCount)
         rows += Row(SEPARATOR_ROW, Paint.darkGray.strikethrough(SEPARATOR), memberCount + 1)
 
         val server = player.level().server

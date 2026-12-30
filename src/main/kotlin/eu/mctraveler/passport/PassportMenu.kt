@@ -3,7 +3,7 @@ package eu.mctraveler.passport
 import com.mojang.authlib.GameProfile
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -40,7 +40,7 @@ object PassportMenu {
 
     fun open(viewer: ServerPlayer, target: UUID) {
         if (viewer.containerMenu is PassportChestMenu) {
-            viewer.sendSystemMessage(Paint.error("You already have a passport open"))
+            viewer.sendSystemMessage(Lang.text("passport.already-open"))
             return
         }
         val passport = MCTraveler.persistence?.passports?.get(target) ?: return
@@ -66,26 +66,26 @@ object PassportMenu {
                 { id, inventory, _ ->
                     PassportChestMenu(id, inventory, contents, target, passport, name, page, pageNumber)
                 },
-                if (page == Page.MAIN) Component.literal("Passport of $name") else Component.literal("Passport stamps"),
+                if (page == Page.MAIN) Lang.text("passport.title", "player" to name) else Lang.text("passport.stamps-title"),
             ),
         )
     }
 
     private fun fillMain(contents: Container, viewer: ServerPlayer, target: UUID, passport: Passport, name: String) {
         contents.setItem(4, head(viewer, target, name, passport))
-        contents.setItem(10, item(Items.GRASS_BLOCK, "Biomes", "Biomes: ${passport.biomes.size}"))
-        contents.setItem(11, item(Items.END_PORTAL_FRAME, "Dimensions", "Dimensions: ${passport.dimensions.size}"))
+        contents.setItem(10, item(Items.GRASS_BLOCK, label("biomes"), value("biomes", "count" to passport.biomes.size)))
+        contents.setItem(11, item(Items.END_PORTAL_FRAME, label("dimensions"), value("dimensions", "count" to passport.dimensions.size)))
         val regionService = RegionsFeature.requireService()
         val regions = passport.regions.keys.count { regionService.byStableId(it) != null }
         val embassies = PassportJson.embassyCount(passport, regionService)
-        contents.setItem(12, item(Items.OAK_SIGN, "Regions", "Regions: $regions ($embassies embassies)"))
-        contents.setItem(13, item(Items.LEATHER_BOOTS, "Walked", "Walked: ${PassportFormatting.formatDistance(passport.distance.walk)}"))
-        contents.setItem(14, item(Items.SADDLE, "Ridden", "Ridden: ${PassportFormatting.formatDistance(passport.distance.ride)}"))
-        contents.setItem(15, item(Items.ELYTRA, "Flown", "Flown: ${PassportFormatting.formatDistance(passport.distance.fly)}"))
-        contents.setItem(16, item(Items.WATER_BUCKET, "Swum", "Swum: ${PassportFormatting.formatDistance(passport.distance.swim)}"))
-        contents.setItem(19, item(Items.SKELETON_SKULL, "Deaths", "Deaths: ${passport.deaths}"))
-        contents.setItem(20, item(Items.IRON_PICKAXE, "Mined", "Mined: ${passport.blocksMined} blocks"))
-        contents.setItem(22, item(Items.NAME_TAG, "Stamps", "Stamps: ${passport.stamps.size}/${Stamps.ALL.size}"))
+        contents.setItem(12, item(Items.OAK_SIGN, label("regions"), value("regions", "count" to regions, "embassies" to embassies)))
+        contents.setItem(13, item(Items.LEATHER_BOOTS, label("walked"), value("walked", "distance" to PassportFormatting.formatDistance(passport.distance.walk))))
+        contents.setItem(14, item(Items.SADDLE, label("ridden"), value("ridden", "distance" to PassportFormatting.formatDistance(passport.distance.ride))))
+        contents.setItem(15, item(Items.ELYTRA, label("flown"), value("flown", "distance" to PassportFormatting.formatDistance(passport.distance.fly))))
+        contents.setItem(16, item(Items.WATER_BUCKET, label("swum"), value("swum", "distance" to PassportFormatting.formatDistance(passport.distance.swim))))
+        contents.setItem(19, item(Items.SKELETON_SKULL, label("deaths"), value("deaths", "count" to passport.deaths)))
+        contents.setItem(20, item(Items.IRON_PICKAXE, label("mined"), value("mined", "count" to passport.blocksMined)))
+        contents.setItem(22, item(Items.NAME_TAG, label("stamps"), value("stamps", "count" to passport.stamps.size, "total" to Stamps.ALL.size)))
     }
 
     private fun fillStamps(contents: Container, passport: Passport, pageNumber: Int) {
@@ -95,10 +95,10 @@ object PassportMenu {
             val at = passport.stamps[stamp.id]
             contents.setItem(index, stampItem(stamp, at))
         }
-        contents.setItem(BACK_SLOT, button(Items.ARROW, "Back", "Return to passport"))
+        contents.setItem(BACK_SLOT, button(Items.ARROW, label("back"), label("back-lore")))
         if (Stamps.ALL.size > PAGE_SIZE) {
-            if (pageNumber > 0) contents.setItem(PREVIOUS_SLOT, button(Items.SPECTRAL_ARROW, "Previous", "Previous page"))
-            if (start + PAGE_SIZE < Stamps.ALL.size) contents.setItem(NEXT_SLOT, button(Items.SPECTRAL_ARROW, "Next", "Next page"))
+            if (pageNumber > 0) contents.setItem(PREVIOUS_SLOT, button(Items.SPECTRAL_ARROW, label("previous"), label("previous-lore")))
+            if (start + PAGE_SIZE < Stamps.ALL.size) contents.setItem(NEXT_SLOT, button(Items.SPECTRAL_ARROW, label("next"), label("next-lore")))
         }
     }
 
@@ -107,7 +107,7 @@ object PassportMenu {
         return ItemStack(Items.PLAYER_HEAD).apply {
             set(DataComponents.CUSTOM_NAME, nameComponent(name))
             set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
-            set(DataComponents.LORE, lore(listOf("Traveler since ${PassportFormatting.joined(passport)}")))
+            set(DataComponents.LORE, lore(listOf(Lang.text("passport.since", "date" to PassportFormatting.joined(passport)))))
             hideProfileTooltip(this)
         }
     }
@@ -126,8 +126,8 @@ object PassportMenu {
             set(
                 DataComponents.LORE,
                 lore(
-                    if (unlocked) listOf(Paint.green("Unlocked ${dateFormat.format(Instant.ofEpochMilli(unlockedAt!!))}"))
-                    else listOf(Paint.red("Locked"), stamp.description),
+                    if (unlocked) listOf(Lang.text("passport.unlocked", "date" to dateFormat.format(Instant.ofEpochMilli(unlockedAt!!))))
+                    else listOf(Lang.text("passport.locked"), stamp.description),
                 ),
             )
         }
@@ -138,6 +138,10 @@ object PassportMenu {
             set(DataComponents.CUSTOM_NAME, nameComponent(title))
             set(DataComponents.LORE, lore(listOf(description)))
         }
+
+    private fun label(name: String): String = Lang.plain("passport.$name")
+
+    private fun value(name: String, vararg args: Pair<String, Any?>): String = Lang.plain("passport.$name-value", *args)
 
     private fun button(icon: Item, title: String, description: String): ItemStack =
         item(icon, title, description)

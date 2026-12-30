@@ -11,7 +11,7 @@ import eu.mctraveler.MCTraveler
 import eu.mctraveler.command.Audience
 import eu.mctraveler.command.CommandTree
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -48,7 +48,7 @@ object SetSpawnCommand {
         dispatcher.register(
             Commands.literal("setspawn")
                 .requires(Audience.STAFF.gate)
-                .executes { ctx -> reply(ctx) { Paint.usage("/setspawn <spawn1|spawn2>") } }
+                .executes { ctx -> reply(ctx) { Lang.text("crystal.setspawn-usage") } }
                 .then(
                     Commands.argument("spawn", StringArgument.word())
                         .suggestsOnServer(spawnNames)
@@ -62,12 +62,12 @@ object SetSpawnCommand {
         val names = CrystalSpawns.definitions().indices.map(CrystalSpawns::commandName)
         val index = names.indexOf(name.lowercase())
         if (index < 0) {
-            return Paint.error("Unknown spawn ", Paint.red(name), ". Use ", names.joinToString(" or "))
+            return Lang.text("crystal.unknown-spawn", "spawn" to name, "spawns" to names.joinToString(Lang.plain("crystal.spawn-or")))
         }
         val server = player.level().server
         val overworld = server.getLevel(Level.OVERWORLD) ?: server.overworld()
         if (player.level() !== overworld) {
-            return Paint.error("The spawns are in the overworld; stand in the overworld to set one")
+            return Lang.text("crystal.spawns-overworld")
         }
         val old = CrystalSpawns.definitions()[index]
         val x = SpawnPlacement.centre(player.x)
@@ -80,9 +80,11 @@ object SetSpawnCommand {
             overworld.respawnData = LevelData.RespawnData.of(Level.OVERWORLD, block, yaw, 0.0f)
         }
         MCTraveler.LOGGER.info("{} set {} to {} {} {} facing {}", player.gameProfile.name, names[index], x, player.y, z, SpawnPlacement.facingName(yaw))
-        return Paint.success(
-            Paint.green(names[index]), " is now at ",
-            "${x.toInt()} ${player.y.toInt()} ${z.toInt()}", ", facing ", SpawnPlacement.facingName(yaw),
+        return Lang.text(
+            "crystal.spawn-set",
+            "spawn" to names[index],
+            "position" to "${x.toInt()} ${player.y.toInt()} ${z.toInt()}",
+            "facing" to SpawnPlacement.facingName(yaw),
         )
     }
 

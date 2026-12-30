@@ -10,7 +10,7 @@ import eu.mctraveler.chat.ChatFeature
 import eu.mctraveler.economy.Economy
 import eu.mctraveler.geo.GeoIpFeature
 import eu.mctraveler.moderation.ModerationFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.vanish.VanishFeature
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.minecraft.commands.CommandSourceStack
@@ -41,7 +41,7 @@ object SeenCommand {
         val online = source.server.playerList.getPlayerByName(name)
         val uuid = online?.uuid ?: persistence.names.uuidFor(name)
         if (uuid == null) {
-            source.sendFailure(Paint.error("Unknown player ", Paint.red(name)))
+            source.sendFailure(Lang.text("common.unknown-player", "player" to name))
             return 0
         }
         val displayName = online?.gameProfile?.name ?: persistence.names.usernameFor(uuid) ?: name
@@ -50,28 +50,30 @@ object SeenCommand {
         val visibleOnline = online != null && (viewer == null || !VanishFeature.isHiddenFrom(online, viewer))
         val lastOff = players.lastLogoutAt(uuid) ?: players.lastLoginAt(uuid)
         if (!visibleOnline && lastOff == null) {
-            source.sendFailure(Paint.error("Player ", Paint.red(displayName), " has never joined"))
+            source.sendFailure(Lang.text("seen.never-joined", "player" to displayName))
             return 0
         }
 
         val headline = if (visibleOnline) {
-            Paint.yellow(Paint.green(displayName), " is online right now.")
+            Lang.text("seen.online", "player" to displayName)
         } else {
-            Paint.yellow(
-                Paint.green(displayName),
-                " was last seen ${SeenFormat.elapsed(System.currentTimeMillis() - lastOff!!)} ago.",
+            Lang.text(
+                "seen.last-seen",
+                "player" to displayName,
+                "time" to SeenFormat.elapsed(System.currentTimeMillis() - lastOff!!),
             )
         }
         val firstJoin = players.firstJoin(uuid)?.let(SeenFormat::date)
             ?: persistence.passports.get(uuid)?.let(PassportFormatting::joined)
         source.sendSystemMessage(headline)
-        source.sendSystemMessage(line("First joined on", firstJoin ?: "Unknown"))
-        source.sendSystemMessage(line("Last joined from", countryOf(players.lastIp(uuid)) ?: "Unknown"))
-        source.sendSystemMessage(line("Balance", Economy.format(persistence.economy.balanceOf(uuid))))
+        source.sendSystemMessage(line("first-joined", firstJoin ?: Lang.plain("seen.unknown")))
+        source.sendSystemMessage(line("last-joined-from", countryOf(players.lastIp(uuid)) ?: Lang.plain("seen.unknown")))
+        source.sendSystemMessage(line("balance", Economy.format(persistence.economy.balanceOf(uuid))))
         return 1
     }
 
-    private fun line(label: String, value: String) = Paint.yellow("$label ", Paint.white(value))
+    private fun line(label: String, value: String) =
+        Lang.text("seen.line", "label" to Lang.plain("seen.$label"), "value" to value)
 
     private fun countryOf(ip: String?): String? {
         if (ip == null) return null

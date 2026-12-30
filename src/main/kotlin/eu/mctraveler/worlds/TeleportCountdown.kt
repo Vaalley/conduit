@@ -1,6 +1,6 @@
 package eu.mctraveler.worlds
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.UUID
 import net.minecraft.core.Holder
 import net.minecraft.network.chat.Component
@@ -80,7 +80,7 @@ object TeleportCountdown {
             }
             if (hasMoved(count, player)) {
                 pending.remove(uuid)
-                player.sendSystemMessage(Paint.red("Teleport cancelled: you moved"), true)
+                player.sendSystemMessage(Lang.text("teleport.cancelled"), true)
                 play(player, SoundEvents.NOTE_BLOCK_BASS, 0.5f)
                 continue
             }
@@ -118,7 +118,7 @@ object TeleportCountdown {
 
     private fun announce(player: ServerPlayer, seconds: Int) {
         player.sendSystemMessage(
-            Paint.aqua("Teleporting in ", Paint.bold(seconds), "..."),
+            Lang.text("teleport.countdown", "seconds" to seconds),
             true,
         )
         play(player, SoundEvents.NOTE_BLOCK_PLING, 1.0f + (SECONDS - seconds) * 0.2f)

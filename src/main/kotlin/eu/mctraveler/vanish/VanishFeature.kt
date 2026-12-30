@@ -5,7 +5,7 @@ import com.mojang.brigadier.Command
 import eu.mctraveler.chat.ChatFeature
 import eu.mctraveler.lodeway.LodewayFeature
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.util.EnumSet
 import java.util.UUID
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
@@ -107,12 +107,12 @@ object VanishFeature {
         for (viewer in server.playerList.players) {
             if (viewer === player) continue
             viewer.sendSystemMessage(
-                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "went into vanish mode")
+                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "vanish.admin-entered")
                 else ChatFeature.leaveLineFor(player),
                 false,
             )
         }
-        player.sendSystemMessage(Paint.aqua("You vanished — run ", Paint.aqua.bold("/vanish"), " to return."), false)
+        player.sendSystemMessage(Lang.text("vanish.on"), false)
     }
 
     private fun leave(player: ServerPlayer) {
@@ -143,18 +143,16 @@ object VanishFeature {
         for (viewer in server.playerList.players) {
             if (viewer === player) continue
             viewer.sendSystemMessage(
-                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "left vanish mode")
+                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "vanish.admin-left")
                 else ChatFeature.joinLineFor(player),
                 false,
             )
         }
-        player.sendSystemMessage(Paint.aqua("You are visible again."), false)
+        player.sendSystemMessage(Lang.text("vanish.off"), false)
     }
 
     private fun nonAdminViewersOf(server: MinecraftServer, player: ServerPlayer): List<ServerPlayer> =
         server.playerList.players.filter { it !== player && !RegionsFeature.isAdmin(it) }
 
-    private fun adminLine(name: String, what: String) = Paint.gray(
-        Paint.darkGray("["), Paint.aqua("V"), Paint.darkGray("]"), " ", Paint.aqua(name), " ", what,
-    )
+    private fun adminLine(name: String, key: String) = Lang.text(key, "player" to name)
 }

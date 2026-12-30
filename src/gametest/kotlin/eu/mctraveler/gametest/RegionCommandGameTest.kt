@@ -40,7 +40,7 @@ class RegionCommandGameTest {
     fun bareRgShowsTheHelpPanel(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "T12Help")
         player.runCommand("rg")
-        helper.assertValueEqual(player.messages.last(), helpPanel, "the /rg help panel")
+        helper.assertSameText(player.messages.last(), helpPanel, "the /rg help panel")
         player.leave()
         helper.succeed()
     }
@@ -49,7 +49,7 @@ class RegionCommandGameTest {
     fun theRegionAliasShowsTheSameHelpPanel(helper: GameTestHelper) {
         val player = MessageCapturingPlayer.join(helper, "T12Help2")
         player.runCommand("region")
-        helper.assertValueEqual(player.messages.last(), helpPanel, "the /region help panel")
+        helper.assertSameText(player.messages.last(), helpPanel, "the /region help panel")
         player.leave()
         helper.succeed()
     }
@@ -144,7 +144,7 @@ class RegionCommandGameTest {
         player.runCommand("rg start")
         player.standAt(helper, 30100.0, 1.0, 50.0)
         player.runCommand("rg end")
-        helper.assertValueEqual(
+        helper.assertSameText(
             player.messages.last(),
             createdReply("T12BigAdmin's Place"),
             "the admin oversized /rg end reply",
@@ -160,7 +160,7 @@ class RegionCommandGameTest {
         player.runCommand("rg start")
         player.standAt(helper, 7.0, 1.0, 1.0) // 8×2 = 16 blocks
         player.runCommand("rg end")
-        helper.assertValueEqual(
+        helper.assertSameText(
             player.messages.last(),
             createdReply("T12Create's Place"),
             "the /rg end creation reply",
@@ -240,7 +240,7 @@ class RegionCommandGameTest {
         alice.runCommand("rg start")
         alice.standAt(helper, 4.0, 1.0, 1.0) // 5×2 = 10 blocks, fully inside
         alice.runCommand("rg end")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             createdReply("T12SubA's Place"),
             "the sub-region /rg end reply",
@@ -586,7 +586,7 @@ class RegionCommandGameTest {
         val alice = MessageCapturingPlayer.join(helper, "T12SizeA")
         createRegion(helper, alice, 0.0 to 0.0, 7.0 to 4.0)
         alice.runCommand("rg size")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint("T12SizeA's Place is 8x5 = 40 blocks (limit 5000 blocks)"),
             "the resident /rg size reply",
@@ -617,7 +617,7 @@ class RegionCommandGameTest {
         val alice = MessageCapturingPlayer.join(helper, "T12SizeD")
         createRegion(helper, alice, 0.0 to 0.0, 7.0 to 4.0)
         alice.runCommand("rg extend")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint("T12SizeD's Place is 8x5 = 40 blocks (limit 5000 blocks)"),
             "the bare /rg extend reply",

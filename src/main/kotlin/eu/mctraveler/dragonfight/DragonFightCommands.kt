@@ -7,7 +7,7 @@ import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.suggestions.SuggestionContext
@@ -47,7 +47,7 @@ object DragonFightCommands {
                                     val sender = context.source.playerOrException
                                     val name = StringArgumentType.getString(context, "player")
                                     val targetPlayer = context.source.server.playerList.getPlayerByName(name)
-                                        ?: return@executes sender.sendSystemMessage(Paint.error("Unknown player ", Paint.red(name))).let { Command.SINGLE_SUCCESS }
+                                        ?: return@executes sender.sendSystemMessage(Lang.text("common.unknown-player", "player" to name)).let { Command.SINGLE_SUCCESS }
                                     reply(sender) { service().invite(it, targetPlayer) }
                                 },
                         ),

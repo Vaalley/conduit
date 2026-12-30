@@ -1,5 +1,6 @@
 package eu.mctraveler.region
 
+import eu.mctraveler.text.Lang
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.Items
 
@@ -27,13 +28,14 @@ object RegionFlags {
         val id: String,
         val icon: Item,
         val defaultAllowed: Boolean,
-        val label: String,
-        val description: List<String>,
         val statusStyle: StatusStyle = StatusStyle.ALLOWED_DISALLOWED,
         val adminOnly: Boolean = false,
         /** False only for `EMBASSY`, which the admin page shows but never toggles. */
         val toggleable: Boolean = true,
-    )
+    ) {
+        val label: String get() = Lang.plain("flags.${id.lowercase()}.name")
+        val description: String get() = Lang.plain("flags.${id.lowercase()}.description")
+    }
 
     const val MOB_GRIEFING = "MOB_GRIEFING"
     const val MOB_SPAWNING = "MOB_SPAWNING"
@@ -47,53 +49,39 @@ object RegionFlags {
             id = MOB_GRIEFING,
             icon = Items.CREEPER_HEAD,
             defaultAllowed = false,
-            label = "Mob griefing",
-            description = listOf("Whether or not hostile mobs can modify this region"),
             statusStyle = StatusStyle.ENABLED_DISABLED,
         ),
         Definition(
             id = "EXPLOSIONS",
             icon = Items.TNT,
             defaultAllowed = false,
-            label = "Explosions",
-            description = listOf("Allows explosions to damage blocks in this region"),
             statusStyle = StatusStyle.ENABLED_DISABLED,
         ),
         Definition(
             id = "FIRE_DAMAGE",
             icon = Items.CAMPFIRE,
             defaultAllowed = false,
-            label = "Fire damage",
-            description = listOf("Allows fire to burn and spread into this region"),
             statusStyle = StatusStyle.ENABLED_DISABLED,
         ),
         Definition(
             id = "GATES",
             icon = Items.OAK_FENCE_GATE,
             defaultAllowed = true,
-            label = "Gates",
-            description = listOf("Allows non-members to open fence gates"),
         ),
         Definition(
             id = "DOORS",
             icon = Items.OAK_DOOR,
             defaultAllowed = true,
-            label = "Doors",
-            description = listOf("Allows non-members to open doors"),
         ),
         Definition(
             id = "TRAPDOORS",
             icon = Items.OAK_TRAPDOOR,
             defaultAllowed = true,
-            label = "Trapdoors",
-            description = listOf("Allows non-members to open trapdoors"),
         ),
         Definition(
             id = "PUBLIC_CHESTS",
             icon = Items.CHEST,
             defaultAllowed = false,
-            label = "Public chests",
-            description = listOf("Allows non-members to open chests in this region"),
             statusStyle = StatusStyle.ON_OFF,
         ),
         // Row 2 — automation & transport
@@ -101,73 +89,53 @@ object RegionFlags {
             id = "PUBLIC_REDSTONE",
             icon = Items.REDSTONE,
             defaultAllowed = true,
-            label = "Public redstone",
-            description = listOf("Allows non-members to use buttons, levers and pressure plates"),
         ),
         Definition(
             id = "WEIGHTED_PRESSURE_PLATES",
             icon = Items.LIGHT_WEIGHTED_PRESSURE_PLATE,
             defaultAllowed = true,
-            label = "Weighted pressure plates",
-            description = listOf("Allows weighted pressure plates to trigger in this region"),
         ),
         Definition(
             id = "MINECARTS",
             icon = Items.MINECART,
             defaultAllowed = true,
-            label = "Minecarts",
-            description = listOf("Allows non-members to break and place empty minecarts"),
         ),
         Definition(
             id = "BOATS",
             icon = Items.OAK_BOAT,
             defaultAllowed = true,
-            label = "Boats",
-            description = listOf("Allows non-members to break and place plain boats (chest boats are always protected)"),
         ),
         Definition(
             id = "RIDEABLE",
             icon = Items.LEATHER_HORSE_ARMOR,
             defaultAllowed = true,
-            label = "Rideable",
-            description = listOf("Allows non-members to ride horses, camels, pigs and nautiluses"),
         ),
         // Row 3 — mobs & combat
         Definition(
             id = "PUBLIC_VILLAGERS",
             icon = Items.VILLAGER_SPAWN_EGG,
             defaultAllowed = false,
-            label = "Public villagers",
-            description = listOf("Allows non-members to trade with villagers"),
         ),
         Definition(
             id = "ANIMAL_PROTECTION",
             icon = Items.SHEEP_SPAWN_EGG,
             defaultAllowed = true,
-            label = "Animal protection",
-            description = listOf("Protects animals and mobs in this region from non-members"),
             statusStyle = StatusStyle.ON_OFF,
         ),
         Definition(
             id = "PVP",
             icon = Items.DIAMOND_SWORD,
             defaultAllowed = true,
-            label = "PvP",
-            description = listOf("Allows PvP combat in this region"),
         ),
         Definition(
             id = "WIND_CHARGES",
             icon = Items.WIND_CHARGE,
             defaultAllowed = false,
-            label = "Wind charges",
-            description = listOf("Allows non-members' wind charges to affect players and animals"),
         ),
         Definition(
             id = "POTIONS",
             icon = Items.SPLASH_POTION,
             defaultAllowed = false,
-            label = "Potions",
-            description = listOf("Allows use of potions by others"),
         ),
     )
 
@@ -177,8 +145,6 @@ object RegionFlags {
             id = "SCOREBOARD",
             icon = Items.PAINTING,
             defaultAllowed = true,
-            label = "Scoreboard",
-            description = listOf("Shows the residents sidebar while standing in this region"),
             statusStyle = StatusStyle.ENABLED_DISABLED,
             adminOnly = true,
         ),
@@ -186,8 +152,6 @@ object RegionFlags {
             id = ADMIN_REGION,
             icon = Items.COMMAND_BLOCK,
             defaultAllowed = false,
-            label = "Admin",
-            description = listOf("Marks this region as an admin region. Only players in admin mode can make changes."),
             statusStyle = StatusStyle.TRUE_FALSE,
             adminOnly = true,
         ),
@@ -195,8 +159,6 @@ object RegionFlags {
             id = PUBLIC,
             icon = Items.PLAYER_HEAD,
             defaultAllowed = false,
-            label = "Public",
-            description = listOf("Opens the region to anyone. Overrides existing flags."),
             statusStyle = StatusStyle.ENABLED_DISABLED,
             adminOnly = true,
         ),
@@ -204,8 +166,6 @@ object RegionFlags {
             id = "FALL_DAMAGE",
             icon = Items.FEATHER,
             defaultAllowed = true,
-            label = "Fall damage",
-            description = listOf("Whether a fall can hurt players in this region"),
             statusStyle = StatusStyle.ON_OFF,
             adminOnly = true,
         ),
@@ -213,8 +173,6 @@ object RegionFlags {
             id = Region.EMBASSY_FLAG,
             icon = Items.SPYGLASS,
             defaultAllowed = false,
-            label = "Embassy",
-            description = listOf("This region is an embassy"),
             statusStyle = StatusStyle.TRUE_FALSE,
             adminOnly = true,
             toggleable = false,
@@ -223,8 +181,6 @@ object RegionFlags {
             id = MOB_SPAWNING,
             icon = Items.ZOMBIE_HEAD,
             defaultAllowed = true,
-            label = "Mob spawning",
-            description = listOf("Whether any mob type can spawn inside the region."),
             statusStyle = StatusStyle.ENABLED_DISABLED,
             adminOnly = true,
         ),

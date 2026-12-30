@@ -75,7 +75,7 @@ class RegionProtectionGameTest {
             "the refusal shown in the action bar",
         )
         helper.assertFalse(
-            bob.chatMessages.any { it == expectedRefusal },
+            bob.chatMessages.any { looksSame(it, expectedRefusal) },
             "the protection refusal was added to chat",
         )
         alice.leave()
@@ -175,7 +175,7 @@ class RegionProtectionGameTest {
         val expectedRefusal = protectedBy("T14ThrottleA's Place")
         bob.startsDigging(helper)
         helper.assertBlockPresent(Blocks.STONE, STONE_AT)
-        val firstRefusals = bob.messages.filter { it == expectedRefusal }
+        val firstRefusals = bob.messages.filter { looksSame(it, expectedRefusal) }
         helper.assertValueEqual(firstRefusals.size, 1, "the first refusal was not immediate")
         helper.assertValueEqual(
             firstRefusals.first(),
@@ -185,13 +185,13 @@ class RegionProtectionGameTest {
 
         bob.startsDigging(helper)
         helper.assertBlockPresent(Blocks.STONE, STONE_AT)
-        val immediateRefusals = bob.messages.filter { it == expectedRefusal }
+        val immediateRefusals = bob.messages.filter { looksSame(it, expectedRefusal) }
         helper.assertValueEqual(immediateRefusals.size, 1, "a rapid repeat emitted another refusal")
 
         helper.runAfterDelay(20) {
             bob.startsDigging(helper)
             helper.assertBlockPresent(Blocks.STONE, STONE_AT)
-            val expiredRefusals = bob.messages.filter { it == expectedRefusal }
+            val expiredRefusals = bob.messages.filter { looksSame(it, expectedRefusal) }
             helper.assertValueEqual(expiredRefusals.size, 2, "the refusal did not reappear after 20 ticks")
             helper.assertValueEqual(
                 expiredRefusals.last(),

@@ -1,6 +1,6 @@
 package eu.mctraveler.crystal
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.core.component.DataComponents
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.chat.Component
@@ -34,7 +34,7 @@ object CrystalItem {
     const val MAX_TIER = 3
 
     /** The crystal's item name, exactly as Nucleus named it. */
-    const val ITEM_NAME = "Teleportation Crystal"
+    val ITEM_NAME: String get() = Lang.plain("crystal.item-name")
 
     /** Custom-data marker: present and true only on our crystals. */
     private const val MARKER = "is-teleportation-crystal"
@@ -117,10 +117,10 @@ object CrystalItem {
 
     /** Nucleus's four lore lines, the last one gold. */
     private fun loreOf(tier: Int): List<Component> = listOf(
-        Component.literal("The power of teleportation in your hands"),
-        Component.literal("Recharges one use every ${CrystalEnergy.RECHARGE_MINUTES} minutes"),
+        Lang.text("crystal.lore-power"),
+        Lang.text("crystal.lore-recharge", "minutes" to CrystalEnergy.RECHARGE_MINUTES),
         Component.literal(""),
-        Paint.gold("Charge capacity ${chargesOf(tier)}"),
+        Lang.text("crystal.lore-capacity", "charges" to chargesOf(tier)),
     )
 
     /** The number of charges available from a crystal of [tier]. */

@@ -125,31 +125,31 @@ class Paint private constructor(private val style: Style) {
         // then the content in gray — the shape every ERROR/SUCCESS/USAGE message has.
 
         /** `ERROR <content>`: red+bold prefix, gray content. */
-        fun error(vararg content: Any?): MutableComponent = prefixed(red.bold("ERROR"), content)
+        fun error(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.error"), content)
 
         /** `SUCCESS <content>`: green+bold prefix, gray content. */
-        fun success(vararg content: Any?): MutableComponent = prefixed(green.bold("SUCCESS"), content)
+        fun success(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.success"), content)
 
         /** `BALANCE <content>`: gold+bold prefix, gray content. */
-        fun balance(vararg content: Any?): MutableComponent = prefixed(gold.bold("BALANCE"), content)
+        fun balance(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.balance"), content)
 
         /** `STORE <content>`: red+bold prefix, gray content. */
-        fun store(vararg content: Any?): MutableComponent = prefixed(red.bold("STORE"), content)
+        fun store(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.store"), content)
 
         /** `USAGE <content>`: aqua+bold prefix, gray content (the Portal's §b§lUSAGE §7). */
-        fun usage(vararg content: Any?): MutableComponent = prefixed(aqua.bold("USAGE"), content)
+        fun usage(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.usage"), content)
 
         // INFO and WARNING joined the vocabulary with the Nucleus-era features
         // (spec deviation 10), in Nucleus's exact prefix colors.
 
         /** `INFO <content>`: aqua+bold prefix, gray content. */
-        fun info(vararg content: Any?): MutableComponent = prefixed(aqua.bold("INFO"), content)
+        fun info(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.info"), content)
 
         /**
          * `WARNING <content>`: gold+bold prefix, gray content. INFO's other
          * half; its first caller is `/embassy delete`'s confirmation prompt.
          */
-        fun warning(vararg content: Any?): MutableComponent = prefixed(gold.bold("WARNING"), content)
+        fun warning(vararg content: Any?): MutableComponent = prefixed(Lang.text("prefix.warning"), content)
 
         private fun prefixed(prefix: Component, content: Array<out Any?>): MutableComponent =
             plain(prefix, " ", gray(*content))

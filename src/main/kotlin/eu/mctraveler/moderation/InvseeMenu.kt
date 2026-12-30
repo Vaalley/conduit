@@ -4,7 +4,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import eu.mctraveler.command.suggestsOnServer
 import net.minecraft.commands.arguments.StringArgument
 import eu.mctraveler.MCTraveler
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
@@ -47,7 +47,7 @@ object InvseeMenu {
                             val name = StringArgumentType.getString(context, "player")
                             val target = context.source.server.playerList.getPlayerByName(name)
                             if (target == null) {
-                                viewer.sendSystemMessage(Paint.error("Player ", Paint.red(name), " is offline"))
+                                viewer.sendSystemMessage(Lang.text("moderation.offline", "player" to name))
                                 return@executes 0
                             }
                             open(viewer, target)
@@ -64,7 +64,7 @@ object InvseeMenu {
         viewer.openMenu(
             SimpleMenuProvider(
                 { id, inventory, _ -> InvseeChestMenu(id, inventory, contents, target, viewer) },
-                Component.literal("Inventory of ${target.gameProfile.name}"),
+                Lang.text("invsee.title", "player" to target.gameProfile.name),
             ),
         )
     }

@@ -1,6 +1,6 @@
 package eu.mctraveler.crystal
 
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -29,4 +29,4 @@ internal fun exactPlayer(server: MinecraftServer, name: String): ServerPlayer? =
  * string, and two of them would drift.
  */
 internal fun notOnline(name: String): MutableComponent =
-    Paint.error(Paint.red(name), " is not online")
+    Lang.text("common.not-online", "player" to name)

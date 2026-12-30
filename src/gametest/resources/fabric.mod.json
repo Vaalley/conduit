@@ -41,6 +41,7 @@
       "eu.mctraveler.gametest.CrystalBundleGameTest",
       "eu.mctraveler.gametest.StrawBedProtectionGameTest",
       "eu.mctraveler.gametest.CrystalReceivedGameTest",
+      "eu.mctraveler.gametest.TextGameTest",
       "eu.mctraveler.gametest.SignEditCodesGameTest",
       "eu.mctraveler.gametest.RegionContainerBoatStatueGameTest",
       "eu.mctraveler.gametest.SeenGameTest",

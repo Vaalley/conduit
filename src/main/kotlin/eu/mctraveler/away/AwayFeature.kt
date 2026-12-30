@@ -1,7 +1,7 @@
 package eu.mctraveler.away
 
 import com.mojang.brigadier.Command
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -114,7 +114,7 @@ object AwayFeature {
         if (state.away) {
             state.away = false
             state.cooldownStartTick = tick
-            broadcastTransition(player, " is no longer away")
+            broadcastTransition(player, "away.back")
             refreshSleepCount(player)
         }
     }
@@ -138,7 +138,7 @@ object AwayFeature {
             val state = states[player.uuid] ?: continue
             if (!state.away && tick - state.lastInteractionTick > AWAY_TIMEOUT_TICKS) {
                 state.away = true
-                broadcastTransition(player, " is now away")
+                broadcastTransition(player, "away.now")
                 refreshSleepCount(player)
             }
         }
@@ -156,18 +156,14 @@ object AwayFeature {
             val remaining = RETURN_COOLDOWN_TICKS - (tick - cooldownStart)
             if (remaining > 0) {
                 player.sendSystemMessage(
-                    Paint.error(
-                        "You cannot use /away again for another ",
-                        Paint.red(formatSeconds(remaining)),
-                        " seconds yet",
-                    ),
+                    Lang.text("away.cooldown", "seconds" to formatSeconds(remaining)),
                 )
                 return 0
             }
         }
         if (!state.away) {
             state.away = true
-            broadcastTransition(player, " is now away")
+            broadcastTransition(player, "away.now")
             refreshSleepCount(player)
         }
         return Command.SINGLE_SUCCESS
@@ -183,8 +179,8 @@ object AwayFeature {
     }
 
     /** The Portal's exact transition line: gray, with the username in green. */
-    private fun broadcastTransition(player: ServerPlayer, suffix: String) {
-        val message = Paint.gray(eu.mctraveler.chat.ChatFeature.nameOf(player), suffix)
+    private fun broadcastTransition(player: ServerPlayer, key: String) {
+        val message = Lang.text(key, "player" to eu.mctraveler.chat.ChatFeature.nameOf(player))
         player.level().server.playerList.broadcastSystemMessage(message, false)
     }
 

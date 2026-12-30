@@ -1,5 +1,6 @@
 package eu.mctraveler.discord
 
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import net.minecraft.network.chat.Component
 
@@ -18,7 +19,7 @@ object DiscordRelay {
 
     /** `image.png`: the kind of file (`file` if unknown) and its extension, when it has a usable one. */
     fun label(kind: String?, extension: String?): String {
-        val known = kind?.takeIf { it in KINDS } ?: "file"
+        val known = Lang.plain("discord.kind-${kind?.takeIf { it in KINDS } ?: "file"}")
         val suffix = extension?.takeIf(EXTENSION::matches) ?: return known
         return "$known.${suffix.lowercase()}"
     }
@@ -27,12 +28,9 @@ object DiscordRelay {
     fun messageUrl(url: String?): String? = url?.takeIf(MESSAGE_URL::matches)
 
     fun message(sender: String, content: String, donator: Boolean, url: String?, labels: List<String>): Component {
-        val tag = Paint.blue(
-            "[",
-            Paint.runs("/discord").hover(
-                Paint("This message was sent from the Discord server.\n", Paint.bold("Click to join!")),
-            )("ᴅɪѕᴄᴏʀᴅ"),
-            "]",
+        val tag = Lang.text(
+            "discord.relay-tag",
+            "name" to Paint.runs("/discord").hover(Lang.text("discord.relay-hover"))(Lang.text("discord.relay-name")),
         )
         val line = Paint(tag, " ", (if (donator) Paint.gold else Paint.green)(sender), " ", content)
         val link = messageUrl(url)
@@ -40,7 +38,7 @@ object DiscordRelay {
             val text = if (link == null) {
                 Paint(label)
             } else {
-                Paint.aqua.underline.opensUrl(link).hover(Paint.gray("Open in Discord"))(label)
+                Paint.opensUrl(link).hover(Lang.text("discord.file-hover"))(Lang.text("discord.file-link", "file" to label))
             }
             if (index > 0 || content.isNotEmpty()) line.append(" ")
             line.append(Paint("[", text, "]"))

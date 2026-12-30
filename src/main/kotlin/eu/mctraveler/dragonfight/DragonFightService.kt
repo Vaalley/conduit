@@ -3,6 +3,7 @@ package eu.mctraveler.dragonfight
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.mixin.EnderDragonFightAccessor
 import eu.mctraveler.region.RegionsFeature
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import eu.mctraveler.worlds.Landing
 import java.util.UUID
@@ -52,15 +53,12 @@ class DragonFightService(
         val endermen = player.stats.getValue(Stats.ENTITY_KILLED.get(entityType("enderman")))
         val blazes = player.stats.getValue(Stats.ENTITY_KILLED.get(entityType("blaze")))
         if (endermen >= settings.requiredEndermanKills && blazes >= settings.requiredBlazeKills) return null
-        return Paint.error(
-            "Prove yourself first: endermen ",
-            Paint.gold(endermen),
-            "/",
-            Paint.gold(settings.requiredEndermanKills),
-            ", blazes ",
-            Paint.gold(blazes),
-            "/",
-            Paint.gold(settings.requiredBlazeKills),
+        return Lang.text(
+            "dragon.requirements",
+            "endermen" to endermen,
+            "endermen_needed" to settings.requiredEndermanKills,
+            "blazes" to blazes,
+            "blazes_needed" to settings.requiredBlazeKills,
         )
     }
 
@@ -68,9 +66,9 @@ class DragonFightService(
         val currentOwner = ArenaLevels.owner(player.level().dimension())
         if (currentOwner != null) {
             return if (currentOwner == player.uuid) {
-                Paint.error("You are already in your dragon fight")
+                Lang.text("dragon.already-yours")
             } else {
-                Paint.error("Leave this dragon fight first")
+                Lang.text("dragon.leave-first")
             }
         }
         val own = arenas[player.uuid]
@@ -78,23 +76,15 @@ class DragonFightService(
             return enter(player, own)
         }
         if (state.isCompleted(player.uuid)) {
-            return Paint.error("You have already freed the End. Try /wilderness end")
+            return Lang.text("dragon.already-freed")
         }
         requirementsGate(player)?.let { return it }
         pendingConfirm[player.uuid] = server.tickCount
         player.sendSystemMessage(
-            Paint(
-                Paint.warning("This will begin a private dragon fight for you."),
-                "\n",
-                Paint.gray("You will be alone in a private End. The border keeps you near the island."),
-                "\n",
-                Paint.gray("The dragon is real. If you die, you return home and /dragonfight brings you back."),
-                "\n",
-                Paint.gray("Leaving through the exit portal ends the fight forever and deletes the world."),
-                "\n",
-                Paint.gray("The dragon egg is yours, and /wilderness end is yours afterward."),
-                "\n",
-                Paint.gold.runs("/dragonfight confirm")("[Confirm]"),
+            Lang.text(
+                "dragon.intro",
+                "warning" to Lang.text("dragon.intro-warning"),
+                "confirm" to Paint.runs("/dragonfight confirm")(Lang.text("dragon.confirm")),
             ),
         )
         return null
@@ -102,14 +92,14 @@ class DragonFightService(
 
     fun confirm(player: ServerPlayer): Component? {
         val started = pendingConfirm[player.uuid]
-            ?: return Paint.usage("/dragonfight")
+            ?: return Lang.text("common.usage", "command" to "/dragonfight")
         pendingConfirm.remove(player.uuid)
-        if (server.tickCount - started > 1200) return Paint.usage("/dragonfight")
+        if (server.tickCount - started > 1200) return Lang.text("common.usage", "command" to "/dragonfight")
         if (ArenaLevels.owner(player.level().dimension()) != null) {
-            return Paint.error("Leave this dragon fight first")
+            return Lang.text("dragon.leave-first")
         }
         if (state.isCompleted(player.uuid)) {
-            return Paint.error("You have already freed the End. Try /wilderness end")
+            return Lang.text("dragon.already-freed")
         }
         val existing = arenas[player.uuid]
         if (existing != null) {
@@ -127,9 +117,9 @@ class DragonFightService(
 
     fun enter(player: ServerPlayer, arena: Arena): Component? {
         val currentOwner = ArenaLevels.owner(player.level().dimension())
-        if (currentOwner != null) return Paint.error("Leave this dragon fight first")
+        if (currentOwner != null) return Lang.text("dragon.leave-first")
         if (player.uuid != arena.owner && player.uuid !in arena.guests) {
-            return Paint.error("You are not invited to this dragon fight")
+            return Lang.text("dragon.not-invited")
         }
         val pos = ServerLevel.END_SPAWN_POINT
         EndPlatformFeature.createEndPlatform(arena.level, pos.below(), true)
@@ -139,39 +129,35 @@ class DragonFightService(
 
     fun leave(player: ServerPlayer): Component? {
         ArenaLevels.owner(player.level().dimension())
-            ?: return Paint.error("You are not in a dragon fight")
+            ?: return Lang.text("dragon.not-in-fight")
         respawn(player)
         return null
     }
 
     fun invite(owner: ServerPlayer, target: ServerPlayer): Component? {
-        val arena = arenas[owner.uuid] ?: return Paint.error("You do not have a dragon fight")
-        if (target.uuid == owner.uuid) return Paint.error("You cannot invite yourself")
+        val arena = arenas[owner.uuid] ?: return Lang.text("dragon.no-fight")
+        if (target.uuid == owner.uuid) return Lang.text("dragon.invite-self")
         arena.guests += target.uuid
         state.putArena(owner.uuid, DragonFightState.ArenaRecord(arena.createdAt, arena.guests.toSet()))
         target.sendSystemMessage(
-            Paint.gray(
-                owner.gameProfile.name,
-                " invited you to their dragon fight — /dragonfight join ",
-                owner.gameProfile.name,
-            ),
+            Lang.text("dragon.invitation", "player" to owner.gameProfile.name),
         )
-        return Paint.success("Invited ", Paint.green(target.gameProfile.name))
+        return Lang.text("dragon.invited", "player" to target.gameProfile.name)
     }
 
     fun join(player: ServerPlayer, ownerName: String): Component? {
         val owner = server.playerList.getPlayerByName(ownerName)?.uuid
             ?: MCTraveler.persistence?.names?.uuidFor(ownerName)
-            ?: return Paint.error("Unknown player ", Paint.red(ownerName))
-        val arena = arenas[owner] ?: return Paint.error("That dragon fight does not exist")
-        if (player.uuid !in arena.guests) return Paint.error("You are not invited to this dragon fight")
+            ?: return Lang.text("common.unknown-player", "player" to ownerName)
+        val arena = arenas[owner] ?: return Lang.text("dragon.no-such-fight")
+        if (player.uuid !in arena.guests) return Lang.text("dragon.not-invited")
         return enter(player, arena)
     }
 
     fun reset(admin: ServerPlayer, name: String): Component {
         val target = server.playerList.getPlayerByName(name)
         val uuid = target?.uuid ?: MCTraveler.persistence?.names?.uuidFor(name)
-            ?: return Paint.error("Unknown player ", Paint.red(name))
+            ?: return Lang.text("common.unknown-player", "player" to name)
         pendingConfirm.remove(uuid)
         state.forgetCompleted(uuid)
         val arena = arenas[uuid]
@@ -184,9 +170,9 @@ class DragonFightService(
                 pendingDeletion += uuid
             }
         }
-        return Paint.success(
-            Paint.green(target?.gameProfile?.name ?: MCTraveler.persistence?.names?.usernameFor(uuid) ?: name),
-            " can fight the dragon again",
+        return Lang.text(
+            "dragon.reset",
+            "player" to (target?.gameProfile?.name ?: MCTraveler.persistence?.names?.usernameFor(uuid) ?: name),
         )
     }
 
@@ -199,7 +185,7 @@ class DragonFightService(
         state.markCompleted(owner)
         takeDragonEgg(level, entity)
         pendingDeletion += owner
-        entity.sendSystemMessage(Paint.success("You have freed the End. /wilderness end is yours now"))
+        entity.sendSystemMessage(Lang.text("dragon.freed"))
         return transition
     }
 
@@ -208,7 +194,7 @@ class DragonFightService(
         val now = server.tickCount
         if (now - (gatewayMessages[player.uuid] ?: Int.MIN_VALUE) < 60) return
         gatewayMessages[player.uuid] = now
-        player.sendSystemMessage(Paint.error("The gateways are sealed here"))
+        player.sendSystemMessage(Lang.text("dragon.gateways-sealed"))
     }
 
     fun tick() {
@@ -217,7 +203,7 @@ class DragonFightService(
                 val arena = arenas[owner] ?: return@forEach
                 arena.level.players().toList().forEach { player ->
                     evict(player)
-                    player.sendSystemMessage(Paint.error("This dragon fight is over"))
+                    player.sendSystemMessage(Lang.text("dragon.over"))
                 }
                 if (arena.level.players().isEmpty()) deleteArena(owner, arena)
             }

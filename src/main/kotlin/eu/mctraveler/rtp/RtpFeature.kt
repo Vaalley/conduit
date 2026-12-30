@@ -10,7 +10,7 @@ import eu.mctraveler.crystal.CrystalSpawns
 import eu.mctraveler.dragonfight.DragonFightFeature
 import eu.mctraveler.passport.PassportFeature
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import eu.mctraveler.worlds.TeleportCountdown
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.Event
@@ -73,7 +73,7 @@ object RtpFeature {
                 .then(
                     Commands.literal("portal")
                         .requires(Audience.STAFF.gate)
-                        .executes { ctx -> reply(ctx) { Paint.usage("/$NAME portal <create|remove>") } }
+                        .executes { ctx -> reply(ctx) { Lang.text("common.usage", "command" to "/$NAME portal <create|remove>") } }
                         .then(Commands.literal("create").executes { ctx -> reply(ctx) { staffOnly(it, PortalSelector::give) } })
                         // The Accept and Cancel buttons in chat run these; the token they need is
                         // only in the button, so they are not something to type.
@@ -111,17 +111,17 @@ object RtpFeature {
     fun teleport(player: ServerPlayer, instant: Boolean = false): Component? {
         val level = player.level()
         if (level.dimension() != Level.OVERWORLD) {
-            return Paint.error("Random teleport only works in the overworld")
+            return Lang.text("wilderness.overworld-only")
         }
         val settings = RtpConfig.settings()
         val now = level.server.tickCount
         val admin = RegionsFeature.isAdmin(player)
         val waiting = RtpCooldown.remaining(player.uuid, now)
         if (!admin && waiting > 0) {
-            return Paint.error("You can use /$NAME again in ", Paint.gold(RtpCooldown.format(waiting)))
+            return Lang.text("wilderness.cooldown", "command" to NAME, "time" to RtpCooldown.format(waiting))
         }
         if (TeleportCountdown.isCounting(player.uuid)) {
-            return Paint.error("You are already teleporting")
+            return Lang.text("wilderness.already-teleporting")
         }
         begin(player, instant) {
             val (centerX, centerZ) = overworldCentre(level)
@@ -134,7 +134,7 @@ object RtpFeature {
                 centerZ,
             )
             if (landing == null) {
-                player.sendSystemMessage(Paint.error("No safe spot was found, please try again"))
+                player.sendSystemMessage(Lang.text("wilderness.no-safe-spot"))
                 return@begin
             }
             if (!landing.send(player)) return@begin
@@ -142,12 +142,7 @@ object RtpFeature {
             PassportFeature.recordRtpUse(player)
             if (!admin) RtpCooldown.start(player.uuid, level.server.tickCount, settings.cooldownTicks)
             player.sendSystemMessage(
-                Paint.success(
-                    "Teleported to ",
-                    Paint.green(Mth.floor(landing.x)),
-                    ", ",
-                    Paint.green(Mth.floor(landing.z)),
-                ),
+                Lang.text("wilderness.teleported", "x" to Mth.floor(landing.x), "z" to Mth.floor(landing.z)),
             )
         }
         return null
@@ -163,26 +158,26 @@ object RtpFeature {
 
     fun teleportEnd(player: ServerPlayer, instant: Boolean = false): Component? {
         if (!RegionsFeature.isAdmin(player) && DragonFightFeature.state?.isCompleted(player.uuid) != true) {
-            return Paint.error("Free the End first (/dragonfight)")
+            return Lang.text("wilderness.end-locked")
         }
         val level = player.level()
         if (level.dimension() != Level.OVERWORLD && level.dimension() != Level.END) {
-            return Paint.error("/$NAME end only works from the overworld or the End")
+            return Lang.text("wilderness.end-wrong-world", "command" to NAME)
         }
         val settings = RtpConfig.settings()
         val now = level.server.tickCount
         val admin = RegionsFeature.isAdmin(player)
         val waiting = RtpCooldown.remaining(player.uuid, now, RtpKind.END)
         if (!admin && waiting > 0) {
-            return Paint.error("You can use /$NAME end again in ", Paint.gold(RtpCooldown.format(waiting)))
+            return Lang.text("wilderness.cooldown", "command" to "$NAME end", "time" to RtpCooldown.format(waiting))
         }
         if (TeleportCountdown.isCounting(player.uuid)) {
-            return Paint.error("You are already teleporting")
+            return Lang.text("wilderness.already-teleporting")
         }
         begin(player, instant) {
             val destination = level.server.getLevel(Level.END)
             if (destination == null) {
-                player.sendSystemMessage(Paint.error("No safe spot was found, please try again"))
+                player.sendSystemMessage(Lang.text("wilderness.no-safe-spot"))
                 return@begin
             }
             val landing = RtpPicker.pick(
@@ -194,7 +189,7 @@ object RtpFeature {
                 0,
             )
             if (landing == null) {
-                player.sendSystemMessage(Paint.error("No safe spot was found, please try again"))
+                player.sendSystemMessage(Lang.text("wilderness.no-safe-spot"))
                 return@begin
             }
             if (!landing.send(player)) return@begin
@@ -202,12 +197,7 @@ object RtpFeature {
             PassportFeature.recordRtpUse(player)
             if (!admin) RtpCooldown.start(player.uuid, level.server.tickCount, settings.endCooldownTicks, RtpKind.END)
             player.sendSystemMessage(
-                Paint.success(
-                    "Teleported to ",
-                    Paint.green(Mth.floor(landing.x)),
-                    ", ",
-                    Paint.green(Mth.floor(landing.z)),
-                ),
+                Lang.text("wilderness.teleported", "x" to Mth.floor(landing.x), "z" to Mth.floor(landing.z)),
             )
         }
         return null
@@ -228,9 +218,9 @@ object RtpFeature {
     /** `/wilderness portal remove`: drains the wilderness portal nearest to the admin. */
     private fun removeNearestPortal(player: ServerPlayer): Component {
         val portal = WildernessPortals.nearest(player, PORTAL_REMOVE_RANGE)
-            ?: return Paint.error("There is no wilderness portal within ${PORTAL_REMOVE_RANGE.toInt()} blocks of you")
+            ?: return Lang.text("portal.none-near", "range" to PORTAL_REMOVE_RANGE.toInt())
         WildernessPortals.remove(player.level(), portal)
-        return Paint.success("Removed the wilderness portal (${portal.box.volume} blocks)")
+        return Lang.text("portal.removed", "volume" to portal.box.volume)
     }
 
     private fun onUseBlock(

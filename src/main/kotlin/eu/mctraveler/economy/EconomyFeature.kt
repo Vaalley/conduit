@@ -15,7 +15,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.RegionProtection
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -116,8 +116,8 @@ object EconomyFeature {
                         .executes { ctx ->
                             reply(ctx) { sender ->
                                 RegionsFeature.fullAdminGate(sender)?.let { return@reply it }
-                                val target = profile(ctx) ?: return@reply Paint.error("Player not found")
-                                Paint.balance(target.name(), " has ", Economy.format(economy().balanceOf(target.id())))
+                                val target = profile(ctx) ?: return@reply Lang.text("economy.player-not-found")
+                                Lang.text("economy.other-balance", "player" to target.name(), "amount" to Economy.format(economy().balanceOf(target.id())))
                             }
                         },
                 )
@@ -139,7 +139,7 @@ object EconomyFeature {
                                 .executes { ctx ->
                                     reply(ctx) {
                                         val value = amount(ctx, 1)
-                                            ?: return@reply Paint.error("Amount must be a number like 12.50")
+                                            ?: return@reply Lang.text("economy.bad-amount")
                                         pay(it, StringArgumentType.getString(ctx, "player"), value)
                                     }
                                 },
@@ -165,15 +165,15 @@ object EconomyFeature {
                 Commands.argument("amount", StringArgument.word())
                     .executes { ctx ->
                         reply(ctx) { sender ->
-                            val target = profile(ctx) ?: return@reply Paint.error("Player not found")
+                            val target = profile(ctx) ?: return@reply Lang.text("economy.player-not-found")
                             RegionsFeature.fullAdminGate(sender)?.let { return@reply it }
                             val value = amount(ctx, minimum)
-                                ?: return@reply Paint.error("Amount must be a number like 12.50")
+                                ?: return@reply Lang.text("economy.bad-amount")
                             mutation(target.id(), value, sender)
                             if (literal == "set") {
-                                Paint.success(target.name(), " now has ", Economy.format(value))
+                                Lang.text("economy.set", "player" to target.name(), "amount" to Economy.format(value))
                             } else {
-                                Paint.success(target.name(), " received ", Economy.format(value))
+                                Lang.text("economy.given", "player" to target.name(), "amount" to Economy.format(value))
                             }
                         }
                     },
@@ -201,7 +201,7 @@ object EconomyFeature {
                     val payout = Anniversary.payout(year)
                     persistence.economy.deposit(uuid, payout, Reasons.anniversary(year))
                     player.sendSystemMessage(
-                        Paint.balance("Happy ", ordinal(year), " anniversary! +", Economy.format(payout)),
+                        Lang.text("economy.anniversary", "year" to ordinal(year), "amount" to Economy.format(payout)),
                     )
                 }
                 if (years > alreadyPaid) persistence.players.setAnniversaryPaid(uuid, years)
@@ -215,15 +215,20 @@ object EconomyFeature {
         val contents = SimpleContainer(54)
         val entries = economy().top()
         entries.take(45).forEachIndexed { index, (uuid, balance) ->
-            contents.setItem(index, head(player, uuid, "#${index + 1} ${name(uuid, player)}", balance))
+            contents.setItem(index, head(player, uuid, Lang.text("economy.richest-entry", "rank" to index + 1, "player" to name(uuid, player)), balance))
         }
         val ownRank = entries.indexOfFirst { it.first == player.uuid }
-        val rank = if (ownRank < 0) "unranked" else "#${ownRank + 1}"
-        contents.setItem(49, head(player, player.uuid, "$rank ${name(player.uuid, player)}", economy().balanceOf(player.uuid)))
+        val own = name(player.uuid, player)
+        val title = if (ownRank < 0) {
+            Lang.text("economy.richest-unranked", "player" to own)
+        } else {
+            Lang.text("economy.richest-entry", "rank" to ownRank + 1, "player" to own)
+        }
+        contents.setItem(49, head(player, player.uuid, title, economy().balanceOf(player.uuid)))
         player.openMenu(
             SimpleMenuProvider(
                 { id, inventory, _ -> LeaderboardMenu(id, inventory, contents) },
-                Component.literal("Richest players"),
+                Lang.text("economy.richest-title"),
             ),
         )
         return Command.SINGLE_SUCCESS
@@ -240,26 +245,24 @@ object EconomyFeature {
         }
         val entries = ledger().read(actual.id()).asReversed()
         if (entries.isEmpty()) {
-            sender.sendSystemMessage(Paint.balance("No transactions yet"))
+            sender.sendSystemMessage(Lang.text("economy.no-transactions"))
             return Command.SINGLE_SUCCESS
         }
         val pages = (entries.size + 9) / 10
         val selectedPage = page.coerceAtMost(pages)
         sender.sendSystemMessage(
-            Paint.balance("History of ", name(actual.id(), sender), " (page ", selectedPage, "/", pages, ")"),
+            Lang.text("economy.history-header", "player" to name(actual.id(), sender), "page" to selectedPage, "pages" to pages),
         )
         entries.drop((selectedPage - 1) * 10).take(10).forEach { entry ->
-            val delta = if (entry.delta >= 0) Paint.green("+${Economy.format(entry.delta)}")
-            else Paint.red("-${Economy.format(-entry.delta)}")
+            val delta = if (entry.delta >= 0) Lang.text("economy.history-gain", "amount" to Economy.format(entry.delta))
+            else Lang.text("economy.history-loss", "amount" to Economy.format(-entry.delta))
             sender.sendSystemMessage(
-                Paint.gray(
-                    dateFormat.format(Instant.ofEpochMilli(entry.at)),
-                    " ",
-                    delta,
-                    " → ",
-                    Economy.format(entry.balance),
-                    " ",
-                    entry.reason,
+                Lang.text(
+                    "economy.history-line",
+                    "date" to dateFormat.format(Instant.ofEpochMilli(entry.at)),
+                    "change" to delta,
+                    "balance" to Economy.format(entry.balance),
+                    "reason" to entry.reason,
                 ),
             )
         }
@@ -272,45 +275,50 @@ object EconomyFeature {
             return Command.SINGLE_SUCCESS
         }
         val stats = EconomyStats.of(ledger().all(), System.currentTimeMillis())
-        player.sendSystemMessage(Paint.balance("Total supply ", Economy.format(economy().top().sumOf { it.second })))
-        sendPeriod(player, "All time", stats.allTime)
-        sendPeriod(player, "Last 7 days", stats.lastSevenDays)
+        player.sendSystemMessage(Lang.text("economy.total-supply", "amount" to Economy.format(economy().top().sumOf { it.second })))
+        sendPeriod(player, Lang.plain("economy.all-time"), stats.allTime)
+        sendPeriod(player, Lang.plain("economy.last-week"), stats.lastSevenDays)
         return Command.SINGLE_SUCCESS
     }
 
     private fun sendPeriod(player: ServerPlayer, label: String, period: EconomyPeriod) {
         player.sendSystemMessage(
-            Paint.gray(
-                "$label: created ${Economy.format(period.created)}, destroyed ${Economy.format(period.destroyed)}, net ${Economy.format(period.net)}",
+            Lang.text(
+                "economy.period",
+                "label" to label,
+                "created" to Economy.format(period.created),
+                "destroyed" to Economy.format(period.destroyed),
+                "net" to Economy.format(period.net),
             ),
         )
         period.byCategory.entries.sortedByDescending { it.value.created + it.value.destroyed }.forEach { (category, values) ->
             player.sendSystemMessage(
-                Paint.gray(
-                    "  ",
-                    category,
-                    ": created ",
-                    Economy.format(values.created),
-                    ", destroyed ",
-                    Economy.format(values.destroyed),
+                Lang.text(
+                    "economy.category",
+                    "category" to category,
+                    "created" to Economy.format(values.created),
+                    "destroyed" to Economy.format(values.destroyed),
                 ),
             )
         }
-        period.topFaucet?.let { player.sendSystemMessage(Paint.gray("  top faucet: ", it.first, " ", Economy.format(it.second))) }
-        period.topSink?.let { player.sendSystemMessage(Paint.gray("  top sink: ", it.first, " ", Economy.format(it.second))) }
-        player.sendSystemMessage(Paint.gray("  player-to-player volume: ", Economy.format(period.transferVolume)))
+        period.topFaucet?.let { player.sendSystemMessage(Lang.text("economy.top-faucet", "name" to it.first, "amount" to Economy.format(it.second))) }
+        period.topSink?.let { player.sendSystemMessage(Lang.text("economy.top-sink", "name" to it.first, "amount" to Economy.format(it.second))) }
+        player.sendSystemMessage(Lang.text("economy.volume", "amount" to Economy.format(period.transferVolume)))
     }
 
-    private fun head(viewer: ServerPlayer, uuid: UUID, title: String, balance: Long): ItemStack {
+    private fun head(viewer: ServerPlayer, uuid: UUID, title: Component, balance: Long): ItemStack {
         val profile = viewer.level().server.playerList.getPlayer(uuid)?.gameProfile
             ?: GameProfile(uuid, name(uuid, viewer))
         return ItemStack(Items.PLAYER_HEAD).apply {
-            set(DataComponents.CUSTOM_NAME, Component.literal(title).setStyle(Style.EMPTY.withColor(ChatFormatting.GOLD).withItalic(false)))
+            set(DataComponents.CUSTOM_NAME, Component.empty().withStyle(Style.EMPTY.withItalic(false)).append(title))
             set(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
             set(
                 DataComponents.LORE,
                 ItemLore(
-                    listOf(Component.literal(Economy.format(balance)).setStyle(Style.EMPTY.withColor(ChatFormatting.GREEN).withItalic(false))),
+                    listOf(
+                        Component.empty().withStyle(Style.EMPTY.withItalic(false))
+                            .append(Lang.text("economy.richest-balance", "amount" to Economy.format(balance))),
+                    ),
                 ),
             )
         }
@@ -322,18 +330,18 @@ object EconomyFeature {
             ?: uuid.toString()
 
     private fun ownBalance(player: ServerPlayer): Component =
-        Paint.balance("Your balance is ", Economy.format(economy().balanceOf(player.uuid)))
+        Lang.text("economy.own-balance", "amount" to Economy.format(economy().balanceOf(player.uuid)))
 
     private fun pay(sender: ServerPlayer, targetName: String, amount: Long): Component {
         val target = sender.level().server.playerList.getPlayerByName(targetName)
-            ?: return Paint.error("Player ", Paint.red(targetName), " is not online")
-        if (target.uuid == sender.uuid) return Paint.error("You can't pay yourself")
+            ?: return Lang.text("economy.not-online", "player" to targetName)
+        if (target.uuid == sender.uuid) return Lang.text("economy.pay-self")
         if (!economy().withdraw(sender.uuid, amount, Reasons.pay(target.uuid))) {
-            return Paint.error("You don't have enough money")
+            return Lang.text("economy.not-enough")
         }
         economy().deposit(target.uuid, amount, Reasons.pay(sender.uuid))
-        target.sendSystemMessage(Paint.balance(sender.gameProfile.name, " paid you ", Economy.format(amount)))
-        return Paint.success("Paid ", target.gameProfile.name, " ", Economy.format(amount))
+        target.sendSystemMessage(Lang.text("economy.paid-you", "player" to sender.gameProfile.name, "amount" to Economy.format(amount)))
+        return Lang.text("economy.paid", "player" to target.gameProfile.name, "amount" to Economy.format(amount))
     }
 
     private fun profile(context: CommandContext<CommandSourceStack>): NameAndId? =
@@ -344,11 +352,11 @@ object EconomyFeature {
 
     private fun ordinal(year: Int): String =
         when {
-            year % 100 in 11..13 -> "${year}th"
-            year % 10 == 1 -> "${year}st"
-            year % 10 == 2 -> "${year}nd"
-            year % 10 == 3 -> "${year}rd"
-            else -> "${year}th"
+            year % 100 in 11..13 -> Lang.plain("economy.ordinal-th", "number" to year)
+            year % 10 == 1 -> Lang.plain("economy.ordinal-st", "number" to year)
+            year % 10 == 2 -> Lang.plain("economy.ordinal-nd", "number" to year)
+            year % 10 == 3 -> Lang.plain("economy.ordinal-rd", "number" to year)
+            else -> Lang.plain("economy.ordinal-th", "number" to year)
         }
 
     private inline fun reply(

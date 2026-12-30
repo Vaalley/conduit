@@ -1,7 +1,7 @@
 package eu.mctraveler.rtp
 
 import eu.mctraveler.text.Markdown
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.network.chat.Component
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.SignBlockEntity
@@ -29,11 +29,13 @@ object RtpSigns {
 
     /** The lines a `<wilderness>` sign is given: bright green bold title, then the dark aqua instructions. */
     fun wildernessLines(inEnd: Boolean): List<Component> = listOf(
-        Markdown.parse(if (inEnd) "%a%l[The End]" else "%a%l[Wilderness]"),
-        Markdown.parse("%3Press right-click"),
-        Markdown.parse("%3to teleport!"),
+        styled(if (inEnd) "wilderness.portal-end" else "wilderness.portal-title"),
+        styled("wilderness.portal-line2"),
+        styled("wilderness.portal-line3"),
         Component.empty(),
     )
+
+    private fun styled(key: String): Component = Markdown.parse(Lang.find(key) ?: key)
 
     /**
      * Turns a sign whose first line says [TOKEN] into a wilderness sign (the End kind when it
@@ -50,12 +52,13 @@ object RtpSigns {
     }
 
     /** What a blank sign is made to say when it is marked. */
-    val DEFAULT_LINES: List<Component> = listOf(
-        Paint.bold("[ Random ]"),
-        Paint.bold("[ Teleport ]"),
-        Component.empty(),
-        Paint.darkGray("right-click me"),
-    )
+    val DEFAULT_LINES: List<Component>
+        get() = listOf(
+            Lang.text("wilderness.sign-line1"),
+            Lang.text("wilderness.sign-line2"),
+            Component.empty(),
+            Lang.text("wilderness.sign-line4"),
+        )
 
     fun isMarked(sign: SignBlockEntity): Boolean = isMarked(sign.getText(SignTextSlot.FRONT))
 

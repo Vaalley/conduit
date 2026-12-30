@@ -11,7 +11,7 @@ import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.brigadier.suggestion.SuggestionProvider
 import eu.mctraveler.region.RegionsFeature
-import eu.mctraveler.text.Paint
+import eu.mctraveler.text.Lang
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.commands.suggestions.SuggestionContext
@@ -46,14 +46,14 @@ object RankCommands {
         dispatcher.register(
             Commands.literal("rank")
                 .requires(Audience.STAFF.gate)
-                .executes { ctx -> reply(ctx) { Paint.usage("/rank set <player> <rank>") } }
+                .executes { ctx -> reply(ctx) { Lang.text("rank.usage") } }
                 .then(
                     Commands.literal("set")
-                        .executes { ctx -> reply(ctx) { Paint.usage("/rank set <player> <rank>") } }
+                        .executes { ctx -> reply(ctx) { Lang.text("rank.usage") } }
                         .then(
                             Commands.argument("player", StringArgument.word())
                                 .suggestsOnServer(onlinePlayerNames)
-                                .executes { ctx -> reply(ctx) { Paint.usage("/rank set <player> <rank>") } }
+                                .executes { ctx -> reply(ctx) { Lang.text("rank.usage") } }
                                 .then(
                                     Commands.argument("rank", StringArgument.word())
                                         .suggestsOnServer(rankNames)
@@ -81,20 +81,20 @@ object RankCommands {
         }
         val rank = if (donatorChange == null) {
             Rank.parse(rankName)
-                ?: return Paint.error("Unknown rank ", Paint.red(rankName), ". Valid ranks: ", (Rank.COMMAND_NAMES + DONATOR_NAMES).joinToString())
+                ?: return Lang.text("rank.unknown", "rank" to rankName, "ranks" to (Rank.COMMAND_NAMES + DONATOR_NAMES).joinToString())
         } else {
             null
         }
         val server = sender.level().server
         val uuid = RegionsFeature.uuidForUsername(server, targetName)
-            ?: return Paint.error("Player ", Paint.red(targetName), " not found or is offline")
+            ?: return Lang.text("rank.player-offline", "player" to targetName)
         // Admins set any rank; a moderator only moves players between the ranks below Moderator.
         if (!StaffAccess.isFullAdmin(sender)) {
             if (rank != null && rank.outranks(Rank.TRAVELER)) {
-                return Paint.error("You can only set ranks below ", Rank.MODERATOR.chatColor(Rank.MODERATOR.label))
+                return Lang.text("rank.only-below", "rank" to Rank.MODERATOR.chatColor(Rank.MODERATOR.label))
             }
             if (RankFeature.rankOf(uuid).outranks(Rank.TRAVELER)) {
-                return Paint.error("You cannot change the rank of a ", Rank.MODERATOR.chatColor(Rank.MODERATOR.label))
+                return Lang.text("rank.cannot-change", "rank" to Rank.MODERATOR.chatColor(Rank.MODERATOR.label))
             }
         }
         val target = server.playerList.getPlayer(uuid)
@@ -109,9 +109,9 @@ object RankCommands {
                 store.setDonator(uuid, donatorChange)
             }
             return if (donatorChange) {
-                Paint.success(Paint.green(displayName), " is now a ", RankFeature.DONATOR_COLOR("Donator"))
+                Lang.text("rank.donator-added", "player" to displayName)
             } else {
-                Paint.success(Paint.green(displayName), " is no longer a ", RankFeature.DONATOR_COLOR("Donator"))
+                Lang.text("rank.donator-removed", "player" to displayName)
             }
         }
         checkNotNull(rank)
@@ -124,7 +124,7 @@ object RankCommands {
             if (store.rank(uuid).equals("DONATOR", ignoreCase = true)) store.setDonator(uuid, true)
             store.setRank(uuid, rank.name)
         }
-        return Paint.success(Paint.green(displayName), " is now a ", rank.chatColor(rank.label))
+        return Lang.text("rank.set", "player" to displayName, "rank" to rank.chatColor(rank.label))
     }
 
     private inline fun reply(

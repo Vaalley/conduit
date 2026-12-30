@@ -1,5 +1,6 @@
 package eu.mctraveler.embassy
 
+import eu.mctraveler.text.Lang
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionFlags
@@ -55,7 +56,7 @@ object EmbassiesFeature {
      * region back by position rather than by containment.
      */
     val worldRegion: Region = Region(
-        title = "Embassies World",
+        title = Lang.plain("embassy.world-title"),
         world = RegionWorlds.EMBASSIES,
         startX = 0,
         startZ = 0,

@@ -55,7 +55,7 @@ class RegionMembershipGameTest {
 
         alice.runCommand("rg add NeverJoinedThisServer")
 
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(
                 Paint.green("NeverJoinedThisServer"), " has been added to ", Paint.green("T13AddGoneA's Place"),
@@ -90,7 +90,7 @@ class RegionMembershipGameTest {
         val region = createRegion(helper, alice, 0.0 to 0.0, 7.0 to 1.0)
 
         alice.runCommand("rg add T13AddB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("T13AddB"), " has been added to ", Paint.green("T13AddA's Place")),
             "the /rg add reply",
@@ -109,7 +109,7 @@ class RegionMembershipGameTest {
         bob.leave()
 
         alice.runCommand("rg add T13AddOffB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("T13AddOffB"), " has been added to ", Paint.green("T13AddOffA's Place")),
             "the cached offline /rg add reply",
@@ -135,7 +135,7 @@ class RegionMembershipGameTest {
 
         alice.runCommand("rg add T13AddVanB")
 
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("T13AddVanB"), " has been added to ", Paint.green("T13AddVanA's Place")),
             "the vanilla-cache-only /rg add reply",
@@ -154,7 +154,7 @@ class RegionMembershipGameTest {
 
         alice.runCommand("rg add T13DupB")
         alice.runCommand("rg add T13DupB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.error(Paint.red("T13DupB"), " is already a member of ", Paint.red("T13DupA's Place")),
             "the duplicate /rg add reply",
@@ -191,7 +191,7 @@ class RegionMembershipGameTest {
         admin.makeAdmin()
         admin.standAt(helper, 3.0, 1.0, 0.0)
         admin.runCommand("rg add T13OpAdmin")
-        helper.assertValueEqual(
+        helper.assertSameText(
             admin.messages.last(),
             Paint.success(Paint.green("T13OpAdmin"), " has been added to ", Paint.green("T13OpA's Place")),
             "the admin /rg add reply",
@@ -217,7 +217,7 @@ class RegionMembershipGameTest {
         RegionsFeature.requireService().save()
 
         alice.runCommand("rg add T13SubC")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("T13SubC"), " has been added to ", Paint.green(sub.title)),
             "the parent-resident /rg add reply",
@@ -303,7 +303,7 @@ class RegionMembershipGameTest {
         createRegion(helper, alice, 0.0 to 0.0, 7.0 to 1.0)
 
         alice.runCommand("rg remove T13NotMemB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.error(Paint.red("T13NotMemB"), " is not a member of ", Paint.red("T13NotMemA's Place")),
             "the not-a-member /rg remove reply",
@@ -319,7 +319,7 @@ class RegionMembershipGameTest {
         val region = createRegion(helper, alice, 0.0 to 0.0, 7.0 to 1.0)
 
         alice.runCommand("rg remove T13OnlyA")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.error(Paint.red("T13OnlyA"), " is the only member of ", Paint.red("T13OnlyA's Place")),
             "the only-member /rg remove reply",
@@ -337,7 +337,7 @@ class RegionMembershipGameTest {
         alice.runCommand("rg add T13RemB")
 
         alice.runCommand("rg remove T13RemB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("T13RemB"), " has been removed from ", Paint.green("T13RemA's Place")),
             "the /rg remove reply",
@@ -359,7 +359,7 @@ class RegionMembershipGameTest {
         admin.makeAdmin()
         admin.standAt(helper, 3.0, 1.0, 0.0)
         admin.runCommand("rg remove T13RemOpB")
-        helper.assertValueEqual(
+        helper.assertSameText(
             admin.messages.last(),
             Paint.success(Paint.green("T13RemOpB"), " has been removed from ", Paint.green("T13RemOpA's Place")),
             "the admin /rg remove reply",
@@ -382,7 +382,7 @@ class RegionMembershipGameTest {
         bob.leave()
 
         alice.runCommand("rg remove t13offb") // and by any casing
-        helper.assertValueEqual(
+        helper.assertSameText(
             alice.messages.last(),
             Paint.success(Paint.green("t13offb"), " has been removed from ", Paint.green("T13OffA's Place")),
             "the offline-member /rg remove reply",

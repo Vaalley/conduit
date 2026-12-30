@@ -1,5 +1,6 @@
 package eu.mctraveler.help
 
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
@@ -34,7 +35,7 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     fun listPage(page: Int): Component {
         val lines = mutableListOf<Component>(
             header(),
-            Paint.yellow.italic("Type /help <command> to find out what a specific command does."),
+            Lang.help("page.intro"),
         )
         index.page(page).mapTo(lines, ::commandLine)
         lines += footer(page)
@@ -45,7 +46,7 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     private fun commandLine(entry: HelpEntry<S>): Component {
         val name = Paint.white
             .runs("/help ${entry.name}")
-            .hover(Paint.yellow("Click to see what /${entry.name} does"))("/${entry.name}")
+            .hover(Lang.help("page.command-hover", "command" to entry.name))("/${entry.name}")
         val tokens = index.syntax(entry).split(' ').drop(1)
         return Paint(name, *spaced(tokens.map(::syntaxToken)))
     }
@@ -53,14 +54,14 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     private fun footer(current: Int): Component {
         val numbers = (1..index.pageCount).map { page ->
             if (page == current) Paint.yellow.bold.underline(page)
-            else Paint.yellow.runs("/help $page").hover(Paint.yellow("Go to page $page"))(page)
+            else Paint.yellow.runs("/help $page").hover(Lang.help("page.number-hover", "page" to page))(page)
         }
-        val parts = mutableListOf<Any?>(strike(), Paint.yellow("( Page "))
+        val parts = mutableListOf<Any?>(strike(), Lang.help("page.footer-open"))
         numbers.forEachIndexed { i, number ->
             if (i > 0) parts += Paint.yellow(" ")
             parts += number
         }
-        parts += Paint.yellow(" )")
+        parts += Lang.help("page.footer-close")
         parts += strike()
         return Paint(*parts.toTypedArray())
     }
@@ -70,18 +71,18 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     private fun commandPage(entry: HelpEntry<S>): Component {
         val lines = mutableListOf<Component>(header(), Paint.white.bold(entry.namesLine))
         val options = index.options(entry)
-        if (options.isNotEmpty()) lines += Paint.white("Available options are: ${options.joinToString(", ")}")
+        if (options.isNotEmpty()) lines += Lang.help("page.options", "options" to options.joinToString(", "))
         lines += Component.empty()
         val info = entry.info
         if (info != null) {
-            info.description.split('\n').mapTo(lines) { Paint.gray(it) }
+            info.description.split('\n').mapTo(lines) { Paint.gray(Lang.render(it, emptyMap())) }
         } else {
             val usage = index.usageLines(entry)
             usage.take(MAX_USAGE_LINES).mapTo(lines) { usageLine(entry.name, it) }
             if (usage.size > MAX_USAGE_LINES) {
-                lines += Paint.gray("... and ${usage.size - MAX_USAGE_LINES} more forms")
+                lines += Lang.help("page.more-forms", "count" to usage.size - MAX_USAGE_LINES)
             }
-            lines += Paint.gray.italic("No description is available for this command.")
+            lines += Lang.help("page.no-description")
         }
         lines += Component.empty()
         return joinLines(lines)
@@ -97,18 +98,15 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
     fun markdownPage(): Component {
         val lines = mutableListOf<Component>(
             header(),
-            Paint.yellow.italic("Type a % code before your text on a sign. It stays until the next colour or %r."),
-            Paint.gray("Colours"),
+            Lang.help("page.sign-intro"),
+            Lang.help("page.colours"),
         )
         MARKDOWN_COLORS.chunked(4).mapTo(lines) { row -> codeRow(row) }
-        lines += Paint.gray("Decorations")
+        lines += Lang.help("page.decorations")
         lines += codeRow(MARKDOWN_DECORATIONS)
-        lines += Paint.gray("Reset")
+        lines += Lang.help("page.reset")
         lines += codeRow(listOf(MARKDOWN_RESET))
-        lines += Paint.gray(
-            "Markdown on signs is available to Donators and admins. Writing <name> on a sign shows " +
-                "each reader their own name.",
-        )
+        lines += Lang.help("page.sign-note")
         lines += Component.empty()
         return joinLines(lines)
     }
@@ -118,18 +116,21 @@ class HelpPages<S>(private val index: HelpIndex<S>) {
 
     // -- errors --
 
-    private fun unknownCommand(word: String): Component = Paint.error(
-        "Unknown command ", Paint.red("/" + word.removePrefix("/")), ". Use /help to see the commands you can use.",
-    )
+    private fun unknownCommand(word: String): Component =
+        Lang.text("common.unknown-command", "command" to word.removePrefix("/"))
 
-    private fun pageError(word: String): Component = Paint.error(
-        "Page ", Paint.red(word), " does not exist. ",
-        if (index.pageCount == 1) "There is only 1 page." else "Choose a page between 1 and ${index.pageCount}.",
-    )
+    private fun pageError(word: String): Component {
+        val choice = if (index.pageCount == 1) {
+            Lang.plain("help.only-one-page")
+        } else {
+            Lang.plain("help.choose-page", "pages" to index.pageCount)
+        }
+        return Lang.text("help.page-missing", "page" to word, "choice" to choice)
+    }
 
     // -- building blocks --
 
-    private fun header(): Component = Paint(strike(), Paint.yellow("( Help menu )"), strike())
+    private fun header(): Component = Paint(strike(), Lang.help("page.title"), strike())
 
     private fun strike(): Component = Paint.yellow.strikethrough(STRIKE)
 

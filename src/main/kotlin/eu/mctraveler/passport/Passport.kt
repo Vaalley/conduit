@@ -62,8 +62,6 @@ data class Distance(
 
 object PassportFormatting {
     private val UTC = java.time.ZoneOffset.UTC
-    private val FULL = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
-    private val MONTH_YEAR = java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy", java.util.Locale.ENGLISH).withZone(UTC)
     private val YEAR = java.time.format.DateTimeFormatter.ofPattern("yyyy").withZone(UTC)
 
     /**
@@ -76,15 +74,15 @@ object PassportFormatting {
         val utc = at.atZone(UTC)
         val monthOnly = utc.dayOfMonth == 1 && utc.toLocalTime() == java.time.LocalTime.NOON
         return when {
-            passport.firstJoinYearOnly -> YEAR
-            monthOnly -> MONTH_YEAR
-            else -> FULL
-        }.format(at)
+            passport.firstJoinYearOnly -> YEAR.format(at)
+            monthOnly -> eu.mctraveler.text.Dates.monthYear(utc)
+            else -> eu.mctraveler.text.Dates.full(utc)
+        }
     }
 
     fun formatDistance(blocks: Double): String =
-        if (blocks < 1000.0) "${blocks.roundToNearestInt()} m"
-        else "%.1f km".format(java.util.Locale.ROOT, blocks / 1000.0)
+        if (blocks < 1000.0) eu.mctraveler.text.Lang.plain("unit.metres", "distance" to blocks.roundToNearestInt())
+        else eu.mctraveler.text.Lang.plain("unit.kilometres", "distance" to "%.1f".format(java.util.Locale.ROOT, blocks / 1000.0))
 
     private fun Double.roundToNearestInt(): Long = kotlin.math.round(this).toLong()
 }

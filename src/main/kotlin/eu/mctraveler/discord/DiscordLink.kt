@@ -1,6 +1,7 @@
 package eu.mctraveler.discord
 
 import com.mojang.brigadier.Command
+import eu.mctraveler.text.Lang
 import eu.mctraveler.text.Paint
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -30,8 +31,7 @@ object DiscordLink {
     /** What Observer answers a request with when the player has already joined. */
     const val REFUSED_ALREADY_JOINED = "already_joined"
 
-    const val ALREADY_JOINED_MESSAGE =
-        "You have already joined the server. If you believe this is an error, please contact an admin."
+    val ALREADY_JOINED_MESSAGE: String get() = Lang.plain("discord.already-joined")
 
     private val INVITE_PREFIXES = listOf("https://discord.gg/", "https://discord.com/invite/")
 
@@ -64,8 +64,8 @@ object DiscordLink {
                     player.sendSystemMessage(
                         when (outcome) {
                             is Outcome.Existing -> inviteMessage(outcome.invite, again = true)
-                            Outcome.Queued -> Paint.info("Creating your Discord invite link...")
-                            Outcome.Waiting -> Paint.info("Your Discord invite link is still being created.")
+                            Outcome.Queued -> Lang.text("discord.creating")
+                            Outcome.Waiting -> Lang.text("discord.still-creating")
                         },
                     )
                     Command.SINGLE_SUCCESS
@@ -133,14 +133,17 @@ object DiscordLink {
         for (request in expireStale(System.currentTimeMillis())) {
             val player: ServerPlayer = server.playerList.getPlayer(request.uuid) ?: continue
             player.sendSystemMessage(
-                Paint.error("Discord is not responding right now. Please try /discord again in a moment."),
+                Lang.text("discord.not-responding"),
             )
         }
     }
 
     private fun inviteMessage(invite: Invite, again: Boolean): Component =
-        Paint.success(
-            if (again) "Your Discord invite is still valid: " else "Your Discord invite is ready: ",
-            Paint.aqua.underline.opensUrl(invite.url).hover(Paint.gray("Opens ${invite.url}"))(invite.url),
+        Lang.text(
+            if (again) "discord.invite-valid" else "discord.invite-ready",
+            "link" to Paint.opensUrl(invite.url)
+                .hover(Lang.text("discord.invite-hover", "url" to invite.url))(
+                    Lang.text("discord.invite-link", "url" to invite.url),
+                ),
         )
 }
