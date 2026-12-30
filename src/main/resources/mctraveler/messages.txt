@@ -19,21 +19,21 @@
 
 # ---- Prefixes and general ----
 
-prefix.error = %c%lERROR
-prefix.success = %a%lSUCCESS
-prefix.info = %b%lINFO
-prefix.warning = %6%lWARNING
-prefix.usage = %b%lUSAGE
-prefix.balance = %6%lBALANCE
-prefix.store = %c%lSTORE
+prefix.error = %c%lᴇʀʀᴏʀ
+prefix.success = %a%lѕᴜᴄᴄᴇѕѕ
+prefix.info = %b%lɪɴꜰᴏ
+prefix.warning = %6%lᴡᴀʀɴɪɴɢ
+prefix.usage = %b%lᴜѕᴀɢᴇ
+prefix.balance = %6%lʙᴀʟᴀɴᴄᴇ
+prefix.store = %c%lѕᴛᴏʀᴇ
 
-common.unknown-command = {ERROR} Unknown command %c/{command}%r. Use /help to see the commands you can use.
+common.unknown-command = {ERROR} Unknown or incomplete command %c/{command}%r. Use /help to see the commands you can use.
 common.admin-only = {ERROR} You must be an admin to use this command
 common.usage = {USAGE} {command}
 common.economy-unavailable = {ERROR} The economy is unavailable
 common.unknown-player = {ERROR} Unknown player %c{player}
 reload.done = {SUCCESS} The text files were reloaded from main
-reload.download-failed = {ERROR} Could not download the text files, so nothing changed: {reason}
+reload.download-failed = {ERROR} Could not download the text files: {reason}
 reload.invalid = {ERROR} The text files were not applied: {reason}
 
 # ---- Moderation ----
@@ -72,7 +72,7 @@ moderation.status-expired = expired
 
 # REVIEW: these two have no full stop and use "Inspect mode", while vanish and admin mode word their toggles differently.
 inspect.enabled = {SUCCESS} Inspect mode enabled
-inspect.disabled = {SUCCESS} Inspect mode disabled
+inspect.disabled = {INFO} Inspect mode disabled
 inspect.no-history = %7No history for {x} {y} {z}
 inspect.line = %7{time} {player} {action} {block}
 lookup.players-only = {ERROR} This command must be run by a player
@@ -119,7 +119,7 @@ invsee.title = Inventory of {player}
 # REVIEW: "Player not found" here, "Unknown player" in moderation and "Player X is not online" for /pay.
 economy.player-not-found = {ERROR} Player not found
 economy.bad-amount = {ERROR} Amount must be a number like 12.50
-economy.other-balance = {BALANCE} {player} has {amount}
+economy.other-balance = {BALANCE} %a{player}%r {amount}
 economy.own-balance = {BALANCE} Your balance is {amount}
 economy.set = {SUCCESS} {player} now has {amount}
 economy.given = {SUCCESS} {player} received {amount}
@@ -158,62 +158,61 @@ region.newbie = {ERROR} Newbies cannot create regions yet. Keep playing to becom
 region.first-point = {SUCCESS} First point set!\n\nNow move over to the next point and do:\n%a/rg end
 # REVIEW: most messages have no full stop; a few ("Ask an admin to create it.") do.
 region.start-first = {ERROR} You must start first. Use /rg start
-region.same-world = {ERROR} Regions may only be created in the same world.
+region.same-world = {ERROR} Regions may only be created in the same dimension
 region.too-small = {ERROR} Region too small
-region.too-large-create = {ERROR} Region too large ({area} blocks). Limit is {limit} blocks. Ask an admin to create it.
-region.too-large-extend = {ERROR} Region too large ({area} blocks). Limit is {limit} blocks. Ask an admin to extend it further.
+region.too-large-create = {ERROR} Region too large! The selected area is {area} blocks while the limit is {limit} blocks. Ask an admin to create it.
+region.too-large-extend = {ERROR} Region too large! The area extends past {area} blocks while the limit is {limit} blocks. Ask an admin to extend it further.
 region.overlapping = {ERROR} Overlapping region %c{region}%r!
 region.inside-embassy = {ERROR} You cannot create a region inside an embassy
 region.inside-public = {ERROR} You cannot create a region inside a public region
-region.inside-admin = {ERROR} You cannot create a region inside an admin region
+region.inside-admin = {ERROR} You cannot create a region inside this region
 region.not-parent-member = {ERROR} You are not a member of the parent region
 region.default-title = {player}'s Place
 region.created = {SUCCESS} Region %a{region}%r created!{overlap}\n\nYou can now rename the region:\n%a/rg rename <name>
 region.now-overlaps = %7 It now overlaps: %c{regions}%7.
-region.stand-extend = {ERROR} You must stand in the region you want to extend
-region.stand-size = {ERROR} You must stand in the region you want to view size for
-region.stand-shrink = {ERROR} You must stand in the region you want to shrink
-region.stand-rename = {ERROR} You must stand in the region you want to rename
-region.stand-delete = {ERROR} You must stand in the region you want to delete
-region.stand-add = {ERROR} You must stand in the region you want to add a resident to
-region.stand-remove = {ERROR} You must stand in the region you want to remove a resident from
-region.stand-flags = {ERROR} You must stand in the region you want to view flags for
-region.stand-set-bounds = {ERROR} You must stand in the region you want to set bounds for
+region.stand-extend = {ERROR} You must stand in a region
+region.stand-size = {ERROR} You must stand in a region
+region.stand-shrink = {ERROR} You must stand in a region
+region.stand-rename = {ERROR} You must stand in a region
+region.stand-delete = {ERROR} You must stand in a region
+region.stand-add = {ERROR} You must stand in a region
+region.stand-remove = {ERROR} You must stand in a region
+region.stand-flags = {ERROR} You must stand in a region
+region.stand-set-bounds = {ERROR} You must stand in a region
 region.stand-bounds = {ERROR} You must stand in a region to view bounds
 region.not-member = {ERROR} You are not a member of this region
 region.extend-embassy = {ERROR} You cannot extend an embassy
 region.extend-outside = {ERROR} You cannot extend a region outside %c{region}
 region.extended = {SUCCESS} Extended %a{region}%r %f{distance}%r blocks %f{direction}{overlap}
-region.size-admin = {region} is {width}x{depth} = {area} blocks (no limit for admins)
-region.size = {region} is {width}x{depth} = {area} blocks (limit {limit} blocks)
+region.size-admin = {region} is {width}x{depth} = {area} blocks
+region.size = {region} is {width}x{depth} = {area} blocks
 region.shrink-embassy = {ERROR} You cannot shrink an embassy
 region.shrink-past-sub = {ERROR} You cannot shrink %c{region}%r past its sub-region %c{sub}
 region.shrunk = {SUCCESS} Shrunk %a{region}%r %f{distance}%r blocks %f{direction}
-region.invalid-name = {ERROR} Invalid region name
+region.invalid-name = {ERROR} Invalid region name. Only alphanumerical input is allowed.
 region.renamed = {SUCCESS} Renamed %a{old}%r to %a{new}
 region.delete-embassy = {ERROR} You must use {command}%r to delete an embassy
 region.delete-embassy-button = %c/embassy delete
 region.deleted = {SUCCESS} Deleted region %a{region}
-# REVIEW: this one has no ERROR prefix, unlike every other refusal.
-region.player-offline = %7Player %c{player}%7 not found or is offline
-region.admin-no-residents = {ERROR} An admin region has no residents
-region.max-members = {ERROR} Regions may only have {limit} members
+region.player-offline = {ERROR} %7Player %c{player}%7 has never joined before
+region.admin-no-residents = {ERROR} This region is flagged as admin region. Admin regions can not have members.
+region.max-members = {ERROR} Regions can only have {limit} members
 region.already-member = {ERROR} %c{player}%r is already a member of %c{region}
 region.added = {SUCCESS} %a{player}%r has been added to %a{region}
 region.not-a-member = {ERROR} %c{player}%r is not a member of %c{region}
 region.only-member = {ERROR} %c{player}%r is the only member of %c{region}
 region.removed = {SUCCESS} %a{player}%r has been removed from %a{region}
-region.bounds-rank = {ERROR} You must be a Traveler or an admin to use this command
+region.bounds-rank = {ERROR} No permission
 region.bounds-range = {ERROR} Y bounds must be between {min} and {max}
 region.bounds-span = {ERROR} Y bounds must be at least {span} blocks tall
 region.bounds-set = {SUCCESS} Set Y bounds for %a{region}%r to %f{min}%r - %f{max}
 region.bounds = %a{region}%r bounds: Y %f{min}%r to %f{max}
 region.none-found = {ERROR} No regions found matching "{query}"
 region.locate-hint = Click to put the teleport command in your chat bar
-region.locate-single = {region}%r - {coordinates}%r/%a{world}
+region.locate-single = {region}%r - {coordinates}%r in %a{world}
 region.locate-header = Located regions (%e{count}%r) {page}
 region.locate-header-single = Located regions (%e{count}%r):
-region.locate-line = \s- {region}%r {coordinates}%r/%7{world}
+region.locate-line = \s- {region}%r {coordinates}%r in %7{world}
 region.locate-page = %ePage {page}/{pages}
 region.locate-page-box = %7[{page}%7]:
 region.locate-page-only = %7[Page {page}/{pages}]:
@@ -277,7 +276,7 @@ flags.public_villagers.description = Allows non-members to trade with villagers
 flags.animal_protection.name = Animal protection
 flags.animal_protection.description = Protects animals and mobs in this region from non-members
 flags.pvp.name = PvP
-flags.pvp.description = Allows PvP combat in this region
+flags.pvp.description = Allows players to attack each other
 flags.wind_charges.name = Wind charges
 flags.wind_charges.description = Allows non-members' wind charges to affect players and animals
 flags.potions.name = Potions
@@ -300,10 +299,10 @@ flags.mob_spawning.description = Whether any mob type can spawn inside the regio
 region.protected-title = %7%lRegion protected
 region.protected = {ERROR} This area is protected by %c{region}
 sidebar.public = %7Public
-sidebar.residents = %lResidents
+sidebar.residents = %lʀᴇѕɪᴅᴇɴᴛѕ
 borders.on = {SUCCESS} Region borders %aon
 borders.off = {SUCCESS} Region borders %aoff
-borders.intro = {INFO} This feature is experimental and may not render properly.\nRegion borders render in a radius of {radius} blocks around you. It updates once every second when you move. Type %8/region borders%r again to turn back off.
+borders.intro = {INFO} This feature is experimental and may not render properly.\nRegion borders render in a radius of {radius} blocks around you. It updates once every second when you move. Type %f/region borders%r again to turn back off.
 
 # ---- Stores ----
 
@@ -311,7 +310,7 @@ store.buy-word = %a%lBuy
 store.sell-word = %c%lSell
 store.tag = {word}%r %f{price}
 store.title = {word}%r %f{item}
-store.stock-title = Store stock
+store.stock-title = %lStore stock
 store.price = %a{price}
 store.click-to-buy = %7Click to buy {quantity}
 store.click-to-sell = %7Click to sell {quantity}
@@ -321,7 +320,7 @@ store.buyer-broke = %eBuyer can't afford this
 store.you-lack = %eYou don't have enough
 store.inventory-full = {ERROR} Your inventory is full
 # REVIEW: /pay says "You don't have enough money" and stores add the cost after a dash.
-store.cannot-afford = {ERROR} You don't have enough money — that costs {price}
+store.cannot-afford = {ERROR} You don't have enough money
 store.bought = {STORE} Bought {quantity}× {item}%r for {total}
 store.bought-owner = {STORE} {player} bought {quantity}× {item}%r for {total}
 store.sold = {STORE} Sold {quantity}× {item}%r for {total}
@@ -332,7 +331,7 @@ store.frame-empty = {ERROR} That item frame is empty
 store.already-store = {ERROR} That item frame is already a store
 store.not-here = {ERROR} You can't create a store here
 store.nothing-to-confirm = {ERROR} You have nothing to confirm
-store.confirm-expired = {ERROR} That confirmation expired — try again
+store.confirm-expired = {ERROR} Confirmation expired
 store.frame-gone = {ERROR} That item frame is gone
 store.cancelled = {INFO} Store creation cancelled
 store.confirm = %r%7Every store costs {price} to create. Continue?\n{accept}%r  {deny}
@@ -340,7 +339,7 @@ store.accept = %a%l[Accept]
 store.deny = %c%l[Deny]
 store.create-cannot-afford = {ERROR} You need {price} to create a store (you have {balance})
 store.created = {SUCCESS} Store created! %c-{price}
-store.admin-off = {INFO} Store admin mode is now off — you interact with stores like anyone else
+store.admin-off = {INFO} Store admin mode is now off
 store.admin-on = {INFO} Store admin mode is now on — you can view and modify any store
 store.look-store = {ERROR} You need to look at a store
 store.not-yours = {ERROR} This isn't your store
@@ -357,28 +356,26 @@ chat.mode-server = {SUCCESS} Chat mode: server only (not mirrored to Discord)
 chat.mode-region = {SUCCESS} Chat mode: region {region}
 chat.mode-private = {SUCCESS} Chat mode: private to {players}
 chat.region-required = {ERROR} You must stand in a region you are a member of
-# REVIEW: no ERROR prefix, unlike other refusals (the same applies to region.player-offline).
-chat.player-offline = %7Player %c{player}%7 not found or is offline
+chat.player-offline = {ERROR} %7Player %c{player}%7 not found or is offline
 chat.no-recipients = {ERROR} None of your chat recipients are online
-chat.not-in-region = {ERROR} You are not in a region you are a member of — message not sent
-chat.private-line = {sender}%r %7→%r {recipients}: {message}
-chat.region-line = %r%8[%e{region}%8]%r {sender}%r: {message}
+chat.not-in-region = {ERROR} You can not chat in a region you are not a member of
+chat.private-line = {sender}%r %7→%r {recipients} {message}
+chat.region-line = %r%8[%e{region}%8]%r {sender}%r {message}
 chat.message-self = {ERROR} You can't send a message to yourself
 chat.nobody-to-reply = {ERROR} You have no-one to reply to
 chat.partner-gone = {ERROR} The player you were messaging is no longer online
-chat.join = %7%8[%a+%8]%7 {player}%7 joined{from}
+chat.join = %8[%a+%8] {player}%7 joined{from}
 chat.join-from = %7 from %a{country}
-# REVIEW: the leave line ends with a full stop, the join line does not.
-chat.leave = %7%8[%c-%8]%7 {player}%7 left.
+chat.leave = %8[%c-%8]%7 {player}%7 left
 
 away.now = %7{player}%7 is now away
 away.back = %7{player}%7 is no longer away
-away.cooldown = {ERROR} You cannot use /away again for another %c{seconds}%r seconds yet
+away.cooldown = {ERROR} Please wait before using this command again
 
-vanish.on = %bYou vanished — run %b%l/vanish%b to return.
-vanish.off = %bYou are visible again.
-vanish.admin-entered = %7%8[%bV%8]%7 %b{player}%7 went into vanish mode
-vanish.admin-left = %7%8[%bV%8]%7 %b{player}%7 left vanish mode
+vanish.on = {SUCCESS} %bYou are now vanished\n{WARNING} &7You now appear offline to other players. &f&nChatting still works and can reveal you.&7 Use %b/vanish%7 again to turn back normal.\n 
+vanish.off = {INFO} %bYou are visible again.
+vanish.admin-entered = %8[%bV%8] %b{player}%7 went into vanish mode
+vanish.admin-left = %8[%bV%8] %b{player}%7 left vanish mode
 
 # ---- Ranks and welcome ----
 
@@ -388,11 +385,10 @@ rank.promotion = %7You can now create %aregions%7 to protect your stuff!\n%7Get 
 rank.promotion-button = %a%n/region start
 rank.usage = {USAGE} /rank set <player> <rank>
 rank.unknown = {ERROR} Unknown rank %c{rank}%r. Valid ranks: {ranks}
-rank.player-offline = {ERROR} Player %c{player}%r not found or is offline
-rank.only-below = {ERROR} You can only set ranks below {rank}
+rank.player-offline = {ERROR} Player %c{player}%r has never joined before
+rank.only-below = {ERROR} You can only set ranks below your own rank
 rank.cannot-change = {ERROR} You cannot change the rank of a {rank}
-# REVIEW: "is now a Admin" reads wrong if a rank ever starts with a vowel.
-rank.set = {SUCCESS} %a{player}%r is now a {rank}
+rank.set = {SUCCESS} %a{player}%r is now &b{rank}
 rank.donator-added = {SUCCESS} %a{player}%r is now a %6Donator
 rank.donator-removed = {SUCCESS} %a{player}%r is no longer a %6Donator
 
