@@ -76,13 +76,16 @@ object AdminFeature {
                     Command.SINGLE_SUCCESS
                 },
         )
-        // `/stop` by the name of what it does here: the server's start script brings it back up.
+        // `/stop` by the name of what it does here: the server's start script brings it back up,
+        // told to by the exit status (RestartExit).
         // `/stop` itself is left to the console (StaffAccess.hidesCommand).
         dispatcher.register(
             Commands.literal("restart")
                 .requires(Audience.STAFF.gate)
                 .executes { context ->
                     context.source.sendSuccess({ Component.translatable("commands.stop.stopping") }, true)
+                    // Commands run on the server thread.
+                    RestartExit.after(Thread.currentThread())
                     context.source.server.halt(false)
                     Command.SINGLE_SUCCESS
                 },
