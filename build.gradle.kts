@@ -61,8 +61,13 @@ fabricApi {
     }
 }
 
+// Tests expect this wording instead of the real messages.txt and help.txt (see its README).
+val testWording = layout.projectDirectory.dir("src/test-wording")
+
 tasks.test {
     useJUnitPlatform()
+    inputs.dir(testWording)
+    systemProperty("mctraveler.testWordingDir", testWording.asFile.absolutePath)
     maxParallelForks = providers.gradleProperty("mctraveler.testForks").map(String::toInt)
         .getOrElse((Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1))
     // MCA Selector test fixtures are tiny; startup dominates each subprocess.
@@ -100,6 +105,8 @@ val gameTestMarker = layout.buildDirectory.file("gametest/last-passed")
 tasks.named<JavaExec>("runGameTest") {
     inputs.files(sourceSets["main"].output, sourceSets["gametest"].output, configurations.runtimeClasspath)
     inputs.property("filter", providers.gradleProperty("mctraveler.gametestFilter").orElse(""))
+    inputs.dir(testWording)
+    systemProperty("mctraveler.testWordingDir", testWording.asFile.absolutePath)
     outputs.file(gameTestMarker)
     val marker = gameTestMarker
     providers.gradleProperty("mctraveler.gametestFilter").orNull?.let {

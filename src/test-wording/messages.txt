@@ -1,0 +1,802 @@
+# Every message the server shows, except the help menu (see help.txt).
+#
+# To change wording: edit this file, merge it into main, then run /reload in game.
+#
+#   key = text           one message per line
+#   \n                   new line
+#   \s                   a space at the start or end of a message
+#   {player}             filled in by the server; keep the names as they are
+#   {ERROR}              the ERROR prefix (likewise {SUCCESS} {INFO} {WARNING} {USAGE}
+#                        {BALANCE} {STORE}). Change or remove it on any line; how each
+#                        one looks is set once under "Prefixes" below. After a prefix
+#                        at the start of a line, the text is gray.
+#   %0-%9 %a-%f          colours (%7 gray, %a green, %c red, %e yellow, %f white)
+#   %l %o %n %m %k       bold, italic, underline, strikethrough, scrambled
+#   %r                   back to the message's normal colour (gray after ERROR and the like)
+#   %%                   a plain percent sign
+#
+# "# REVIEW:" notes mark wording that looks inconsistent. They change nothing.
+
+# ---- Prefixes and general ----
+
+prefix.error = %c%lERROR
+prefix.success = %a%lSUCCESS
+prefix.info = %b%lINFO
+prefix.warning = %6%lWARNING
+prefix.usage = %b%lUSAGE
+prefix.balance = %6%lBALANCE
+prefix.store = %c%lSTORE
+
+common.unknown-command = {ERROR} Unknown command %c/{command}%r. Use /help to see the commands you can use.
+common.admin-only = {ERROR} You must be an admin to use this command
+common.usage = {USAGE} {command}
+common.economy-unavailable = {ERROR} The economy is unavailable
+common.unknown-player = {ERROR} Unknown player %c{player}
+reload.done = {SUCCESS} The text files were reloaded from main
+reload.download-failed = {ERROR} Could not download the text files, so nothing changed: {reason}
+reload.invalid = {ERROR} The text files were not applied: {reason}
+
+# ---- Moderation ----
+
+moderation.muted-notice = {ERROR} You are muted: {reason} ({time})
+moderation.banned-screen = You are banned from this server\n%7Reason: %r{reason}\n%7{expiry}
+moderation.expires = Expires: {date}
+moderation.permanent-ban = Permanent
+moderation.permanent-mute = permanent
+moderation.duration-for = for {time}
+moderation.duration-permanent = permanently
+moderation.no-reason = No reason given
+moderation.banned = {SUCCESS} Banned %a{player}%r (%r{duration}): {reason}
+moderation.muted = {SUCCESS} Muted %a{player}%r (%r{duration}): {reason}
+moderation.nothing-to-lift = {ERROR} No active {type} for %c{player}
+moderation.lifted = {SUCCESS} Lifted {type} for %a{player}
+moderation.offline = {ERROR} Player %c{player}%r is offline
+moderation.kick-screen = Kicked: {reason}
+moderation.kicked = {SUCCESS} Kicked %a{player}%r: {reason}
+moderation.you-were-warned = {ERROR} You have been warned: {reason}
+moderation.warned = {SUCCESS} Warned %a{player}%r: {reason}
+moderation.no-warnings = %7No active warnings for {player}
+moderation.warning-line = %7#{id} {date} by {staff}: {reason}
+moderation.unknown-warning = {ERROR} No active warning with id %c{id}
+moderation.warning-lifted = {SUCCESS} Warning {id} lifted
+moderation.no-history = %7No history for {player}
+moderation.history-line = %7#{id} {type} {date} by {staff}: {reason} [{status}]
+moderation.note-added = {SUCCESS} Added note for %a{player}
+moderation.no-bans = %7No active bans
+moderation.ban-line = %7#{id} {player} — {reason} (by {staff}, {expiry})
+moderation.status-active = active
+moderation.status-lifted = lifted by {staff}
+moderation.status-expired = expired
+
+# ---- Staff tools: /inspect, /lookup, /whois, /invsee ----
+
+# REVIEW: these two have no full stop and use "Inspect mode", while vanish and admin mode word their toggles differently.
+inspect.enabled = {SUCCESS} Inspect mode enabled
+inspect.disabled = {SUCCESS} Inspect mode disabled
+inspect.no-history = %7No history for {x} {y} {z}
+inspect.line = %7{time} {player} {action} {block}
+lookup.players-only = {ERROR} This command must be run by a player
+lookup.bad-duration = {ERROR} Invalid duration %c{duration}
+lookup.unknown-action = {ERROR} Unknown action %c{action}
+lookup.none = %7No matching actions
+lookup.line = %7{time} {player} {action} {block} at {x} {y} {z}
+lookup.more = %7… and {count} more
+lookup.placed = placed
+lookup.broke = broke
+lookup.opened = opened
+lookup.filled = filled
+lookup.emptied = emptied
+lookup.seconds-ago = {count}s ago
+lookup.minutes-ago = {count}m ago
+lookup.hours-ago = {count}h ago
+lookup.days-ago = {count}d ago
+
+whois.title = %b%lWhois: {player}
+whois.line = %r%7{label}: %r{value}
+whois.unavailable = N/A
+whois.none = None
+whois.name = Name
+whois.uuid = UUID
+whois.rank = Rank
+whois.online = Online
+whois.world = World
+whois.position = Position
+whois.vanished = Vanished
+whois.last-seen = Last seen
+whois.first-join = First join
+whois.ip = IP
+whois.energy = Crystal energy
+whois.regions = Regions
+whois.passport = Passport
+whois.passport-value = {biomes} biomes, {dimensions} dimensions, {regions} regions, {deaths} deaths, {mined} mined, {stamps} stamps
+whois.punishments = Active punishments
+whois.punishments-value = {bans} bans, {mutes} mutes, {warnings} warns, {notes} notes
+
+invsee.title = Inventory of {player}
+
+# ---- Economy ----
+
+# REVIEW: "Player not found" here, "Unknown player" in moderation and "Player X is not online" for /pay.
+economy.player-not-found = {ERROR} Player not found
+economy.bad-amount = {ERROR} Amount must be a number like 12.50
+economy.other-balance = {BALANCE} {player} has {amount}
+economy.own-balance = {BALANCE} Your balance is {amount}
+economy.set = {SUCCESS} {player} now has {amount}
+economy.given = {SUCCESS} {player} received {amount}
+economy.anniversary = {BALANCE} Happy {year} anniversary! +{amount}
+economy.ordinal-st = {number}st
+economy.ordinal-nd = {number}nd
+economy.ordinal-rd = {number}rd
+economy.ordinal-th = {number}th
+economy.richest-title = Richest players
+economy.richest-entry = %6#{rank} {player}
+economy.richest-unranked = %6unranked {player}
+economy.richest-balance = %a{amount}
+economy.no-transactions = {BALANCE} No transactions yet
+economy.history-header = {BALANCE} History of {player} (page {page}/{pages})
+economy.history-gain = %a+{amount}
+economy.history-loss = %c-{amount}
+economy.history-line = %7{date} {change}%7 → {balance} {reason}
+economy.total-supply = {BALANCE} Total supply {amount}
+economy.all-time = All time
+economy.last-week = Last 7 days
+economy.period = %7{label}: created {created}, destroyed {destroyed}, net {net}
+economy.category = %7  {category}: created {created}, destroyed {destroyed}
+economy.top-faucet = %7  top faucet: {name} {amount}
+economy.top-sink = %7  top sink: {name} {amount}
+economy.volume = %7  player-to-player volume: {amount}
+economy.not-online = {ERROR} Player %c{player}%r is not online
+economy.pay-self = {ERROR} You can't pay yourself
+economy.not-enough = {ERROR} You don't have enough money
+economy.paid-you = {BALANCE} {player} paid you {amount}
+economy.paid = {SUCCESS} Paid {player} {amount}
+
+# ---- Regions: /rg ----
+
+region.help = %r%8--[%r %a%lRegion Commands%r %8]--%r\n%7 - %f/rg rename <name>%r\n%7 - %f/rg add <player>%r\n%7 - %f/rg remove <player>%r\n%7 - %f/rg delete%r\n%7 - %f/rg start%r %7+ %f/rg end%r\n%7 - %f/rg size%r\n%7 - %f/rg extend <distance>%r\n%7 - %f/rg shrink <distance>%r\n%7 - %f/rg flags%r\n%7 - %f/rg locate <name>
+region.newbie = {ERROR} Newbies cannot create regions yet. Keep playing to become a Traveler!
+region.first-point = {SUCCESS} First point set!\n\nNow move over to the next point and do:\n%a/rg end
+# REVIEW: most messages have no full stop; a few ("Ask an admin to create it.") do.
+region.start-first = {ERROR} You must start first. Use /rg start
+region.same-world = {ERROR} Regions may only be created in the same world.
+region.too-small = {ERROR} Region too small
+region.too-large-create = {ERROR} Region too large ({area} blocks). Limit is {limit} blocks. Ask an admin to create it.
+region.too-large-extend = {ERROR} Region too large ({area} blocks). Limit is {limit} blocks. Ask an admin to extend it further.
+region.overlapping = {ERROR} Overlapping region %c{region}%r!
+region.inside-embassy = {ERROR} You cannot create a region inside an embassy
+region.inside-public = {ERROR} You cannot create a region inside a public region
+region.inside-admin = {ERROR} You cannot create a region inside an admin region
+region.not-parent-member = {ERROR} You are not a member of the parent region
+region.default-title = {player}'s Place
+region.created = {SUCCESS} Region %a{region}%r created!{overlap}\n\nYou can now rename the region:\n%a/rg rename <name>
+region.now-overlaps = %7 It now overlaps: %c{regions}%7.
+region.stand-extend = {ERROR} You must stand in the region you want to extend
+region.stand-size = {ERROR} You must stand in the region you want to view size for
+region.stand-shrink = {ERROR} You must stand in the region you want to shrink
+region.stand-rename = {ERROR} You must stand in the region you want to rename
+region.stand-delete = {ERROR} You must stand in the region you want to delete
+region.stand-add = {ERROR} You must stand in the region you want to add a resident to
+region.stand-remove = {ERROR} You must stand in the region you want to remove a resident from
+region.stand-flags = {ERROR} You must stand in the region you want to view flags for
+region.stand-set-bounds = {ERROR} You must stand in the region you want to set bounds for
+region.stand-bounds = {ERROR} You must stand in a region to view bounds
+region.not-member = {ERROR} You are not a member of this region
+region.extend-embassy = {ERROR} You cannot extend an embassy
+region.extend-outside = {ERROR} You cannot extend a region outside %c{region}
+region.extended = {SUCCESS} Extended %a{region}%r %f{distance}%r blocks %f{direction}{overlap}
+region.size-admin = {region} is {width}x{depth} = {area} blocks (no limit for admins)
+region.size = {region} is {width}x{depth} = {area} blocks (limit {limit} blocks)
+region.shrink-embassy = {ERROR} You cannot shrink an embassy
+region.shrink-past-sub = {ERROR} You cannot shrink %c{region}%r past its sub-region %c{sub}
+region.shrunk = {SUCCESS} Shrunk %a{region}%r %f{distance}%r blocks %f{direction}
+region.invalid-name = {ERROR} Invalid region name
+region.renamed = {SUCCESS} Renamed %a{old}%r to %a{new}
+region.delete-embassy = {ERROR} You must use {command}%r to delete an embassy
+region.delete-embassy-button = %c/embassy delete
+region.deleted = {SUCCESS} Deleted region %a{region}
+# REVIEW: this one has no ERROR prefix, unlike every other refusal.
+region.player-offline = %7Player %c{player}%7 not found or is offline
+region.admin-no-residents = {ERROR} An admin region has no residents
+region.max-members = {ERROR} Regions may only have {limit} members
+region.already-member = {ERROR} %c{player}%r is already a member of %c{region}
+region.added = {SUCCESS} %a{player}%r has been added to %a{region}
+region.not-a-member = {ERROR} %c{player}%r is not a member of %c{region}
+region.only-member = {ERROR} %c{player}%r is the only member of %c{region}
+region.removed = {SUCCESS} %a{player}%r has been removed from %a{region}
+region.bounds-rank = {ERROR} You must be a Traveler or an admin to use this command
+region.bounds-range = {ERROR} Y bounds must be between {min} and {max}
+region.bounds-span = {ERROR} Y bounds must be at least {span} blocks tall
+region.bounds-set = {SUCCESS} Set Y bounds for %a{region}%r to %f{min}%r - %f{max}
+region.bounds = %a{region}%r bounds: Y %f{min}%r to %f{max}
+region.none-found = {ERROR} No regions found matching "{query}"
+region.locate-hint = Click to put the teleport command in your chat bar
+region.locate-single = {region}%r - {coordinates}%r/%a{world}
+region.locate-header = Located regions (%e{count}%r) {page}
+region.locate-header-single = Located regions (%e{count}%r):
+region.locate-line = \s- {region}%r {coordinates}%r/%7{world}
+region.locate-page = %ePage {page}/{pages}
+region.locate-page-box = %7[{page}%7]:
+region.locate-page-only = %7[Page {page}/{pages}]:
+region.locate-previous = %e%l[< Prev]
+region.locate-previous-disabled = %8[< Prev]
+region.locate-next = %e%l[Next >]
+region.locate-next-disabled = %8[Next >]
+region.locate-footer = {previous}%r %7Page {page}/{pages}%r {next}
+region.locate-name = %e{name}
+region.locate-coordinates = %f{coordinates}
+
+# ---- Region flag menu ----
+
+flags.title = %a%lRegion flag settings
+flags.already-open = {ERROR} You already have region flags open
+flags.no-toggle-embassy = {ERROR} You cannot toggle the embassy flag
+flags.size = Region size
+flags.size-blocks = %f{area} blocks
+flags.size-dimensions = {width}x{depth}
+flags.admin-button = Admin flags
+flags.admin-button-lore = Click to view admin-only flags
+flags.back = Back
+flags.back-lore = Click to return to region flags
+# REVIEW: four different word pairs describe the same on/off state.
+flags.allowed = %aAllowed
+flags.disallowed = %cDisallowed
+flags.true = %aTrue
+flags.false = %cFalse
+flags.enabled = %aEnabled
+flags.disabled = %cDisabled
+flags.on = %aOn
+flags.off = %cOff
+
+# REVIEW: descriptions mix "Allows ..." and "Whether ...", and only some end with a full stop.
+flags.mob_griefing.name = Mob griefing
+flags.mob_griefing.description = Whether or not hostile mobs can modify this region
+flags.explosions.name = Explosions
+flags.explosions.description = Allows explosions to damage blocks in this region
+flags.fire_damage.name = Fire damage
+flags.fire_damage.description = Allows fire to burn and spread into this region
+flags.gates.name = Gates
+flags.gates.description = Allows non-members to open fence gates
+flags.doors.name = Doors
+flags.doors.description = Allows non-members to open doors
+flags.trapdoors.name = Trapdoors
+flags.trapdoors.description = Allows non-members to open trapdoors
+flags.public_chests.name = Public chests
+flags.public_chests.description = Allows non-members to open chests in this region
+flags.public_redstone.name = Public redstone
+flags.public_redstone.description = Allows non-members to use buttons, levers and pressure plates
+flags.weighted_pressure_plates.name = Weighted pressure plates
+flags.weighted_pressure_plates.description = Allows weighted pressure plates to trigger in this region
+flags.minecarts.name = Minecarts
+flags.minecarts.description = Allows non-members to break and place empty minecarts
+flags.boats.name = Boats
+flags.boats.description = Allows non-members to break and place plain boats (chest boats are always protected)
+flags.rideable.name = Rideable
+flags.rideable.description = Allows non-members to ride horses, camels, pigs and nautiluses
+flags.public_villagers.name = Public villagers
+flags.public_villagers.description = Allows non-members to trade with villagers
+flags.animal_protection.name = Animal protection
+flags.animal_protection.description = Protects animals and mobs in this region from non-members
+flags.pvp.name = PvP
+flags.pvp.description = Allows PvP combat in this region
+flags.wind_charges.name = Wind charges
+flags.wind_charges.description = Allows non-members' wind charges to affect players and animals
+flags.potions.name = Potions
+flags.potions.description = Allows use of potions by others
+flags.scoreboard.name = Scoreboard
+flags.scoreboard.description = Shows the residents sidebar while standing in this region
+flags.admin.name = Admin
+flags.admin.description = Marks this region as an admin region. Only players in admin mode can make changes.
+flags.public.name = Public
+flags.public.description = Opens the region to anyone. Overrides existing flags.
+flags.fall_damage.name = Fall damage
+flags.fall_damage.description = Whether a fall can hurt players in this region
+flags.embassy.name = Embassy
+flags.embassy.description = This region is an embassy
+flags.mob_spawning.name = Mob spawning
+flags.mob_spawning.description = Whether any mob type can spawn inside the region.
+
+# ---- Region protection, sidebar and borders ----
+
+region.protected-title = %7%lRegion protected
+region.protected = {ERROR} This area is protected by %c{region}
+sidebar.public = %7Public
+sidebar.residents = %lResidents
+borders.on = {SUCCESS} Region borders %aon
+borders.off = {SUCCESS} Region borders %aoff
+borders.intro = {INFO} This feature is experimental and may not render properly.\nRegion borders render in a radius of {radius} blocks around you. It updates once every second when you move. Type %8/region borders%r again to turn back off.
+
+# ---- Stores ----
+
+store.buy-word = %a%lBuy
+store.sell-word = %c%lSell
+store.tag = {word}%r %f{price}
+store.title = {word}%r %f{item}
+store.stock-title = Store stock
+store.price = %a{price}
+store.click-to-buy = %7Click to buy {quantity}
+store.click-to-sell = %7Click to sell {quantity}
+store.out-of-stock = %eOut of stock
+store.not-buying = %eNot buying more
+store.buyer-broke = %eBuyer can't afford this
+store.you-lack = %eYou don't have enough
+store.inventory-full = {ERROR} Your inventory is full
+# REVIEW: /pay says "You don't have enough money" and stores add the cost after a dash.
+store.cannot-afford = {ERROR} You don't have enough money — that costs {price}
+store.bought = {STORE} Bought {quantity}× {item}%r for {total}
+store.bought-owner = {STORE} {player} bought {quantity}× {item}%r for {total}
+store.sold = {STORE} Sold {quantity}× {item}%r for {total}
+store.sold-owner = {STORE} {player} sold you {quantity}× {item}%r for {total}
+store.usage = {USAGE} /store create <price>, /store buy <price> [max], /store upgrade, /store delete, or /store admin
+store.look-frame = {ERROR} You need to look at an item frame
+store.frame-empty = {ERROR} That item frame is empty
+store.already-store = {ERROR} That item frame is already a store
+store.not-here = {ERROR} You can't create a store here
+store.nothing-to-confirm = {ERROR} You have nothing to confirm
+store.confirm-expired = {ERROR} That confirmation expired — try again
+store.frame-gone = {ERROR} That item frame is gone
+store.cancelled = {INFO} Store creation cancelled
+store.confirm = %r%7Every store costs {price} to create. Continue?\n{accept}%r  {deny}
+store.accept = %a%l[Accept]
+store.deny = %c%l[Deny]
+store.create-cannot-afford = {ERROR} You need {price} to create a store (you have {balance})
+store.created = {SUCCESS} Store created! %c-{price}
+store.admin-off = {INFO} Store admin mode is now off — you interact with stores like anyone else
+store.admin-on = {INFO} Store admin mode is now on — you can view and modify any store
+store.look-store = {ERROR} You need to look at a store
+store.not-yours = {ERROR} This isn't your store
+store.already-upgraded = {ERROR} This store is already upgraded
+store.upgrade-cannot-afford = {ERROR} You need {price} to upgrade this store (you have {balance})
+store.upgraded = {STORE} Store upgraded to 54 slots (-{price})
+store.deleted = {STORE} Store deleted, {count} items dropped
+
+# ---- Chat, joining and leaving ----
+
+# REVIEW: shown with a SUCCESS prefix although it only reports the chosen mode.
+chat.mode-everyone = {SUCCESS} Chat mode: everyone
+chat.mode-server = {SUCCESS} Chat mode: server only (not mirrored to Discord)
+chat.mode-region = {SUCCESS} Chat mode: region {region}
+chat.mode-private = {SUCCESS} Chat mode: private to {players}
+chat.region-required = {ERROR} You must stand in a region you are a member of
+# REVIEW: no ERROR prefix, unlike other refusals (the same applies to region.player-offline).
+chat.player-offline = %7Player %c{player}%7 not found or is offline
+chat.no-recipients = {ERROR} None of your chat recipients are online
+chat.not-in-region = {ERROR} You are not in a region you are a member of — message not sent
+chat.private-line = {sender}%r %7→%r {recipients}: {message}
+chat.region-line = %r%8[%e{region}%8]%r {sender}%r: {message}
+chat.message-self = {ERROR} You can't send a message to yourself
+chat.nobody-to-reply = {ERROR} You have no-one to reply to
+chat.partner-gone = {ERROR} The player you were messaging is no longer online
+chat.join = %7%8[%a+%8]%7 {player}%7 joined{from}
+chat.join-from = %7 from %a{country}
+# REVIEW: the leave line ends with a full stop, the join line does not.
+chat.leave = %7%8[%c-%8]%7 {player}%7 left.
+
+away.now = %7{player}%7 is now away
+away.back = %7{player}%7 is no longer away
+away.cooldown = {ERROR} You cannot use /away again for another %c{seconds}%r seconds yet
+
+vanish.on = %bYou vanished — run %b%l/vanish%b to return.
+vanish.off = %bYou are visible again.
+vanish.admin-entered = %7%8[%bV%8]%7 %b{player}%7 went into vanish mode
+vanish.admin-left = %7%8[%bV%8]%7 %b{player}%7 left vanish mode
+
+# ---- Ranks and welcome ----
+
+welcome.line = %7Welcome %3{player}%7{from} to MCTraveler!
+welcome.from = %7 from %a{country}
+rank.promotion = %7You can now create %aregions%7 to protect your stuff!\n%7Get started using {command}
+rank.promotion-button = %a%n/region start
+rank.usage = {USAGE} /rank set <player> <rank>
+rank.unknown = {ERROR} Unknown rank %c{rank}%r. Valid ranks: {ranks}
+rank.player-offline = {ERROR} Player %c{player}%r not found or is offline
+rank.only-below = {ERROR} You can only set ranks below {rank}
+rank.cannot-change = {ERROR} You cannot change the rank of a {rank}
+# REVIEW: "is now a Admin" reads wrong if a rank ever starts with a vowel.
+rank.set = {SUCCESS} %a{player}%r is now a {rank}
+rank.donator-added = {SUCCESS} %a{player}%r is now a %6Donator
+rank.donator-removed = {SUCCESS} %a{player}%r is no longer a %6Donator
+
+# ---- Teleportation Crystal ----
+
+crystal.item-name = Teleportation Crystal
+crystal.lore-power = The power of teleportation in your hands
+crystal.lore-recharge = Recharges one use every {minutes} minutes
+crystal.lore-capacity = %6Charge capacity {charges}
+crystal.menu-title = Where would you like to go?
+crystal.players-title = Select a player
+crystal.bed = Bed
+crystal.bed-lore = Go back to your place of rest
+crystal.spawn-first-lore = Head to spawn town
+crystal.spawn-remote-lore = Head to the remote spawn
+crystal.spawn-other-lore = Head to {spawn}
+crystal.player = Player
+crystal.player-lore = Request to teleport to a player
+crystal.player-lore-cost = costs one energy when they accept
+crystal.embassy = Embassy
+crystal.embassy-lore = Teleport to the embassy world
+crystal.wilderness = Wilderness
+crystal.wilderness-lore = Random teleport somewhere far away
+crystal.wilderness-lore-cost = free, once every few minutes
+crystal.energy = Energy: {energy}/{max}
+crystal.head-lore = Click to teleport to this player
+# REVIEW: ends with a full stop; most errors do not.
+crystal.already-open = {ERROR} You are already in a teleportation crystal.
+crystal.no-energy = {ERROR} You have no energy, please wait for a recharge
+crystal.arrived = {INFO} You arrived at %b{destination}
+crystal.used-energy = {INFO} You used one energy going to %b{destination}
+crystal.no-bed = {ERROR} You have no bed to go to
+crystal.nobody-online = {ERROR} No-one else is online
+crystal.no-embassy-world = {ERROR} The embassy world is not available
+crystal.invitation = {INFO} %b{player}%r wants to teleport to you. Click %bhere%r to accept
+crystal.request-sent = {SUCCESS} Request sent to %a{player}
+crystal.no-request = {ERROR} No request found
+crystal.request-expired = {ERROR} Request timed out
+crystal.requester-no-energy = {ERROR} The requester has no energy
+crystal.no-energy-for-request = {ERROR} You have no energy for this request
+crystal.request-accepted = {SUCCESS} Request accepted
+crystal.was-accepted = {INFO} %b{player}%r has accepted your request; you used one energy
+crystal.your-request-expired = {INFO} Your teleport request to %b{player}%r timed out
+crystal.command-usage = {USAGE} /{command} <energy> [player]
+crystal.energy-range = {ERROR} Energy must be between 0 and {max}
+crystal.energy-set = {SUCCESS} %a{player}%r now has %a{energy}%r energy
+crystal.spawn-gone = {ERROR} That spawn is no longer configured
+crystal.spawn-arrived = {SUCCESS} Arrived at %a{spawn}
+crystal.recharged = {INFO} Your energy crystal has recharged one energy
+crystal.setspawn-usage = {USAGE} /setspawn <spawn1|spawn2>
+crystal.unknown-spawn = {ERROR} Unknown spawn %c{spawn}%r. Use {spawns}
+crystal.spawns-overworld = {ERROR} The spawns are in the overworld; stand in the overworld to set one
+crystal.spawn-set = {SUCCESS} %a{spawn}%r is now at {position}, facing {facing}
+
+# ---- Passport and postcards ----
+
+passport.not-found = {ERROR} No passport found for %c{player}
+passport.already-open = {ERROR} You already have a passport open
+passport.title = Passport of {player}
+passport.stamps-title = Passport stamps
+passport.since = Traveler since {date}
+passport.unlocked = %aUnlocked {date}
+passport.locked = %cLocked
+passport.biomes = Biomes
+passport.biomes-value = Biomes: {count}
+passport.dimensions = Dimensions
+passport.dimensions-value = Dimensions: {count}
+passport.regions = Regions
+passport.regions-value = Regions: {count} ({embassies} embassies)
+passport.walked = Walked
+passport.walked-value = Walked: {distance}
+passport.ridden = Ridden
+passport.ridden-value = Ridden: {distance}
+passport.flown = Flown
+passport.flown-value = Flown: {distance}
+passport.swum = Swum
+passport.swum-value = Swum: {distance}
+passport.deaths = Deaths
+passport.deaths-value = Deaths: {count}
+passport.mined = Mined
+passport.mined-value = Mined: {count} blocks
+passport.stamps = Stamps
+passport.stamps-value = Stamps: {count}/{total}
+passport.back = Back
+passport.back-lore = Return to passport
+passport.previous = Previous
+passport.previous-lore = Previous page
+passport.next = Next
+passport.next-lore = Next page
+# REVIEW: "traveler" is lower case here and capitalised in passport.since and the rank name.
+passport.text-header = %7Passport of %a{player}%7 — traveler since %a{date}
+passport.text-places = %7Biomes: %a{biomes}%7 · Dimensions: %a{dimensions}%7 · Regions: %a{regions}%7 (%a{embassies}%7 embassies)
+passport.text-distance = %7Walked %a{walked}%7 · Ridden %a{ridden}%7 · Flown %a{flown}%7 · Swum %a{swum}
+passport.text-totals = %7Deaths: %a{deaths}%7 · Mined: %a{mined}
+passport.text-stamps = %7Stamps: %a{count}/{total}%7 · last: 🏅 %a{recent}
+passport.no-stamps = none
+passport.retro-bounty = {BALANCE} Your {count} stamps earned you {amount}
+passport.stamp-unlocked = {INFO} Stamp unlocked: %6{stamp}%r — {description}%a (+{reward})
+postcard.cooldown = {ERROR} You can send another postcard in %c{time}
+postcard.sent = {SUCCESS} Postcard sent from %a{biome}%r!
+
+# ---- Passport stamps ----
+
+# REVIEW: descriptions mix past tense ("Travelled 1 km") with bare counts ("5 crystal trips"), and "Travelled" is British spelling.
+stamp.first_steps.title = First Steps
+stamp.first_steps.description = Travelled 1 km
+stamp.wanderer.title = Wanderer
+stamp.wanderer.description = Travelled 25 km
+stamp.nomad.title = Nomad
+stamp.nomad.description = Travelled 100 km
+stamp.globetrotter.title = Globetrotter
+stamp.globetrotter.description = Travelled 1,000 km
+stamp.marathon.title = Marathon
+stamp.marathon.description = Walked a marathon (42.195 km)
+stamp.pony_express.title = Pony Express
+stamp.pony_express.description = Ridden 25 km
+stamp.channel_swimmer.title = Channel Swimmer
+stamp.channel_swimmer.description = Swum 10 km
+stamp.biome_10.title = Explorer
+stamp.biome_10.description = Visited 10 biomes
+stamp.biome_30.title = Naturalist
+stamp.biome_30.description = Visited 30 biomes
+stamp.biome_all.title = Cartographer
+stamp.biome_all.description = Visited every Overworld biome
+stamp.three_worlds.title = Three Worlds
+stamp.three_worlds.description = Visited the Overworld, Nether and End
+stamp.sightseer.title = Sightseer
+stamp.sightseer.description = Visited 25 regions
+stamp.trespasser.title = Trespasser
+stamp.trespasser.description = Visited 100 regions
+stamp.diplomat.title = Diplomat
+stamp.diplomat.description = Visited 5 embassies
+stamp.ambassador.title = Ambassador
+stamp.ambassador.description = Visited 25 embassies
+stamp.crystal_5.title = Frequent Flyer
+stamp.crystal_5.description = 5 crystal trips
+stamp.crystal_50.title = Jetsetter
+stamp.crystal_50.description = 50 crystal trips
+stamp.wormhole.title = Wormhole
+stamp.wormhole.description = Used /wilderness
+stamp.roulette_regular.title = Roulette Regular
+stamp.roulette_regular.description = Used /wilderness 25 times
+stamp.postcard_1.title = Pen Pal
+stamp.postcard_1.description = Sent a postcard
+stamp.postcard_10.title = Postmaster
+stamp.postcard_10.description = Sent 10 postcards
+stamp.digger.title = Digger
+stamp.digger.description = Mined 1,000 blocks
+stamp.excavator.title = Excavator
+stamp.excavator.description = Mined 10,000 blocks
+stamp.mountain_mover.title = Mountain Mover
+stamp.mountain_mover.description = Mined 100,000 blocks
+stamp.first_blood.title = First Blood
+stamp.first_blood.description = Died once
+stamp.leg_day.title = Leg Day
+stamp.leg_day.description = Jumped 10,000 times
+stamp.monster_hunter.title = Monster Hunter
+stamp.monster_hunter.description = Killed 500 mobs
+stamp.sneaky.title = Sneaky
+stamp.sneaky.description = Sneaked for an hour
+stamp.sleepyhead.title = Sleepyhead
+stamp.sleepyhead.description = Slept in a bed 100 times
+stamp.insomniac.title = Insomniac
+stamp.insomniac.description = Stayed awake for 5 in-game days
+stamp.cake.title = Have Your Cake
+stamp.cake.description = Ate 50 cake slices
+stamp.big_spender.title = Big Spender
+stamp.big_spender.description = Traded with villagers 100 times
+stamp.gone_fishing.title = Gone Fishing
+stamp.gone_fishing.description = Caught 25 fish
+stamp.veteran.title = Veteran
+stamp.veteran.description = One year on MCTraveler
+stamp.ashes_to_ashes.title = Ashes to Ashes
+stamp.ashes_to_ashes.description = Died in the Nether
+stamp.into_the_void.title = Into the Void
+stamp.into_the_void.description = Fell into the End void
+stamp.terminal_velocity.title = Terminal Velocity
+stamp.terminal_velocity.description = Survived a 100 m fall
+stamp.storm_chaser.title = Storm Chaser
+stamp.storm_chaser.description = Stood in a thunderstorm
+
+# ---- Dragon fight ----
+
+dragon.requirements = {ERROR} Prove yourself first: endermen %6{endermen}%r/%6{endermen_needed}%r, blazes %6{blazes}%r/%6{blazes_needed}
+dragon.already-yours = {ERROR} You are already in your dragon fight
+dragon.leave-first = {ERROR} Leave this dragon fight first
+dragon.already-freed = {ERROR} You have already freed the End. Try /wilderness end
+dragon.intro = {warning}\n%7You will be alone in a private End. The border keeps you near the island.\n%7The dragon is real. If you die, you return home and /dragonfight brings you back.\n%7Leaving through the exit portal ends the fight forever and deletes the world.\n%7The dragon egg is yours, and /wilderness end is yours afterward.\n{confirm}
+dragon.intro-warning = This will begin a private dragon fight for you.
+dragon.confirm = %6[Confirm]
+dragon.invitation = %7{player} invited you to their dragon fight — /dragonfight join {player}
+dragon.invited = {SUCCESS} Invited %a{player}
+dragon.no-such-fight = {ERROR} That dragon fight does not exist
+dragon.not-invited = {ERROR} You are not invited to this dragon fight
+dragon.reset = {SUCCESS} %a{player}%r can fight the dragon again
+dragon.freed = {SUCCESS} You have freed the End. /wilderness end is yours now
+
+# ---- Wilderness (random teleport) and its portals ----
+
+# REVIEW: these say "position"/"corner" for the same thing.
+portal.tool-name = %d%lPortal selector
+portal.position = %d{label} position set to ({x}, {y}, {z}){size}.
+portal.size = \s({volume} blocks)
+portal.confirm = %7Make this a wilderness portal? {accept}%r {cancel}
+portal.accept = %a%l[Accept]
+portal.cancel = %c%l[Cancel]
+portal.created = {SUCCESS} Wilderness portal created ({volume} blocks). Walk into the water to travel.
+portal.cleared = {SUCCESS} Selection cleared
+portal.instructions = {SUCCESS} Left click a block for the first corner, right click for the second. Then press Accept in chat.
+portal.removed = {SUCCESS} Removed the wilderness portal ({volume} blocks)
+wilderness.teleported = {SUCCESS} Teleported to %a{x}%r, %a{z}
+wilderness.sign-line1 = %l[ Random ]
+wilderness.sign-line2 = %l[ Teleport ]
+wilderness.sign-line4 = %8right-click me
+teleport.cancelled = %cTeleport cancelled: you moved
+teleport.countdown = %bTeleporting in %l{seconds}%r%b...
+
+# ---- Embassies ----
+
+embassy.world-title = Embassies World
+embassy.unnamed = Unnamed Embassy
+embassy.sneaking = {INFO} Sneaking, teleportation ignored
+embassy.teleported-from = {SUCCESS} Teleported from embassy
+embassy.back = {INFO} You can click %bhere%r to go back to your previous location.
+embassy.created = {SUCCESS} Created embassy
+embassy.delete-confirm = {WARNING} Are you sure you want to delete this embassy? The embassy build will also be deleted. Click {here}%r to confirm. This cannot be undone.
+embassy.here = %6here
+embassy.deleted = {SUCCESS} Embassy deleted
+
+# ---- Notepad, locator colour, rain and map ----
+
+notepad.welcome = This is your private note taking space. It's with you everywhere.
+notepad.book-name = Click to edit your notepad
+# REVIEW: a plain gray line where other refusals use ERROR.
+notepad.already-editing = %7You're already editing your notepad
+notepad.saved = {SUCCESS} Notepad saved
+# REVIEW: "colour" is British spelling while the command is /locator-color.
+locator.not-allowed = {ERROR} Only Donators can change their locator colour
+locator.reset = {SUCCESS} Your locator colour is back to the default
+locator.invalid = {ERROR} Use a Minecraft colour name (like gold) or a hex colour like #ff8800, or reset
+locator.changed = {SUCCESS} Your locator colour is now {colour}
+rain.hidden = {SUCCESS} Rain is now hidden for you only
+rain.visible = {INFO} Rain is visible again
+map.link = {INFO} Map: {link}
+map.link-text = %b%n{url}
+
+# ---- Admin mode ----
+
+# REVIEW: "ON"/"OFF" in capitals, without the SUCCESS or INFO prefixes used elsewhere.
+admin.on = %c%lAdmin mode is ON. Don't forget to turn it off with /admin when you are done!
+admin.off = %aAdmin mode is OFF.
+admin.inventory-restored = %7Your inventory from before admin mode was restored.
+admin.returned = %aReturned to where you were.
+
+# ---- Server list, tab list and /seen ----
+
+motd.text = %r%a                  play.%lMCTraveler%r%a.eu%r\n%7       Celebrating {years} years of vanilla survival
+tab.header = \s            %aMCTraveler%r             \n
+tab.footer = \n%7          play.mctraveler.eu          %r\n%8TPS: %e{tps}
+tab.health-symbol = %c❤
+tab.away = %7[Away]\s
+tab.latency = %8[{latency}ms]
+seen.never-joined = {ERROR} Player %c{player}%r has never joined
+seen.online = %a{player}%e is online right now.
+seen.last-seen = %a{player}%e was last seen {time} ago.
+seen.first-joined = First joined on
+seen.last-joined-from = Last joined from
+seen.balance = Balance
+seen.line = %e{label} %f{value}
+seen.unknown = Unknown
+seen.month = {count} month
+seen.months = {count} months
+seen.day = {count} day
+seen.days = {count} days
+seen.hour = {count} hour
+seen.hours = {count} hours
+seen.minute = {count} minute
+seen.minutes = {count} minutes
+
+# ---- /discord and messages coming from Discord ----
+
+discord.already-joined = You have already joined the server. If you believe this is an error, please contact an admin.
+discord.creating = {INFO} Creating your Discord invite link...
+discord.still-creating = {INFO} Your Discord invite link is still being created.
+discord.not-responding = {ERROR} Discord is not responding right now. Please try /discord again in a moment.
+discord.invite-ready = {SUCCESS} Your Discord invite is ready: {link}
+discord.invite-valid = {SUCCESS} Your Discord invite is still valid: {link}
+discord.invite-link = %b%n{url}
+discord.invite-hover = %7Opens {url}
+discord.relay-tag = %9[{name}%9]
+discord.relay-name = ᴅɪѕᴄᴏʀᴅ
+discord.relay-hover = This message was sent from the Discord server.\n%lClick to join!
+discord.file-link = %b%n{file}
+discord.file-hover = %7Open in Discord
+
+# ---- Other refusals ----
+
+common.not-online = {ERROR} %c{player}%r is not online
+admin.not-allowed = {ERROR} You are not allowed to use admin mode
+admin.leave-vanish-first = {ERROR} Leave vanish with %c/vanish%r before turning admin mode off
+admin.save-failed = {ERROR} Could not save your inventory, so admin mode stays off
+admin.nowhere-back = {ERROR} You have nowhere to go back to. %c/back%r follows a /teleport
+admin.world-gone = {ERROR} That world is not loaded any more
+dragon.not-in-fight = {ERROR} You are not in a dragon fight
+dragon.no-fight = {ERROR} You do not have a dragon fight
+dragon.invite-self = {ERROR} You cannot invite yourself
+dragon.gateways-sealed = {ERROR} The gateways are sealed here
+dragon.over = {ERROR} This dragon fight is over
+embassy.not-in-world = {ERROR} You must not be in the embassies world
+embassy.in-world = {ERROR} You must be in the embassies world
+embassy.in-embassy = {ERROR} You must be in an embassy
+embassy.not-member = {ERROR} You are not a member of this embassy
+notepad.save-failed = {ERROR} Failed to save notepad
+notepad.cancelled = {ERROR} Your notepad editing session has been cancelled
+portal.admin-only = {ERROR} The Portal selector only works in admin mode
+portal.wrong-world = {ERROR} Wilderness portals only stand in the overworld or the End
+portal.select-first = {ERROR} Select two corners with the Portal selector first
+portal.too-large = {ERROR} That is {volume} blocks; a portal can be at most {max}
+portal.overlaps = {ERROR} That overlaps another wilderness portal
+portal.nothing-selected = {ERROR} You have nothing selected
+portal.already-have = {ERROR} You already have a Portal selector
+portal.none-near = {ERROR} There is no wilderness portal within {range} blocks of you
+wilderness.overworld-only = {ERROR} Random teleport only works in the overworld
+wilderness.cooldown = {ERROR} You can use /{command} again in %6{time}
+wilderness.already-teleporting = {ERROR} You are already teleporting
+wilderness.no-safe-spot = {ERROR} No safe spot was found, please try again
+wilderness.end-locked = {ERROR} Free the End first (/dragonfight)
+wilderness.end-wrong-world = {ERROR} /{command} end only works from the overworld or the End
+
+# ---- /help errors ----
+
+help.page-missing = {ERROR} Page %c{page}%r does not exist. {choice}
+help.only-one-page = There is only 1 page.
+help.choose-page = Choose a page between 1 and {pages}.
+
+# ---- Dates, times and distances ----
+
+date.full = {day} {month} {year}
+date.month-year = {month} {year}
+date.month-1 = January
+date.month-2 = February
+date.month-3 = March
+date.month-4 = April
+date.month-5 = May
+date.month-6 = June
+date.month-7 = July
+date.month-8 = August
+date.month-9 = September
+date.month-10 = October
+date.month-11 = November
+date.month-12 = December
+unit.seconds = {count}s
+unit.minutes = {count}m
+unit.minutes-seconds = {minutes}m {seconds}s
+unit.hours = {count}h
+unit.days = {count}d
+unit.weeks = {count}w
+unit.metres = {distance} m
+unit.kilometres = {distance} km
+
+# ---- Single words placed into other messages ----
+
+whois.true = true
+whois.false = false
+whois.world-name.world = world
+whois.world-name.world_nether = world_nether
+whois.world-name.world_the_end = world_the_end
+whois.world-name.embassies = embassies
+moderation.console = Console
+moderation.type.ban = BAN
+moderation.type.mute = MUTE
+moderation.type.kick = KICK
+moderation.type.warn = WARN
+moderation.type.note = NOTE
+moderation.type-lower.ban = ban
+moderation.type-lower.mute = mute
+moderation.type-lower.kick = kick
+moderation.type-lower.warn = warn
+moderation.type-lower.note = note
+crystal.facing-south = south
+crystal.facing-west = west
+crystal.facing-north = north
+crystal.facing-east = east
+crystal.spawn-or = \sor\s
+region.world-overworld = overworld
+region.world-nether = nether
+region.world-end = end
+region.world-embassies = embassies
+discord.kind-image = image
+discord.kind-audio = audio
+discord.kind-video = video
+discord.kind-file = file
+discord.invite-failed = Observer could not create an invite.
+
+# ---- Wilderness signs and the web map ----
+
+wilderness.portal-title = %a%l[Wilderness]
+wilderness.portal-end = %a%l[The End]
+wilderness.portal-line2 = %3Press right-click
+wilderness.portal-line3 = %3to teleport!
+# The web map only picks these up when it redraws the regions.
+map.web-layer = Regions
+map.web-members = Members:
+map.web-more = and {count} more
+
+portal.corner-first = First
+portal.corner-second = Second

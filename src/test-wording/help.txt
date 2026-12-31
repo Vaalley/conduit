@@ -1,0 +1,122 @@
+# The /help menu: one line per command, plus the menu's own wording.
+#
+# Same format as messages.txt. \n starts a new paragraph. %% writes a plain percent sign.
+# {placeholders} are filled in by the server; keep their names as they are.
+#
+# "# REVIEW:" notes mark wording that looks inconsistent. They change nothing.
+
+# ---- The menu itself ----
+
+page.title = %e( Help menu )
+page.intro = %e%oType /help <command> to find out what a specific command does.
+page.command-hover = %eClick to see what /{command} does
+page.footer-open = %e( Page\s
+page.footer-close = %e\s)
+page.number-hover = %eGo to page {page}
+page.options = %fAvailable options are: {options}
+page.more-forms = %7... and {count} more forms
+page.no-description = %7%oNo description is available for this command.
+page.sign-intro = %e%oType a %% code before your text on a sign. It stays until the next colour or %%r.
+page.colours = %7Colours
+page.decorations = %7Decorations
+page.reset = %7Reset
+page.sign-note = %7Markdown on signs is available to Donators and admins. Writing <name> on a sign shows each reader their own name.
+
+# ---- Commands of this server ----
+
+# REVIEW: descriptions write "colour" and "Traveler"/"travel" in British and American spellings.
+spawn = Teleports you to {place} after a short countdown. It is free and does not use any Teleportation Crystal energy. Moving during the countdown cancels the trip.
+help = Lists the commands you can use, 10 at a time. Click a command to read about it, or a page number to jump to that page.\nUse /help <page> for a page, /help <command> for one command, and /help markdown for the colour codes you can use on signs.
+away = Marks you as away straight away and tells everyone. You are also marked away after 5 idle minutes, and moving or doing anything brings you back. Right after coming back you have to wait a few seconds before you can use /away again.
+chat = Chooses who hears the messages you type.\n/chat sends them to everyone again, /chat server keeps them on the server (they are not mirrored to Discord), /chat region sends them only to the members of the region you are standing in, and /chat <players> sends them privately to the players you name (separate several names with commas).
+shrug = Says ¯\_(ツ)_/¯ in chat, as if you had typed it yourself.
+tableflip = Says (╯°□°）╯︵ ┻━┻ in chat, as if you had typed it yourself.
+msg = Sends a private message to a player who is online. Use /reply to answer the last player you talked with.
+reply = Sends a private message to the last player you exchanged messages with.
+balance = Shows how much money you have.\n/balance top opens the list of the richest players, and /balance history [page] shows your recent transactions, ten per page.
+pay = Sends money from your balance to a player who is online, for example /pay Steve 12.50. Amounts can have cents.
+store = Turns an item frame into a shop. Put an item in a frame, look at it, and run a command.\n/store create <price> makes the frame sell that item for the price you set each ({create_fee}). /store buy <price> [max] makes it buy that item from other players instead, optionally up to a maximum amount.\n/store upgrade gives a store more room ({upgrade_fee}), and /store delete removes it and hands back its stock. Only the owner can upgrade or delete a store.\nRight-click your own store to manage its stock; right-click someone else's to trade.
+map = Sends you a link to the live web map, pointing at where you are standing.
+notepad = Opens your private notepad, a book that is with you everywhere. What you write in it is saved for next time.
+passport = Opens your passport, which records your journey on the server: the stamps you earned, your regions and embassies, and the postcards you sent.\n/passport <player> opens someone else's passport, and /passport text prints a passport in chat instead.
+discord = Gives you a personal invite link to the MCTraveler Discord server. Joining through it gives you the Traveler role and sets your Discord nickname to your Minecraft name.\nThe link works once and expires after 10 minutes. Run /discord again before then to get the same link back.
+postcard = Sends a postcard from where you are standing and adds it to your passport. You can add a caption, for example /postcard What a view!\nYou can send one postcard every 5 minutes.
+wilderness = Teleports you to a random safe spot in the wilderness, outside of any region, after a short countdown. It only works in the overworld and has a cooldown between uses. Right-clicking a wilderness sign or walking into a wilderness portal does the same.\nOnce you have freed the End (see /dragonfight), /wilderness end does the same in the End.
+dragonfight = Fight the Ender Dragon in a private End of your own. You must prove yourself first by killing enough endermen and blazes; /dragonfight tells you how far along you are.\n/dragonfight starts your fight (or takes you back into it) and /dragonfight confirm confirms the start. /dragonfight leave takes you out, /dragonfight invite <player> lets a friend in, and /dragonfight join <player> joins a fight you were invited to.\nLeaving through the exit portal after winning ends the fight for good and unlocks /wilderness end.
+norain = Hides rain and thunder for you only. Other players still see the weather. Run it again to see the weather again.
+region = A region protects a piece of land so other players cannot access it. You can add and remove friends while others cannot modify your area.\nStand at one corner and run /region start, then walk to the opposite corner and run /region end to create it. Stand inside a region to rename it, add or remove friends, resize it, change its flags or delete it. Run /region on its own for the list of commands.\nA region can cover up to {cap} blocks ({donator_cap} for Donators). Do you need a region that exceeds {cap} blocks? Call for an admin to expand it for you.
+rank = Sets a player's rank: newbie, traveler or, for admins, moderator. Moderators can only set the ranks below their own. donator and no-donator give or take the Donator extra, which a player of any rank can hold. Works on players who are offline too.
+economy = Shows the total money supply and how much moved in the last 7 days.
+embassy = Builds and removes embassy plots. /embassy create makes a new plot and takes you to it; /embassy delete removes the embassy you are standing in once you type its title back.
+set-teleportation-crystal-energy = Sets how much energy (0 to 5) a player's Teleportation Crystals have. Sets your own when no player is given.
+setspawn = Moves /spawn1 or /spawn2 to where you stand: the middle of your block, facing the nearest of north, east, south or west. Spawn 1 is also where new players first arrive.
+admin = Turns your staff powers on or off; they are off by default and after every rejoin. Admins are put in creative with an empty inventory until they turn it off again, when everything is given back. Moderators keep survival and their items.
+back = Returns you to where you stood before your last /teleport. Crystal teleports do not count.
+restart = Restarts the server: it saves the world, shuts down, and the start script brings it back up.
+vanish = Hides you from everyone who is not staff, and puts you in spectator mode. Run it again to come back.
+ban = Bans a player, optionally for a duration and with a reason, for example /ban Steve 7d griefing.
+unban = Lifts a player's active ban.
+pardon = Lifts a player's active ban, like /unban.
+banlist = Lists the players who are banned, a page at a time.
+mute = Mutes a player, optionally for a duration and with a reason. A muted player cannot chat or send private messages.
+unmute = Lifts a player's active mute.
+kick = Removes a player who is online from the server, with an optional reason.
+warn = Records a warning against a player and tells them about it.
+warnings = Lists a player's active warnings with their ids.
+unwarn = Lifts one warning by its id (see /warnings).
+history = Shows a player's moderation history: bans, mutes, kicks and warnings.
+note = Adds a private staff note to a player's record.
+whois = Shows what the server knows about a player.
+seen = Shows when a player was last on, when they first joined, the country they last joined from and their balance.
+invsee = Opens the inventory of a player who is online, live.
+inspect = Turns inspect mode on or off. While it is on, clicking a block shows who placed, broke or opened things there recently.
+lookup = Searches the block log: /lookup <player|r:region> [duration] [place|break|container].
+
+# ---- Commands that come with Minecraft ----
+
+ban-ip = Bans an IP address, or the address a player who is online is connected from, so nobody can join from it. Undo it with /pardon-ip.
+clone = Copies a box of blocks to another place. It can also move the blocks, or copy only some of them (replace, masked or filtered).
+compute = Evaluates a number provider, the kind of value formula loot tables and other data use, and shows the result.
+data = Reads, merges, changes or removes the stored data (NBT) of a block, an entity or command storage.
+debug = Starts or stops a debugging session that records what the server is doing.
+deop = Takes operator (admin) status away from a player.
+dialog = Shows a dialog window to players, or clears the one they have open.
+difficulty = Shows the difficulty of the world, or changes it to peaceful, easy, normal or hard.
+effect = Gives players or other entities a status effect for a set time, or clears their effects.
+experience = Adds, removes or sets a player's experience, in points or in levels, or shows how much they have.
+fetchprofile = Looks up a player's profile (name, UUID and skin) by name or UUID.
+fill = Fills a box of blocks with one kind of block. It can replace only some blocks, keep what is there, or make the box hollow or only an outline.
+fillbiome = Changes the biome of every position inside a box of blocks.
+forceload = Keeps chunks loaded all the time, or stops doing so, and lists the chunks that are kept loaded.
+function = Runs a data pack function, or every function in a function tag.
+gamemode = Changes a player's game mode to survival, creative, adventure or spectator.
+gamerule = Shows or changes a game rule, one of the world settings such as whether players keep their inventory when they die.
+give = Gives an item to players, in the amount you choose.
+item = Replaces or changes the items in the slots of a block's or an entity's inventory.
+kill = Kills the entities you name, or yourself if you name none.
+list = Lists the players who are online. /list uuids shows their UUIDs as well.
+locate = Finds the nearest structure, biome or point of interest and tells you its coordinates.
+op = Makes a player an operator (admin).
+pardon-ip = Removes an IP address from the ban list.
+perf = Records performance information about the server for 10 seconds and saves it to a report.
+recipe = Gives players recipes, unlocking them in their recipe book, or takes recipes away.
+reload = Reloads data packs from disk (loot tables, advancements, recipes, functions and tags) and downloads the latest server messages and help text, without restarting the server.
+return = Stops a function early and sets the value it returns. Only useful inside functions.
+save-all = Saves the world to disk right now. Add flush to force everything to be written immediately.
+save-off = Turns off automatic saving of the world. Turn it back on with /save-on.
+save-on = Turns automatic saving of the world back on.
+say = Sends a message to everyone on the server.
+schedule = Runs a function after a delay, or cancels a function that was scheduled.
+setidletimeout = Sets how many minutes a player can sit idle before being kicked. 0 turns the kick off.
+spawnpoint = Sets where a player respawns.
+spectate = Makes a player in spectator mode watch through an entity's eyes, or stops them.
+stop = Saves the world and stops the server.
+tag = Adds, removes or lists the custom tags on an entity.
+team = Creates and manages teams: their colour, prefix and suffix, friendly fire, name tag visibility and members.
+teleport = Teleports entities to a position or to another entity, and can turn them to face something.
+test = Runs and manages GameTests, Minecraft's built-in automated test structures.
+time = Shows or changes the time of day and the game time.
+version = Shows the Minecraft version the server runs.
+waypoint = Lists waypoints and changes how one shows on the locator bar, its colour and its icon style.
+weather = Changes the weather to clear, rain or thunder, optionally for a set time.
+whitelist = Manages the whitelist: turn it on or off, add or remove players, list them or reload the list.

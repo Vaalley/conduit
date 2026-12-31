@@ -372,7 +372,7 @@ away.now = %7{player}%7 is now away
 away.back = %7{player}%7 is no longer away
 away.cooldown = {ERROR} Please wait before using this command again
 
-vanish.on = {SUCCESS} %bYou are now vanished\n{WARNING} &7You now appear offline to other players. &f&nChatting still works and can reveal you.&7 Use %b/vanish%7 again to turn back normal.\n 
+vanish.on = {SUCCESS} %bYou are now vanished\n{WARNING} %7You now appear offline to other players. %f%nChatting still works and can reveal you.%7 Use %b/vanish%7 again to turn back normal.\n 
 vanish.off = {INFO} %bYou are visible again.
 vanish.admin-entered = %8[%bV%8] %b{player}%7 went into vanish mode
 vanish.admin-left = %8[%bV%8] %b{player}%7 left vanish mode
@@ -388,7 +388,7 @@ rank.unknown = {ERROR} Unknown rank %c{rank}%r. Valid ranks: {ranks}
 rank.player-offline = {ERROR} Player %c{player}%r has never joined before
 rank.only-below = {ERROR} You can only set ranks below your own rank
 rank.cannot-change = {ERROR} You cannot change the rank of a {rank}
-rank.set = {SUCCESS} %a{player}%r is now &b{rank}
+rank.set = {SUCCESS} %a{player}%r is now %b{rank}
 rank.donator-added = {SUCCESS} %a{player}%r is now a %6Donator
 rank.donator-removed = {SUCCESS} %a{player}%r is no longer a %6Donator
 
