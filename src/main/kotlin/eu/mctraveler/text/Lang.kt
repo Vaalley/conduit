@@ -1,5 +1,7 @@
 package eu.mctraveler.text
 
+import java.nio.file.Files
+import java.nio.file.Path
 import net.minecraft.ChatFormatting
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
@@ -26,7 +28,13 @@ object Lang {
     }
 
     private val bundled: Map<Source, Map<String, String>> by lazy {
-        Source.entries.associateWith { TextFile.parse(bundledContent(it)) }
+        // Set only by the tests, which expect frozen wording so that editing the real files
+        // does not break them. See src/test-wording.
+        val frozen = System.getProperty("mctraveler.testWordingDir")?.let { Path.of(it) }
+        Source.entries.associateWith { source ->
+            val entries = TextFile.parse(bundledContent(source))
+            if (frozen == null) entries else entries + TextFile.parse(Files.readString(frozen.resolve(source.fileName)))
+        }
     }
 
     @Volatile
@@ -98,7 +106,7 @@ object Lang {
     private val TOKEN = Regex("%([0-9a-fk-or%])|\\{([a-zA-Z]+)}")
 
     /** The tags a line can carry to show one of the `prefix.` entries, such as `{ERROR}`. */
-    private val PREFIXES = listOf("ERROR", "SUCCESS", "INFO", "WARNING", "USAGE", "BALANCE", "STORE")
+    internal val PREFIXES = listOf("ERROR", "SUCCESS", "INFO", "WARNING", "USAGE", "BALANCE", "STORE")
 
     /** A tag opening a line, which gives it the house shape: prefix, a space, then gray text. */
     private val OPENING_PREFIX = Regex("^\\{(ERROR|SUCCESS|INFO|WARNING|USAGE|BALANCE|STORE)\\} ?")
