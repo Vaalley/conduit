@@ -1,6 +1,7 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.economy.Economy
 import eu.mctraveler.passport.PassportEvents
 import eu.mctraveler.passport.PassportStats
 import eu.mctraveler.passport.PostcardEvent
@@ -70,7 +71,7 @@ class PassportGameTest {
             helper.assertTrue(
                 PassportEvents.poll(0).filterIsInstance<StampEvent>()
                     .any { it.player == player.gameProfile.name && it.stamp.id == "first_steps" },
-                "first_steps event was not recorded",
+                "first_steps event was not recorded; recorded: ${PassportEvents.poll(0).filterIsInstance<StampEvent>().map { "${it.player}:${it.stamp.id}" }}",
             )
             player.leave()
             helper.succeed()
@@ -133,6 +134,18 @@ class PassportGameTest {
         helper.assertTrue(passport.deaths == 4, "deaths were ${passport.deaths}")
         player.leave()
         helper.succeed()
+    }
+
+    /** Guards GameTestJanitor: a stamp bounty here would throw off any test that counts money. */
+    @GameTest(maxTicks = 80)
+    fun joiningEarnsNothingButTheJoinBonus(helper: GameTestHelper) {
+        val player = MessageCapturingPlayer.join(helper, "PassportNoBounty")
+        helper.runAfterDelay(45) {
+            val balance = checkNotNull(MCTraveler.persistence).economy.balanceOf(player.uuid)
+            helper.assertTrue(balance == Economy.dollars(100), "balance was $balance")
+            player.leave()
+            helper.succeed()
+        }
     }
 
     @GameTest(maxTicks = 100)

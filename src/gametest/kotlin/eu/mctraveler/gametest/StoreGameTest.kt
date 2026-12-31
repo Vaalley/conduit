@@ -130,10 +130,8 @@ class StoreGameTest {
         val frame = ItemFrame(helper.level, helper.absolutePos(BlockPos(2, 2, 2)), Direction.SOUTH)
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
-        // A brand-new account's join bonus lands asynchronously, and one tick of
-        // margin was not consistently enough for it to have landed before this
-        // runs (observed on CI: an extra, unexplained $100 on top of the
-        // expected balance) — five ticks is comfortably past it either way.
+        // A brand-new account's join bonus is paid at the end of a tick; wait it out
+        // so that it cannot land on top of the balances set here.
         helper.runAfterDelay(5) {
             eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
             try {
@@ -363,10 +361,8 @@ class StoreGameTest {
         frame.setItem(ItemStack(Items.DIAMOND))
         helper.level.addFreshEntity(frame)
         try {
-            // A brand-new account's join bonus lands asynchronously; one tick of
-            // margin was not consistently enough for it to have landed before
-            // this runs (observed on CI: an extra, unexplained $100 on the
-            // buyer's balance) — five ticks is comfortably past it either way.
+            // A brand-new account's join bonus is paid at the end of a tick; wait it out
+            // so that it cannot land on top of the balances set here.
             helper.runAfterDelay(5) {
                 eu.mctraveler.economy.EconomyFeature.drainJoins(helper.level.server)
                 try {
