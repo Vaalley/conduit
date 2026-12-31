@@ -7,8 +7,11 @@ import eu.mctraveler.region.RegionService
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
+import net.minecraft.stats.Stat
 import net.minecraft.stats.Stats
+import net.minecraft.world.level.block.Blocks
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeAll
@@ -28,11 +31,27 @@ class PassportTest {
     lateinit var dir: Path
 
     @Test
-    fun `distance buckets prioritize faster travel modes`() {
-        assertEquals(Distance.Bucket.FLY, Distance.bucketFor(flying = true, riding = true, swimming = true))
-        assertEquals(Distance.Bucket.RIDE, Distance.bucketFor(flying = false, riding = true, swimming = true))
-        assertEquals(Distance.Bucket.SWIM, Distance.bucketFor(flying = false, riding = false, swimming = true))
-        assertEquals(Distance.Bucket.WALK, Distance.bucketFor(flying = false, riding = false, swimming = false))
+    fun `distance, deaths and mined blocks are copied from statistics`() {
+        val values = mapOf<Stat<*>, Int>(
+            Stats.CUSTOM.get(Stats.WALK_ONE_CM) to 100,
+            Stats.CUSTOM.get(Stats.SPRINT_ONE_CM) to 200,
+            Stats.CUSTOM.get(Stats.FLY_ONE_CM) to 300,
+            Stats.CUSTOM.get(Stats.BOAT_ONE_CM) to 400,
+            Stats.CUSTOM.get(Stats.HORSE_ONE_CM) to 500,
+            Stats.CUSTOM.get(Stats.AVIATE_ONE_CM) to 700,
+            Stats.CUSTOM.get(Stats.SWIM_ONE_CM) to 800,
+            Stats.CUSTOM.get(Stats.DEATHS) to 3,
+            Stats.BLOCK_MINED.get(Blocks.STONE) to 40,
+            Stats.BLOCK_MINED.get(Blocks.DIRT) to 2,
+        )
+        val passport = Passport(0L, deaths = 9, blocksMined = 9)
+
+        assertTrue(PassportStats.apply(passport) { values[it] ?: 0 })
+
+        assertEquals(Distance(walk = 6.0, ride = 9.0, fly = 7.0, swim = 8.0), passport.distance)
+        assertEquals(3, passport.deaths)
+        assertEquals(42, passport.blocksMined)
+        assertFalse(PassportStats.apply(passport) { values[it] ?: 0 })
     }
 
     @Test

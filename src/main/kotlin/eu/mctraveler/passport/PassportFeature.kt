@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
@@ -44,7 +43,10 @@ object PassportFeature {
         ServerPlayerEvents.JOIN.register(::onJoin)
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
             states.remove(handler.player.uuid)
-            MCTraveler.persistence?.passports?.flushDirty()
+            MCTraveler.persistence?.passports?.let { passports ->
+                passports.get(handler.player.uuid)?.let { refreshStats(handler.player, it) }
+                passports.flushDirty()
+            }
         }
         ServerLivingEntityEvents.AFTER_DEATH.register { entity, source ->
             val player = entity as? ServerPlayer ?: return@register
@@ -52,18 +54,14 @@ object PassportFeature {
             val passport = persistence.passports.getOrCreate(player.uuid) {
                 persistence.players.firstJoin(player.uuid) ?: System.currentTimeMillis()
             }
-            passport.deaths++
+            refreshStats(player, passport)
             when (dimensionOf(player)) {
                 "minecraft:the_nether" -> grantStamp(player, passport, "ashes_to_ashes")
                 "minecraft:the_end" -> if (source.`is`(DamageTypes.FELL_OUT_OF_WORLD)) {
                     grantStamp(player, passport, "into_the_void")
                 }
             }
-            persistence.passports.markDirty(player.uuid)
             unlockStamps(player, passport)
-        }
-        PlayerBlockBreakEvents.AFTER.register { _, player, _, _, _ ->
-            (player as? ServerPlayer)?.let(::recordBlockMined)
         }
         ServerTickEvents.END_SERVER_TICK.register(::onEndServerTick)
         ServerLifecycleEvents.SERVER_STOPPING.register {
@@ -71,6 +69,7 @@ object PassportFeature {
         }
         ServerLifecycleEvents.SERVER_STOPPED.register { states.clear() }
         ServerLifecycleEvents.SERVER_STARTED.register { server ->
+            MCTraveler.persistence?.passports?.let { PassportStats.backfill(server, it) }
             overworldBiomeTotal = try {
                 server.overworld().chunkSource.generator.biomeSource.possibleBiomes().size
             } catch (_: Exception) {
@@ -106,6 +105,7 @@ object PassportFeature {
             passport.bountiesPaid = true
             persistence.passports.markDirty(player.uuid)
         }
+        refreshStats(player, passport)
         unlockStamps(player, passport)
         states[player.uuid] = State(player)
     }
@@ -151,17 +151,6 @@ object PassportFeature {
         } else {
             Double.NaN
         }
-        if (delta > 0.0 && delta <= MAX_TICK_DISTANCE) {
-            passport.distance.add(
-                Distance.bucketFor(
-                    player.isFallFlying || player.abilities.flying,
-                    player.vehicle != null,
-                    player.isSwimming || player.isInWater,
-                ),
-                delta,
-            )
-            persistence.passports.markDirty(player.uuid)
-        }
         state.lastX = player.x
         state.lastY = player.y
         state.lastZ = player.z
@@ -200,8 +189,9 @@ object PassportFeature {
             if (level.isThundering && level.isRainingAt(player.blockPosition())) {
                 grantStamp(player, passport, "storm_chaser")
             }
-            unlockStamps(player, passport)
             if (changed) persistence.passports.markDirty(player.uuid)
+            refreshStats(player, passport)
+            unlockStamps(player, passport)
         }
     }
 
@@ -245,7 +235,13 @@ object PassportFeature {
                     "reward" to Economy.format(stamp.tier.bounty),
                 ),
             )
-            MCTraveler.persistence?.economy?.deposit(player.uuid, stamp.tier.bounty, Reasons.stamp(stamp.id))
+            // Stamps unlock on joins and deaths too, not just in the guarded
+            // tick: an unreadable player record must not escape from any of them.
+            try {
+                MCTraveler.persistence?.economy?.deposit(player.uuid, stamp.tier.bounty, Reasons.stamp(stamp.id))
+            } catch (e: Exception) {
+                MCTraveler.LOGGER.error("Could not pay stamp {} to {}", stamp.id, player.gameProfile.name, e)
+            }
             PassportEvents.record(
                 StampEvent(
                     at = at,
@@ -263,14 +259,10 @@ object PassportFeature {
         MCTraveler.persistence?.passports?.markDirty(player.uuid)
     }
 
-    fun recordBlockMined(player: ServerPlayer) {
-        val persistence = MCTraveler.persistence ?: return
-        val passport = persistence.passports.getOrCreate(player.uuid) {
-            persistence.players.firstJoin(player.uuid) ?: System.currentTimeMillis()
+    private fun refreshStats(player: ServerPlayer, passport: Passport) {
+        if (PassportStats.apply(passport, player.stats::getValue)) {
+            MCTraveler.persistence?.passports?.markDirty(player.uuid)
         }
-        passport.blocksMined++
-        persistence.passports.markDirty(player.uuid)
-        unlockStamps(player, passport)
     }
 
     fun recordCrystalTrip(player: ServerPlayer) {
