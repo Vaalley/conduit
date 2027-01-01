@@ -65,6 +65,9 @@ interface MixinHooks {
     /** Null means "leave vanilla's tab name alone". */
     fun tabDisplayName(player: ServerPlayer): Component?
 
+    // Disconnect screens
+    fun disconnectScreen(packet: Packet<*>): Packet<*>
+
     /** [packet] as [viewer] should receive it — [packet] itself when nothing about it is viewer-specific. */
     fun packetForViewer(viewer: ServerPlayer, packet: Packet<*>): Packet<*>
 
@@ -196,6 +199,8 @@ object Hooks {
     }
 
     @JvmStatic fun tabDisplayName(player: ServerPlayer): Component? = impl?.tabDisplayName(player)
+
+    @JvmStatic fun disconnectScreen(packet: Packet<*>): Packet<*> = impl?.disconnectScreen(packet) ?: packet
 
     /**
      * The one seam every clientbound play packet passes through, so a bug in

@@ -62,7 +62,8 @@
     "ArenaEndPortalMixin",
     "ArenaEndGatewayMixin",
     "CommandBoxAccessor",
-    "PlayerPermissionsMixin"
+    "PlayerPermissionsMixin",
+    "DisconnectScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

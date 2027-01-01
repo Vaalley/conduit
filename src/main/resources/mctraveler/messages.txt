@@ -796,3 +796,59 @@ map.web-more = and {count} more
 
 portal.corner-first = First
 portal.corner-second = Second
+
+# ---- Disconnect screens ----
+# Shown when the server turns a player away or lets them go. Screens the player's own game
+# makes up, such as "Connection refused" or the heading above these lines, cannot be changed.
+# Your own ban and kick screens are under Moderation.
+
+# Closing down
+disconnect.server_shutdown = Server closed
+disconnect.server_restarting = Server restarting, back in a moment
+
+# Joining
+disconnect.outdated_client = Incompatible client! Please use {version}
+disconnect.incompatible = Incompatible client! Please use {version}
+disconnect.server_full = The server is full!
+disconnect.not_whitelisted = You are not white-listed on this server!
+disconnect.duplicate_login = You logged in from another location
+disconnect.slow_login = Took too long to log in
+disconnect.unverified_username = Failed to verify username!
+disconnect.authservers_down = Authentication servers are down. Please try again later. Sorry!
+disconnect.expired_public_key = Expired profile public key. Check that your system time is synchronized, and try restarting your game.
+disconnect.invalid_public_key_signature = Invalid signature for profile public key.\nTry restarting your game.
+disconnect.transfers_disabled = This server does not accept transfers
+disconnect.rejected = Connection rejected by server
+disconnect.configuration_error = Unexpected error during configuration
+disconnect.invalid_player_data = Invalid player data
+disconnect.ignoring_status_request = Ignoring status request
+
+# Removed while playing
+disconnect.idling = You have been idle for too long!
+disconnect.flying = Flying is not enabled on this server
+disconnect.spam = Kicked for spamming
+disconnect.kicked = Kicked by an operator
+disconnect.illegal_characters = Illegal characters in chat
+disconnect.chat_validation_failed = Chat message validation failure
+disconnect.too_many_pending_chats = Too many unacknowledged chat messages
+disconnect.invalid_player_movement = Invalid move player packet received
+disconnect.invalid_vehicle_movement = Invalid move vehicle packet received
+disconnect.invalid_entity_attacked = Attempting to attack an invalid entity
+disconnect.unexpected_query_response = Unexpected custom data from client
+disconnect.exceeded_packet_rate = Kicked for exceeding packet rate limit
+
+# Connection trouble
+disconnect.timeout = Timed out
+disconnect.end_of_stream = End of stream
+disconnect.packet_error = Network Protocol Error
+disconnect.generic = Disconnected
+disconnect.generic_reason = {reason}
+
+# Vanilla's ban lists (the mod's own bans use the screen under Moderation)
+disconnect.banned = You are banned from this server
+disconnect.ip_banned = You have been IP banned from this server
+disconnect.banned.reason = You are banned from this server.\nReason: {reason}
+disconnect.banned.reason.default = Banned by an operator.
+disconnect.banned.expiration = \nYour ban will be removed on {date}
+disconnect.banned_ip.reason = Your IP address is banned from this server.\nReason: {reason}
+disconnect.banned_ip.expiration = \nYour ban will be removed on {date}
