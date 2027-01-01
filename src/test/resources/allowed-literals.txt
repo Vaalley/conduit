@@ -11,8 +11,10 @@ java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/leve
 java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/block/state/BlockState;
 java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/level/material/FluidState;
 java/eu/mctraveler/mixin/RegionPhantomSpawnMixin.java: Lnet/minecraft/world/entity/EntityType;)Z
+java/eu/mctraveler/mixin/RegionPortalPiglinMixin.java: Lnet/minecraft/world/entity/EntityType;spawn(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/EntitySpawnReason;)Lnet/minecraft/world/entity/Entity;
 java/eu/mctraveler/mixin/RegionPotionCloudMixin.java: Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
 java/eu/mctraveler/mixin/RegionPotionSplashMixin.java: Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;
+java/eu/mctraveler/mixin/RegionRaidStartMixin.java: Lnet/minecraft/world/entity/raid/Raids;getOrCreateRaid(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/entity/raid/Raid;
 kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not save ${player.gameProfile.name}'s inventory; admin mode stays off
 kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not restore ${player.gameProfile.name}'s inventory
 kotlin/eu/mctraveler/admin/AdminFeature.kt: Could not restore ${player.gameProfile.name}'s inventory on join
