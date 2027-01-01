@@ -1,5 +1,7 @@
 package eu.mctraveler.vanish
 
+import eu.mctraveler.MCTraveler
+import eu.mctraveler.admin.StaffAccess
 import eu.mctraveler.command.Audience
 import com.mojang.brigadier.Command
 import eu.mctraveler.chat.ChatFeature
@@ -27,11 +29,12 @@ import net.minecraft.world.level.GameType
  * them back with a join line, as if they had just reconnected.
  *
  * Other admins are never fooled: they keep seeing the vanished admin, in the
- * tab and in the world, and get a plain "went into vanish mode" line rather
- * than the fake leave.
+ * tab and in the world. Every Moderator and operator, in admin mode or not, gets
+ * a plain "went into vanish mode" line rather than the fake leave. The vanishing
+ * admin sees the fake line too, to know what everyone else was told.
  *
  * State is per session: a disconnect clears it (the player is already "gone" to
- * non-admins, so only admins get the real leave line — see [ChatFeature]), and
+ * non-staff, so only staff get the real leave line — see [ChatFeature]), and
  * a fresh login comes back visible.
  */
 object VanishFeature {
@@ -56,6 +59,14 @@ object VanishFeature {
     @JvmStatic
     fun isHiddenFrom(target: ServerPlayer, viewer: ServerPlayer): Boolean =
         target.uuid in vanished && target !== viewer && !RegionsFeature.isAdmin(viewer)
+
+    /** Whether [viewer] is told about vanishing itself: staff, whether or not in admin mode. */
+    fun seesVanishNotices(viewer: ServerPlayer): Boolean = try {
+        StaffAccess.isStaff(viewer)
+    } catch (failure: Exception) {
+        MCTraveler.LOGGER.warn("Could not tell whether ${viewer.gameProfile.name} is staff", failure)
+        false
+    }
 
     fun register() {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ ->
@@ -107,11 +118,12 @@ object VanishFeature {
         for (viewer in server.playerList.players) {
             if (viewer === player) continue
             viewer.sendSystemMessage(
-                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "vanish.admin-entered")
+                if (seesVanishNotices(viewer)) adminLine(name, "vanish.admin-entered")
                 else ChatFeature.leaveLineFor(player),
                 false,
             )
         }
+        player.sendSystemMessage(ChatFeature.leaveLineFor(player), false)
         player.sendSystemMessage(Lang.text("vanish.on"), false)
     }
 
@@ -143,11 +155,12 @@ object VanishFeature {
         for (viewer in server.playerList.players) {
             if (viewer === player) continue
             viewer.sendSystemMessage(
-                if (RegionsFeature.isAdmin(viewer)) adminLine(name, "vanish.admin-left")
+                if (seesVanishNotices(viewer)) adminLine(name, "vanish.admin-left")
                 else ChatFeature.joinLineFor(player),
                 false,
             )
         }
+        player.sendSystemMessage(ChatFeature.joinLineFor(player), false)
         player.sendSystemMessage(Lang.text("vanish.off"), false)
     }
 

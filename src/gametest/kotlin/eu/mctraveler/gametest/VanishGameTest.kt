@@ -42,6 +42,33 @@ class VanishGameTest {
     }
 
     @GameTest
+    fun staffOutOfAdminModeAreToldAndTheVanisherSeesTheLines(helper: GameTestHelper) {
+        val server = helper.level.server
+        val moderator = TestPlayer.join(server, "SeeModerator")
+        checkNotNull(eu.mctraveler.MCTraveler.persistence).players
+            .setRank(moderator.player.uuid, eu.mctraveler.rank.Rank.MODERATOR.name)
+        val admin = TestPlayer.join(server, "SeeAdmin").also { it.op() }
+
+        admin.runCommand("vanish")
+        admin.runCommand("vanish")
+
+        helper.succeedWhen {
+            val seen = moderator.systemMessages()
+            check(seen.any { looksSame(it, vanishStatusLine("SeeAdmin", "went into vanish mode")) }) {
+                "the moderator did not see the vanish status line: $seen"
+            }
+            check(seen.any { looksSame(it, vanishStatusLine("SeeAdmin", "left vanish mode")) }) {
+                "the moderator did not see the return status line: $seen"
+            }
+            check(seen.none { looksSame(it, leaveLine("SeeAdmin")) }) { "the moderator was shown the fake leave line" }
+            val own = admin.systemMessages()
+            check(own.any { looksSame(it, leaveLine("SeeAdmin")) }) { "the vanisher did not see the leave line: $own" }
+            check(own.any { looksSame(it, joinLine("SeeAdmin")) }) { "the vanisher did not see the join line: $own" }
+            cleanUp(admin, moderator)
+        }
+    }
+
+    @GameTest
     fun vanishIsAbsentFromANonAdminsCommandTree(helper: GameTestHelper) {
         val server = helper.level.server
         val stranger = TestPlayer.join(server, "TreeStranger")
