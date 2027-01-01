@@ -33,11 +33,12 @@ import net.minecraft.server.players.NameAndId
  */
 object StaffAccess {
     /**
-     * Commands a moderator may use while in admin mode: the vanilla ones they were given, and
-     * Spark (the profiler), whose every subcommand is theirs.
+     * Commands a moderator may use while in admin mode: the vanilla ones they were given
+     * (`/reload` among them, which also fetches the text files), and Spark (the profiler),
+     * whose every subcommand is theirs.
      */
     val MODERATOR_VANILLA_COMMANDS: Set<String> =
-        setOf("tp", "teleport", "kill", "weather", "time", "whitelist", "recipe", "spark")
+        setOf("tp", "teleport", "kill", "weather", "time", "whitelist", "recipe", "reload", "spark")
 
     private val active: MutableSet<UUID> = ConcurrentHashMap.newKeySet()
 

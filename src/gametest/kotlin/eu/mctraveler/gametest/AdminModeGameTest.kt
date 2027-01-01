@@ -121,6 +121,7 @@ class AdminModeGameTest {
 
         helper.runAfterDelay(2) {
             helper.assertFalse(usable(server, moderator, "ban"), "moderator commands are off until admin mode")
+            helper.assertFalse(usable(server, moderator, "reload"), "/reload is off until admin mode")
             helper.assertTrue(usable(server, moderator, "admin"), "/admin is offered to moderators")
             moderator.runCommand("admin")
             helper.assertTrue(StaffAccess.isActive(moderator.player), "moderator admin mode on")
@@ -131,7 +132,7 @@ class AdminModeGameTest {
                 "tp", "teleport", "kill", "weather", "time", "whitelist", "recipe",
                 "ban", "unban", "pardon", "banlist", "kick", "warn", "warnings", "unwarn", "history", "note",
                 "whois", "inspect", "lookup", "invsee", "vanish", "embassy", "set-teleportation-crystal-energy",
-                "rank", "back", "region", "store", "restart",
+                "rank", "back", "region", "store", "restart", "reload",
             )
             allowed.forEach { name -> helper.assertTrue(usable(server, moderator, name), "/$name should be usable by a moderator") }
             val denied = listOf("gamemode", "give", "op", "deop", "stop", "execute", "setblock", "fill", "mute", "unmute", "economy", "trigger")
