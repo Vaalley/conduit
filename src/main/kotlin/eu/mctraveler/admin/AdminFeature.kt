@@ -16,15 +16,10 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
 import net.minecraft.network.chat.Component
-import net.minecraft.core.BlockPos
-import net.minecraft.core.Direction
 import net.minecraft.resources.ResourceKey
-import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.tags.BlockTags
 import net.minecraft.world.level.GameType
 import net.minecraft.world.level.Level
-import net.minecraft.world.level.block.Blocks
 
 /**
  * `/admin` — the switch for staff powers — and `/back`, which returns a staff
@@ -32,9 +27,9 @@ import net.minecraft.world.level.block.Blocks
  *
  * Switching on puts an operator in creative with an empty inventory (the real one
  * waits in [AdminInventory]); a moderator keeps survival and their items. Switching
- * off hands everything back and, if the player is left hanging in the air, puts
- * them on the first safe block below. The switch is never persisted: it is off
- * after a rejoin or a restart.
+ * off hands everything back and gives a few seconds without fall damage
+ * ([FallProtection]). The switch is never persisted: it is off after a rejoin or
+ * a restart.
  */
 object AdminFeature {
     /** Where a player stood before their last `/teleport`. */
@@ -47,6 +42,7 @@ object AdminFeature {
 
     fun register() {
         CommandRegistrationCallback.EVENT.register { dispatcher, _, _ -> registerCommands(dispatcher) }
+        FallProtection.register()
         ServerPlayConnectionEvents.JOIN.register { handler, _, _ -> recoverAfterCrash(handler.player) }
         ServerPlayConnectionEvents.DISCONNECT.register { handler, _ ->
             val player = handler.player
@@ -149,8 +145,9 @@ object AdminFeature {
             }
             // SURVIVAL, not the mode they entered with: inside a region the tracker turns it into adventure.
             player.setGameMode(GameType.SURVIVAL)
-            if (announce) landSafely(player)
         }
+        // Not announcing means the player is leaving, or the server is stopping.
+        if (announce) FallProtection.start(player) else FallProtection.oweOnNextJoin(player)
         if (announce) {
             RankFeature.resyncCommands(player)
             player.sendSystemMessage(Lang.text("admin.off"))
@@ -209,42 +206,4 @@ object AdminFeature {
         Spot(player.level().dimension(), player.x, player.y, player.z, player.yRot, player.xRot)
 
     fun backSpot(uuid: UUID): Spot? = back[uuid]
-
-    // -- coming down --
-
-    /** Leaves a player who is standing on something where they are; otherwise sets them on the first safe block below. */
-    private fun landSafely(player: ServerPlayer) {
-        val level = player.level()
-        val feet = player.blockPosition()
-        val target = firstSafeAtOrBelow(level, feet) ?: return
-        if (target == feet) return
-        player.teleportTo(level, player.x, target.y.toDouble(), player.z, emptySet(), player.yRot, player.xRot, true)
-    }
-
-    /** The lowest [BlockPos] at or under [from] a player can stand in: solid floor, two free blocks. */
-    fun firstSafeAtOrBelow(level: ServerLevel, from: BlockPos): BlockPos? {
-        var y = from.y
-        while (y > level.minY) {
-            val feet = BlockPos(from.x, y, from.z)
-            if (canStandAt(level, feet)) return feet
-            y--
-        }
-        return null
-    }
-
-    private fun canStandAt(level: ServerLevel, feet: BlockPos): Boolean {
-        val floor = level.getBlockState(feet.below())
-        if (!floor.isFaceSturdy(level, feet.below(), Direction.UP)) return false
-        if (floor.`is`(Blocks.MAGMA_BLOCK) || floor.`is`(Blocks.CACTUS) || floor.`is`(BlockTags.CAMPFIRES)) return false
-        return passable(level, feet) && passable(level, feet.above())
-    }
-
-    private fun passable(level: ServerLevel, pos: BlockPos): Boolean {
-        val state = level.getBlockState(pos)
-        return state.getCollisionShape(level, pos).isEmpty &&
-            state.fluidState.isEmpty &&
-            !state.`is`(BlockTags.FIRE) &&
-            !state.`is`(Blocks.COBWEB) &&
-            !state.`is`(Blocks.POWDER_SNOW)
-    }
 }

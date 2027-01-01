@@ -103,11 +103,13 @@ class TestPlayer private constructor(
          * Joins [profile] through the real login path. Use when the identity itself
          * is what the test is about — an aliased uuid, say — rather than just a name.
          */
-        fun joinAs(server: MinecraftServer, profile: GameProfile): TestPlayer {
+        fun joinAs(server: MinecraftServer, profile: GameProfile, loaded: (ServerPlayer) -> Unit = {}): TestPlayer {
             val cookie = CommonListenerCookie.createInitial(profile, false)
             val connection = TestConnection()
             val channel = EmbeddedChannel(connection)
             val player = ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation())
+            // The real login reads the saved player before this; [loaded] stands in for that.
+            loaded(player)
             server.playerList.placeNewPlayer(connection, player, cookie)
             // Ack world load like a real client; until then the server treats the player
             // as still loading (and, e.g., invulnerable to everything).

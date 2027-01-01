@@ -5,6 +5,9 @@ import eu.mctraveler.command.parseDispatcher
 import net.minecraft.commands.ParseContext
 import eu.mctraveler.admin.AdminFeature
 import eu.mctraveler.admin.AdminInventory
+import eu.mctraveler.admin.FallProtection
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
+import net.minecraft.server.level.ServerPlayer
 import eu.mctraveler.admin.StaffAccess
 import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
@@ -16,7 +19,6 @@ import net.minecraft.world.entity.EquipmentSlot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.level.GameType
-import net.minecraft.world.level.block.Blocks
 
 class AdminModeGameTest {
 
@@ -267,30 +269,50 @@ class AdminModeGameTest {
         }
     }
 
-    @GameTest(maxTicks = 100)
-    fun landingFindsTheFirstSafeBlockBelow(helper: GameTestHelper) {
-        helper.setBlock(BlockPos(1, 1, 1), Blocks.STONE)
-        val above = helper.absolutePos(BlockPos(1, 8, 1))
-        val floor = helper.absolutePos(BlockPos(1, 1, 1))
-        val found = AdminFeature.firstSafeAtOrBelow(helper.level, above)
-        helper.assertTrue(found == floor.above(), "expected ${floor.above()}, found $found")
-        helper.succeed()
+    private fun fallDamageAllowed(player: ServerPlayer): Boolean =
+        ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(player, player.damageSources().fall(), 5f)
+
+    @GameTest(maxTicks = 300)
+    fun leavingAdminModeMidAirProtectsFromTheFallForTenSeconds(helper: GameTestHelper) {
+        val server = helper.level.server
+        val admin = TestPlayer.join(server, "AdmFallOp").also { op(server, it) }
+        val above = helper.absolutePos(BlockPos(1, 20, 1))
+
+        helper.runAfterDelay(2) {
+            admin.runCommand("admin")
+            admin.moveTo(helper.level, above.x + 0.5, above.y.toDouble(), above.z + 0.5)
+            helper.assertTrue(fallDamageAllowed(admin.player), "no protection while still in admin mode")
+            admin.runCommand("admin")
+            helper.assertValueEqual(admin.player.blockPosition(), above, "leaving admin mode does not move the player")
+            helper.assertFalse(fallDamageAllowed(admin.player), "the fall must not hurt")
+            helper.assertTrue(
+                ServerLivingEntityEvents.ALLOW_DAMAGE.invoker()
+                    .allowDamage(admin.player, admin.player.damageSources().lava(), 5f),
+                "only fall damage is held off",
+            )
+        }
+        helper.runAfterDelay(2L + FallProtection.TICKS + 2) {
+            helper.assertTrue(fallDamageAllowed(admin.player), "the protection runs out")
+            cleanup(server, admin)
+            helper.succeed()
+        }
     }
 
     @GameTest(maxTicks = 100)
-    fun landingRefusesMagmaAsAFloor(helper: GameTestHelper) {
-        helper.setBlock(BlockPos(2, 1, 2), Blocks.MAGMA_BLOCK)
-        val found = AdminFeature.firstSafeAtOrBelow(helper.level, helper.absolutePos(BlockPos(2, 3, 2)))
-        helper.assertTrue(found == null, "magma is not a safe floor, found $found")
-        helper.succeed()
-    }
+    fun leavingTheServerInAdminModeProtectsTheNextJoin(helper: GameTestHelper) {
+        val server = helper.level.server
+        val admin = TestPlayer.join(server, "AdmFallQuit").also { op(server, it) }
 
-    @GameTest(maxTicks = 100)
-    fun landingRefusesWater(helper: GameTestHelper) {
-        helper.setBlock(BlockPos(3, 1, 3), Blocks.STONE)
-        helper.setBlock(BlockPos(3, 2, 3), Blocks.WATER)
-        val found = AdminFeature.firstSafeAtOrBelow(helper.level, helper.absolutePos(BlockPos(3, 3, 3)))
-        helper.assertTrue(found == null, "water is not safe to land in, found $found")
-        helper.succeed()
+        helper.runAfterDelay(2) {
+            admin.runCommand("admin")
+            val profile = admin.player.gameProfile
+            admin.disconnect()
+            val saved = server.playerList.loadPlayerData(admin.player.nameAndId()).orElseThrow().toString()
+            helper.assertTrue("mctraveler.fall_protection" in saved, "the protection owed was not saved: $saved")
+            val back = TestPlayer.joinAs(server, profile) { it.addTag("mctraveler.fall_protection") }
+            helper.assertFalse(fallDamageAllowed(back.player), "the rejoining player is protected")
+            cleanup(server, back)
+            helper.succeed()
+        }
     }
 }
