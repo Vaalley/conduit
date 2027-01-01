@@ -90,10 +90,10 @@ object ChatFeature {
             if (announced.remove(handler.player.uuid)) {
                 val line = leaveLineFor(handler.player)
                 if (VanishFeature.isVanished(handler.player)) {
-                    // Non-admins already saw this player "leave" when they
-                    // vanished; only admins get the real disconnect line.
+                    // Everyone else already saw this player "leave" when they
+                    // vanished; only staff get the real disconnect line.
                     server.playerList.players
-                        .filter { RegionsFeature.isAdmin(it) }
+                        .filter { VanishFeature.seesVanishNotices(it) }
                         .forEach { it.sendSystemMessage(line, false) }
                 } else {
                     broadcast(server, line)
