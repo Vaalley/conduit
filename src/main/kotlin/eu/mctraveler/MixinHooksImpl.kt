@@ -92,6 +92,8 @@ object MixinHooksImpl : MixinHooks {
 
     override fun tabDisplayName(player: ServerPlayer): Component = TabListFeature.tabDisplayName(player)
 
+    override fun disconnectScreen(packet: Packet<*>): Packet<*> = eu.mctraveler.text.DisconnectScreens.rewrite(packet)
+
     override fun packetForViewer(viewer: ServerPlayer, packet: Packet<*>): Packet<*> = when (packet) {
         is ClientboundPlayerInfoUpdatePacket -> SpectatorVisibility.maskFor(viewer, packet) ?: packet
         is ClientboundSetScorePacket -> SpectatorVisibility.maskScore(viewer, packet) ?: packet

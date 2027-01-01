@@ -1,6 +1,9 @@
 package eu.mctraveler.gametest
 
 import eu.mctraveler.text.Lang
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.contents.TranslatableContents
+import net.minecraft.network.protocol.common.ClientboundDisconnectPacket
 import eu.mctraveler.text.TextReload
 import java.nio.file.Files
 import java.util.concurrent.CompletableFuture
@@ -9,6 +12,20 @@ import net.minecraft.gametest.framework.GameTestHelper
 
 /** The unknown-command line, and the text half of `/reload`. */
 class TextGameTest {
+
+    @GameTest
+    fun aDisconnectScreenCarriesTheWordingFromTheFile(helper: GameTestHelper) {
+        val player = TestPlayer.join(helper.level.server, "TextKicked")
+        player.player.connection.disconnect(Component.translatable("multiplayer.disconnect.idling"))
+        helper.succeedWhen {
+            val reasons = player.clientboundPackets()
+                .filterIsInstance<ClientboundDisconnectPacket>()
+                .map { it.reason() }
+            check(reasons.any { it.string == Lang.plain("disconnect.idling") && it.contents !is TranslatableContents }) {
+                "the disconnect screen was $reasons"
+            }
+        }
+    }
 
     @GameTest
     fun anUnknownCommandGetsTheServersOwnLine(helper: GameTestHelper) {

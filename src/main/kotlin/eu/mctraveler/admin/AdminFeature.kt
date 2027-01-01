@@ -6,6 +6,7 @@ import com.mojang.brigadier.CommandDispatcher
 import eu.mctraveler.MCTraveler
 import eu.mctraveler.command.Audience
 import eu.mctraveler.rank.RankFeature
+import eu.mctraveler.text.DisconnectScreens
 import eu.mctraveler.text.Lang
 import eu.mctraveler.vanish.VanishFeature
 import java.util.UUID
@@ -59,6 +60,7 @@ object AdminFeature {
             server.playerList.players.filter { StaffAccess.isOn(it.uuid) }.forEach { switchOff(it, announce = false) }
         }
         ServerLifecycleEvents.SERVER_STOPPED.register {
+            DisconnectScreens.restarting = false
             StaffAccess.clear()
             back.clear()
             pending.clear()
@@ -86,6 +88,7 @@ object AdminFeature {
                     context.source.sendSuccess({ Component.translatable("commands.stop.stopping") }, true)
                     // Commands run on the server thread.
                     RestartExit.after(Thread.currentThread())
+                    DisconnectScreens.restarting = true
                     context.source.server.halt(false)
                     Command.SINGLE_SUCCESS
                 },
