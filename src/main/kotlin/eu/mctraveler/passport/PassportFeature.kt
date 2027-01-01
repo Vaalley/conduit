@@ -1,6 +1,7 @@
 package eu.mctraveler.passport
 
 import eu.mctraveler.MCTraveler
+import eu.mctraveler.admin.FallProtection
 import eu.mctraveler.persistence.PersistenceService
 import eu.mctraveler.economy.Reasons
 import eu.mctraveler.economy.Economy
@@ -164,7 +165,8 @@ object PassportFeature {
             // water) — not when a teleport reset fallDistance mid-air.
             val landed = !delta.isNaN() && delta <= MAX_TICK_DISTANCE &&
                 player.isAlive && (player.onGround() || player.isInWater)
-            if (state.fallPeak >= FALL_STAMP_BLOCKS && landed) {
+            // A fall that cannot hurt, straight out of admin mode, is no feat.
+            if (state.fallPeak >= FALL_STAMP_BLOCKS && landed && !FallProtection.isProtected(player)) {
                 grantStamp(player, passport, "terminal_velocity")
             }
             state.fallPeak = fall
