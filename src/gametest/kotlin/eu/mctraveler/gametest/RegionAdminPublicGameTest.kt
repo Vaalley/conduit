@@ -15,6 +15,10 @@ import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.world.entity.EntitySpawnReason
 import net.minecraft.world.entity.EntityTypes
 import net.minecraft.world.entity.SpawnPlacements
+import net.minecraft.world.effect.MobEffects
+import net.minecraft.world.entity.ai.village.poi.PoiTypes
+import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin
+import net.minecraft.world.level.block.Block
 import net.minecraft.world.entity.monster.Phantom
 import net.minecraft.world.level.gamerules.GameRules
 import net.minecraft.world.level.levelgen.PhantomSpawner
@@ -22,6 +26,7 @@ import net.minecraft.world.phys.AABB
 import net.minecraft.stats.Stats
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
+import net.minecraft.world.Difficulty
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.phys.Vec3
 
@@ -330,6 +335,98 @@ class RegionAdminPublicGameTest {
                 chunks.forEach { (x, z) -> nether.setChunkForced(x, z, false) }
                 nether.gameRules.set(GameRules.SPAWN_PHANTOMS, rule, server)
                 player.disconnect()
+            }
+        }.thenSucceed()
+    }
+
+    @GameTest(maxTicks = 200)
+    fun portalPiglinsDoNotSpawnWhereMobSpawningIsOff(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117Portal")
+        val level = helper.level
+        val server = level.server
+        val monsters = level.gameRules.get(GameRules.SPAWN_MONSTERS)
+        val mobs = level.gameRules.get(GameRules.SPAWN_MOBS)
+        alice.standAt(helper, 2.0, 1.0, 2.0)
+        // standAt only sets the position; the chunk map has to hear of it for the player to count as nearby.
+        level.chunkSource.move(alice)
+        val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+        helper.setBlock(BlockPos(2, 1, 2), Blocks.OBSIDIAN)
+        val portal = helper.absolutePos(target)
+        // No frame, so the block is placed without letting it look at its neighbours.
+        level.setBlock(portal, Blocks.NETHER_PORTAL.defaultBlockState(), Block.UPDATE_CLIENTS or Block.UPDATE_KNOWN_SHAPE)
+
+        helper.startSequence().thenWaitUntil {
+            helper.assertTrue(level.anyPlayerCloseEnoughForSpawning(portal), "no player counts as nearby yet")
+        }.thenExecute {
+            try {
+                level.gameRules.set(GameRules.SPAWN_MONSTERS, true, server)
+                level.gameRules.set(GameRules.SPAWN_MOBS, true, server)
+                helper.assertTrue(level.isSpawningMonsters, "monsters are not spawning")
+                helper.assertTrue(level.difficulty != Difficulty.PEACEFUL, "the world is peaceful")
+                fun piglins() = level.getEntitiesOfClass(ZombifiedPiglin::class.java, AABB(portal).inflate(2.0))
+                // Each random tick is a long shot, so take plenty of them.
+                fun spawns(): Boolean {
+                    repeat(40_000) {
+                        level.getBlockState(portal).randomTick(level, portal, level.random)
+                        val found = piglins()
+                        if (found.isNotEmpty()) {
+                            found.forEach { it.discard() }
+                            return true
+                        }
+                    }
+                    return false
+                }
+                helper.assertTrue(spawns(), "precondition: no piglin came through with spawning on")
+                region.flags.remove(RegionFlags.MOB_SPAWNING)
+                helper.assertFalse(spawns(), "a piglin came through in a region with spawning off")
+            } finally {
+                level.gameRules.set(GameRules.SPAWN_MONSTERS, monsters, server)
+                level.gameRules.set(GameRules.SPAWN_MOBS, mobs, server)
+                alice.leave()
+            }
+        }.thenSucceed()
+    }
+
+    // ---- raids ----
+
+    @GameTest(maxTicks = 200)
+    fun raidsDoNotBeginWhereMobSpawningIsOff(helper: GameTestHelper) {
+        val alice = MessageCapturingPlayer.join(helper, "T117Raid")
+        val level = helper.level
+        alice.standAt(helper, 2.0, 1.0, 2.0)
+        val region = createRegion(helper, alice, 0.0 to 0.0, 4.0 to 4.0)
+        // An occupied bell makes a village, and is its centre.
+        val bell = helper.absolutePos(target)
+        helper.setBlock(target, Blocks.BELL)
+        level.poiManager.take({ it.`is`(PoiTypes.MEETING) }, { _, pos -> pos == bell }, bell, 1)
+        val outside = bell.offset(30, 0, 0)
+
+        helper.startSequence().thenWaitUntil {
+            helper.assertTrue(level.isVillage(alice.blockPosition()), "the village is not known yet")
+        }.thenExecute {
+            fun starts(from: BlockPos): Boolean {
+                val raid = level.raids.createOrExtendRaid(alice, from) ?: return false
+                raid.stop()
+                return true
+            }
+            fun badOmenSpent(): Boolean {
+                alice.removeAllEffects()
+                return !MobEffects.BAD_OMEN.value().applyEffectTick(level, alice, 0)
+            }
+            try {
+                region.flags.remove(RegionFlags.MOB_SPAWNING)
+                helper.assertFalse(starts(bell), "a raid began inside a region with spawning off")
+                helper.assertFalse(starts(outside), "a raid began with its village centre in such a region")
+                helper.assertFalse(badOmenSpent(), "Bad Omen turned into a Raid Omen in such a region")
+
+                region.flags.add(RegionFlags.MOB_SPAWNING)
+                helper.assertTrue(badOmenSpent(), "Bad Omen did nothing with spawning on")
+                helper.assertTrue(alice.hasEffect(MobEffects.RAID_OMEN), "no Raid Omen with spawning on")
+                helper.assertTrue(starts(bell), "no raid began with spawning on")
+            } finally {
+                alice.removeAllEffects()
+                helper.setBlock(target, Blocks.AIR)
+                alice.leave()
             }
         }.thenSucceed()
     }

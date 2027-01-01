@@ -315,7 +315,8 @@ object RegionEnvironment {
     /**
      * Whether a mob of this type may spawn at [pos] for [reason] — only natural and spawner
      * spawns are ever refused, and only inside a region whose `MOB_SPAWNING` is off. Spawn
-     * eggs, breeding, commands, structures and the rest stay as they are.
+     * eggs, breeding, commands, structures and the rest stay as they are. Portal piglins and
+     * the start of a raid are asked about as natural spawns.
      */
     @JvmStatic
     fun allowsMobSpawn(level: LevelReader, pos: BlockPos, reason: net.minecraft.world.entity.EntitySpawnReason): Boolean {
