@@ -104,6 +104,7 @@ class HelpCatalog(
                 "back" to entry("back"),
                 "restart" to entry("restart"),
                 "vanish" to entry("vanish"),
+                "guestbook" to entry("guestbook"),
                 "ban" to entry("ban"),
                 "unban" to entry("unban"),
                 "pardon" to entry("pardon"),

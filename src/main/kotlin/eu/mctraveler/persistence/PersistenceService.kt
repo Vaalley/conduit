@@ -37,4 +37,6 @@ class PersistenceService(val root: Path) {
     val passports: PassportStore = PassportStore(root.resolve("passport"))
     val punishments: PunishmentStore = PunishmentStore(root.resolve("punishments.json"))
     val actions: ActionLog = ActionLog(root.resolve("actions.jsonl"))
+    val guestbooks: eu.mctraveler.guestbook.GuestbookStore =
+        eu.mctraveler.guestbook.GuestbookStore(root.resolve("guestbooks.json"))
 }

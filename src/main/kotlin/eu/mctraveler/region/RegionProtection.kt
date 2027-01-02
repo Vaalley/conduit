@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.event.player.AttackBlockCallback
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.fabricmc.fabric.api.event.player.ItemEvents
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
+import eu.mctraveler.guestbook.GuestbookFeature
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
 import net.fabricmc.fabric.api.event.player.UseEntityCallback
 import net.fabricmc.fabric.api.event.player.UseItemCallback
@@ -364,6 +365,8 @@ object RegionProtection {
     @JvmStatic
     fun allowsBlockChange(player: ServerPlayer, level: Level, pos: BlockPos): Boolean {
         val region = RegionsFeature.regionAt(level, pos, player) ?: return true
+        // A guestbook's lectern has its own rule for who may break it, staff in admin mode included.
+        if (GuestbookFeature.guestbookAt(level, pos) != null && GuestbookFeature.mayBreak(player, level, pos)) return true
         return canModifyRegion(player, region) || refuse(player, region)
     }
 

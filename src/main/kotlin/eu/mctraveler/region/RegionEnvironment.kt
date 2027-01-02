@@ -1,5 +1,6 @@
 package eu.mctraveler.region
 
+import eu.mctraveler.guestbook.GuestbookFeature
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerPlayer
@@ -68,6 +69,8 @@ object RegionEnvironment {
      */
     @JvmStatic
     fun removeExplosionBlockedBlocks(level: Level, exploded: MutableList<BlockPos>, source: Entity? = null) {
+        // A guestbook outlasts any blast, in a region or out of one.
+        exploded.removeIf { GuestbookFeature.guestbookAt(level, it) != null }
         if (exploded.isEmpty()) return
         var minX = Int.MAX_VALUE
         var maxX = Int.MIN_VALUE
@@ -99,7 +102,7 @@ object RegionEnvironment {
      */
     @JvmStatic
     fun allowsFireDamage(level: Level, pos: BlockPos): Boolean =
-        optedIn(level, pos, FIRE_DAMAGE)
+        GuestbookFeature.guestbookAt(level, pos) == null && optedIn(level, pos, FIRE_DAMAGE)
 
     /**
      * Whether an explosion's blast — knockback and damage, not the block list
@@ -308,6 +311,7 @@ object RegionEnvironment {
         if (responsible == null || responsible is Player) return true
         // Only hostile mobs are held back; the friendly ones (a farmer villager, a rabbit) may still grief.
         if (responsible !is Enemy) return true
+        if (GuestbookFeature.guestbookAt(level, pos) != null) return false
         val region = RegionsFeature.regionAt(level, pos) ?: return true
         return MOB_GRIEFING in region.flags
     }

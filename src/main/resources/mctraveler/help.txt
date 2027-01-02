@@ -58,6 +58,7 @@ ban = Bans a player, optionally for a duration and with a reason, for example /b
 unban = Lifts a player's active ban.
 pardon = Lifts a player's active ban, like /unban.
 banlist = Lists the players who are banned, a page at a time.
+guestbook = Gives the Selector that turns an empty lectern into a guestbook.
 mute = Mutes a player, optionally for a duration and with a reason. A muted player cannot chat or send private messages.
 unmute = Lifts a player's active mute.
 kick = Removes a player who is online from the server, with an optional reason.

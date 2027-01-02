@@ -77,6 +77,7 @@ object MCTraveler : ModInitializer {
         eu.mctraveler.importer.OrphanedSaveClaimFeature.register()
         eu.mctraveler.importer.PetOwnerRepair.register()
         eu.mctraveler.worlds.WorldsFeature.register()
+        eu.mctraveler.guestbook.GuestbookFeature.register()
         RegionsFeature.register()
         EmbassiesFeature.register()
         PassportFeature.register()

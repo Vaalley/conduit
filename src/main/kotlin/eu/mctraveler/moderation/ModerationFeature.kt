@@ -225,6 +225,7 @@ object ModerationFeature {
             PunishmentType.BAN, resolved.first, resolved.second, staff, staffName, parsed.reason,
             parsed.duration?.let { System.currentTimeMillis() + it },
         )
+        if (parsed.duration == null) eu.mctraveler.guestbook.GuestbookFeature.erase(resolved.first)
         source.server.playerList.getPlayer(resolved.first)?.connection?.disconnect(
             checkNotNull(loginDenial(NameAndId(resolved.first, resolved.second))),
         )

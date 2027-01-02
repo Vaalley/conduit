@@ -150,6 +150,9 @@ object RankFeature {
         Rank.TRAVELER.chatColor
     }
 
+    /** [nameColor] for someone who may be offline. */
+    fun nameColor(uuid: UUID): Paint = if (isDonator(uuid)) DONATOR_COLOR else rankOf(uuid).chatColor
+
     // -- the promotion + welcome loop --
 
     private fun onEndServerTick(server: MinecraftServer) {
