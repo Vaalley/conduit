@@ -4,6 +4,7 @@ import eu.mctraveler.text.Lang
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.Optional
 import net.minecraft.nbt.StringTag
 import net.minecraft.network.chat.ClickEvent
@@ -31,7 +32,7 @@ object GuestbookPages {
     private const val GUEST_LABEL_WIDTH = 34
     private const val GENERAL_LINE_CENTRE = 59
 
-    private val date = DateTimeFormatter.ISO_LOCAL_DATE.withZone(ZoneOffset.UTC)
+    private val date = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.US).withZone(ZoneOffset.UTC)
 
     /** Every page, the title page included. There is always room for one more signature. */
     fun pageCount(signatures: Int): Int = 1 + signatures / PER_PAGE + 1

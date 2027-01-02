@@ -83,9 +83,11 @@ kotlin/eu/mctraveler/rtp/PortalSelector.kt: /wilderness portal cancel ${selectio
 kotlin/eu/mctraveler/store/StoreFeature.kt: /store confirm
 kotlin/eu/mctraveler/store/StoreFeature.kt: /store deny
 kotlin/eu/mctraveler/worlds/BankedPositions.kt: a banked position is missing \"$key\
+kotlin/eu/mctraveler/guestbook/GuestbookPages.kt: dd MMM yyyy
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %e%lSelector
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %c%lGᴜᴇѕᴛʙᴏᴏᴋ
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: Guestbook
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %a{region}
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: ╔%m            ╋           %r╗
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: ╚%m            ╋           %r╝
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %2{region}%r
@@ -97,7 +99,7 @@ kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %8ɢᴜᴇѕᴛ%r {player}
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %8ᴅᴀᴛᴇ%r {date}
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %l[sign here]
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {USAGE} /guestbook new [-spawn]
-kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {SUCCESS} Right-click an empty lectern with the Selector
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {INFO} Right-click an empty lectern with the Selector
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} Only staff in admin mode can use the Selector
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {SUCCESS} The guestbook is ready
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {SUCCESS} The guestbook is back, with its signatures
@@ -108,9 +110,9 @@ kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} A guestbook has to b
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} This region already has a guestbook
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} This guestbook is already on another lectern
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} Only members of this region can break this lectern
-kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {WARNING} Breaking this lectern will drop its book.\n\nGuestbooks can be reinstated by an admin 
-kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: by placing it on a lectern.\nAre you sure you want to drop this Guestbook? {yes} {no}
-kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %a%l[Yes]
-kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %4%l[No]
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: \n{WARNING} Breaking this lectern will drop its book.\n\nGuestbooks can be reinstated by an admin 
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: by placing it on a lectern.\nAre you sure you want to drop this Guestbook? {yes} {no}\n
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %a%l[Yes]%r
+kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: %c%l[No]%r
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {INFO} The guestbook stays where it is
 kotlin/eu/mctraveler/guestbook/GuestbookWording.kt: {ERROR} That question has expired. Try breaking the lectern again

@@ -11,6 +11,7 @@ import eu.mctraveler.region.RegionWorlds
 import eu.mctraveler.region.RegionsFeature
 import java.util.Optional
 import net.fabricmc.fabric.api.gametest.v1.GameTest
+import net.minecraft.ChatFormatting
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.core.component.DataComponents
@@ -18,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper
 import net.minecraft.nbt.StringTag
 import net.minecraft.network.chat.ClickEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.TextColor
 import net.minecraft.network.protocol.common.ServerboundCustomClickActionPacket
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.entity.item.ItemEntity
@@ -25,6 +27,8 @@ import net.minecraft.world.inventory.ContainerInput
 import net.minecraft.world.inventory.LecternMenu
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.crafting.CraftingInput
+import net.minecraft.world.item.crafting.RecipeType
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.LecternBlock
@@ -113,8 +117,20 @@ class GuestbookGameTest {
             val dropped = level.getEntitiesOfClass(ItemEntity::class.java, AABB(pos).inflate(2.0))
                 .map { it.item }.single { it.`is`(Items.WRITTEN_BOOK) }
             val content = dropped.get(DataComponents.WRITTEN_BOOK_CONTENT)!!
-            helper.assertTrue(content.author() == "Inn", "signed by ${content.author()}")
-            helper.assertTrue(content.generation() == 2, "the book can be copied")
+            helper.assertTrue(content.author() == "§aInn", "signed by ${content.author()}")
+            helper.assertTrue(content.generation() == 0, "the book reads as a copy")
+            helper.assertTrue(dropped.hasFoil(), "the book has no glint")
+            val cloning = CraftingInput.of(2, 1, listOf(dropped.copy(), ItemStack(Items.WRITABLE_BOOK)))
+            helper.assertTrue(
+                level.server.recipeManager.getRecipeFor(RecipeType.CRAFTING, cloning, level).isEmpty,
+                "the guestbook can be copied",
+            )
+            val signed = Regex("""\d{2} [A-Z][a-z]{2} \d{4}""")
+            helper.assertTrue(signed.containsMatchIn(pages(dropped)[1].string), "the date reads wrong")
+            helper.assertTrue(
+                colourOf(pages(dropped)[1], "GbVisitor") == TextColor.fromLegacyFormat(ChatFormatting.DARK_GREEN),
+                "a Traveler is not in dark green",
+            )
             helper.assertTrue(click(pages(dropped)[1], GuestbookPages.SIGN_ACTION) == null, "a dropped book can be signed")
 
             // Putting it back: vanilla puts the book on the lectern, the Selector brings it to life.
@@ -199,6 +215,13 @@ class GuestbookGameTest {
 
     private fun pages(book: ItemStack): List<Component> =
         book.get(DataComponents.WRITTEN_BOOK_CONTENT)!!.getPages(false)
+
+    private fun colourOf(text: Component, shown: String): TextColor? =
+        if (text.siblings.isEmpty() && text.string == shown) {
+            text.style.color
+        } else {
+            text.siblings.firstNotNullOfOrNull { colourOf(it, shown) }
+        }
 
     private fun click(text: Component, action: net.minecraft.resources.Identifier): ClickEvent.Custom? {
         val own = text.style.clickEvent as? ClickEvent.Custom

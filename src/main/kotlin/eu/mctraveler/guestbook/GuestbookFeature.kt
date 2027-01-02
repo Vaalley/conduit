@@ -7,10 +7,12 @@ import eu.mctraveler.command.Audience
 import eu.mctraveler.command.playerGate
 import eu.mctraveler.moderation.PunishmentType
 import eu.mctraveler.passport.PassportMenu
+import eu.mctraveler.rank.Rank
 import eu.mctraveler.rank.RankFeature
 import eu.mctraveler.region.Region
 import eu.mctraveler.region.RegionsFeature
 import eu.mctraveler.text.Lang
+import eu.mctraveler.text.Paint
 import java.util.UUID
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
@@ -50,8 +52,8 @@ object GuestbookFeature {
     private const val SELECTOR_TAG = "mctraveler:guestbook_selector"
     private const val BOOK_TAG = "mctraveler:guestbook"
 
-    /** A copy of a copy cannot be copied again, so a dropped guestbook stays one book. */
-    private const val UNCOPYABLE = 2
+    /** A dropped guestbook reads as the original; [isGuestbook] is what keeps it from being copied. */
+    private const val ORIGINAL = 0
 
     private val BREAK_ACTION = Identifier.fromNamespaceAndPath("mctraveler", "guestbook_break")
     private val KEEP_ACTION = Identifier.fromNamespaceAndPath("mctraveler", "guestbook_keep")
@@ -104,6 +106,10 @@ object GuestbookFeature {
     /** Region members, and staff in admin mode, may break a guestbook's lectern once they agree. */
     fun mayBreak(player: ServerPlayer, level: Level, pos: BlockPos): Boolean =
         StaffAccess.isActive(player) || RegionsFeature.regionAt(level, pos)?.members?.contains(player.uuid) == true
+
+    /** Whether [stack] is a guestbook's own book. */
+    @JvmStatic
+    fun isGuestbook(stack: ItemStack): Boolean = guestbookId(stack) != null
 
     /** A permanent ban takes the player out of every guestbook. */
     fun erase(player: UUID) {
@@ -223,7 +229,7 @@ object GuestbookFeature {
             .forEach { store?.erase(it) }
         val guests = book.signatures.map { signature ->
             val name = persistence?.names?.usernameFor(signature.player) ?: signature.player.toString().take(8)
-            Guest(signature.player.toString(), RankFeature.nameColor(signature.player)(name), name, signature.signedAt)
+            Guest(signature.player.toString(), bookColour(signature.player)(name), name, signature.signedAt)
         }
         val maySign = reader != null && book.signatures.none { it.player == reader.uuid }
         val pages = GuestbookPages.pages(
@@ -233,15 +239,24 @@ object GuestbookFeature {
         )
         val content = WrittenBookContent(
             Filterable.passThrough(GuestbookWording.BOOK_TITLE),
-            book.regionName ?: GuestbookWording.NO_REGION_AUTHOR,
-            UNCOPYABLE,
+            GuestbookWording.AUTHOR.replace('%', '§')
+                .replace("{region}", book.regionName ?: GuestbookWording.NO_REGION_AUTHOR),
+            ORIGINAL,
             pages.map { Filterable.passThrough(it) },
             true,
         )
         return tagged(ItemStack(Items.WRITTEN_BOOK), book.id).apply {
             set(DataComponents.WRITTEN_BOOK_CONTENT, content)
             set(DataComponents.CUSTOM_NAME, text(GuestbookWording.BOOK_NAME).withStyle { it.withItalic(false) })
+            set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
         }
+    }
+
+    /** The rank colour, but with dark green for green, which is hard to read on a white page. */
+    private fun bookColour(player: UUID): Paint = when {
+        RankFeature.isDonator(player) -> RankFeature.DONATOR_COLOR
+        RankFeature.rankOf(player) == Rank.NEWBIE -> Rank.NEWBIE.chatColor
+        else -> Paint.darkGreen
     }
 
     private fun sign(player: ServerPlayer, id: String) {

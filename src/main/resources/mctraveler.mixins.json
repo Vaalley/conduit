@@ -67,7 +67,8 @@
     "CommandBoxAccessor",
     "PlayerPermissionsMixin",
     "DisconnectScreenMixin",
-    "GuestbookClickMixin"
+    "GuestbookClickMixin",
+    "GuestbookCopyMixin"
   ],
   "injectors": {
     "defaultRequire": 1
